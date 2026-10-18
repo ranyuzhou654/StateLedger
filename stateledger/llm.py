@@ -57,7 +57,7 @@ def _client(base_url, api_key) -> OpenAI:
 
 
 def chat(messages: list, model: str, base_url=None, api_key=None,
-         temperature: float = 0.0, max_retries: int = 4, **params) -> dict:
+         temperature: float = 0.0, max_retries: int = 6, **params) -> dict:
     """Return {"text", "usage": {prompt_tokens, completion_tokens}, "latency", "cached"}."""
     path = CACHE_DIR / f"{cache_key(model, messages, temperature, params)}.json"
     if path.exists():
@@ -76,7 +76,8 @@ def chat(messages: list, model: str, base_url=None, api_key=None,
             if attempt == max_retries - 1 or (status and status < 500 and status != 429):
                 raise
             print(f"[llm retry {attempt + 1}/{max_retries}] {type(exc).__name__}: {exc}")
-            time.sleep(2 ** attempt * 2)
+            # Connection resets came in bursts lasting about a minute, so back off up to ~2.5 min.
+            time.sleep(min(5 * 2 ** attempt, 160))
 
     usage = resp.usage
     record = {

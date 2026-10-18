@@ -7,6 +7,7 @@ run can resume.
 import argparse
 import json
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -103,11 +104,19 @@ def main():
 
     def job(pair):
         idx, item = pair
-        try:
-            return run_one(item, idx, ep, args.session_mode, trace_dir)
-        except Exception as exc:  # one bad sample should not kill a long run
-            print(f"[cupmem failed] {item['uid']}: {type(exc).__name__}: {exc}")
+        # `touch results/<run>/PAUSE` lets in-flight samples finish but starts no new ones;
+        # delete the file and rerun the same command to continue.
+        if (out_dir / "PAUSE").exists() and not (trace_dir / f"{item['uid']}.json").exists():
             return None
+        # CUPMem only retries a call 3 times within ~5 s, so a short network blip kills a
+        # whole sample. Retrying the sample is cheap because finished calls hit the cache.
+        for attempt in range(3):
+            try:
+                return run_one(item, idx, ep, args.session_mode, trace_dir)
+            except Exception as exc:  # one bad sample should not kill a long run
+                print(f"[cupmem failed, attempt {attempt + 1}/3] {item['uid']}: {type(exc).__name__}: {exc}")
+                time.sleep(60)
+        return None
 
     with ThreadPoolExecutor(args.workers) as pool:
         records = list(tqdm(pool.map(job, enumerate(items)), total=len(items)))
@@ -123,7 +132,7 @@ def main():
         "backbone": llm.describe(ep),
         "session_mode": args.session_mode,
         "n_items": len(done),
-        "failed_uids": [it["uid"] for it, r in zip(items, records) if r is None],
+        "unfinished_uids": [it["uid"] for it, r in zip(items, records) if r is None],
         "usage": total,
         "args": vars(args),
     }

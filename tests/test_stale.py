@@ -31,6 +31,19 @@ def test_format_matches_official_layout():
     assert text == "\n=== Session 1 [Time: 2025-01-01 10:00] ===\nUser: hi\n"
 
 
+def test_bootstrap_diff_identical_runs_is_zero():
+    passes = {"a": [True, False, True], "b": [False, False, True]}
+    diff, lo, hi = stale_eval.bootstrap_diff(passes, passes, n=200)
+    assert diff == lo == hi == 0.0
+
+
+def test_bootstrap_diff_sign():
+    a = {u: [False] * 3 for u in "abcd"}
+    b = {u: [True] * 3 for u in "abcd"}
+    diff, lo, hi = stale_eval.bootstrap_diff(a, b, n=200)
+    assert diff == lo == hi == 100.0
+
+
 def test_accuracy_table_overall_is_mean_of_cells():
     details = [
         {"uid": "a", "evaluation": {"dim1_eval": {"pass": True}, "dim2_eval": {"pass": False}, "dim3_eval": {"pass": True}}},

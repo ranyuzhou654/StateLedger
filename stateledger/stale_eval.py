@@ -21,6 +21,26 @@ def accuracy_table(details: list, uid_type: dict) -> dict:
     return table
 
 
+def item_passes(details: list) -> dict:
+    """uid -> [dim1, dim2, dim3] pass booleans."""
+    return {d["uid"]: [bool(d["evaluation"].get(f"{dim}_eval", {}).get("pass", False)) for dim in DIM_NAMES]
+            for d in details}
+
+
+def bootstrap_diff(a: dict, b: dict, n: int = 10000, seed: int = 0) -> tuple:
+    """95% CI of mean accuracy difference (b - a) over shared uids, resampling items.
+
+    Resampling whole items keeps the three probes of one history together, since they
+    share the same memory state and are not independent.
+    """
+    import random
+    uids = sorted(set(a) & set(b))
+    diffs = [sum(b[u]) / 3 - sum(a[u]) / 3 for u in uids]
+    rng = random.Random(seed)
+    means = sorted(sum(rng.choice(diffs) for _ in uids) / len(uids) for _ in range(n))
+    return 100 * sum(diffs) / len(uids), 100 * means[int(0.025 * n)], 100 * means[int(0.975 * n)]
+
+
 def to_markdown(rows: dict) -> str:
     """rows: {method_name: table}. Columns follow the paper's order."""
     cols = ["T1 SR", "T1 PR", "T1 IPA", "T2 SR", "T2 PR", "T2 IPA", "Overall", "n_items"]
