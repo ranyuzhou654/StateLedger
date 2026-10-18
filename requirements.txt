@@ -1,0 +1,10 @@
+openai>=1.40
+python-dotenv
+tiktoken
+tqdm
+huggingface_hub
+pytest
+# CUPMem baseline (external/STALE/cup_mem) needs these for its local embedding model
+httpx
+torch
+transformers

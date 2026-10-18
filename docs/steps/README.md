@@ -7,3 +7,4 @@
 | 00 | [选题、调研与仓库初始化](00-topic-research-and-repo-setup.md) | 2026-10-18 |
 | 01 | [英文一页正式 Proposal（LaTeX）](01-latex-one-page-proposal.md) | 2026-10-18 |
 | 02 | [严格一页版 Proposal](02-strict-one-page-proposal.md) | 2026-10-18 |
+| 03 | [最小 LLM 客户端 + STALE 评测管线（smoke test）](03-llm-client-and-stale-eval.md) | 2026-10-18 |

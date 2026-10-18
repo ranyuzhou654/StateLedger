@@ -33,3 +33,5 @@ wandb/
 *-blx.bib
 *.run.xml
 *.bcf
+external/
+*.egg-info/
