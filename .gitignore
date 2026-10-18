@@ -1,0 +1,22 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Data, caches, experiment outputs
+data/raw/
+.cache/
+results/
+wandb/
+*.safetensors
+*.bin
