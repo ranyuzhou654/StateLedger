@@ -5,3 +5,4 @@
 | 编号 | 标题 | 日期 |
 |---|---|---|
 | 00 | [选题、调研与仓库初始化](00-topic-research-and-repo-setup.md) | 2026-10-18 |
+| 01 | [英文一页正式 Proposal（LaTeX）](01-latex-one-page-proposal.md) | 2026-10-18 |

@@ -185,7 +185,7 @@
 
 ### 2.3 冲突消解方法
 
-#### (11) Don't Ask the LLM to Track Freshness（arXiv 2606.01435，workshop）
+#### (11) Reliable Post-Retrieval Assembly for Agent Memory（arXiv 2606.01435，v1 标题为 "Don't Ask the LLM to Track Freshness"，workshop）
 - **原理**：作者认为冲突消解失败主要出在**检索之后的答案组装**，因为语义过滤、冲突消解、旧事实抑制和输出写作都塞进了一次生成。方法是：
   1. LLM 只负责抽取匹配的候选事实；
   2. 由确定性的 Python 代码执行 `max(serial)`；
@@ -669,7 +669,7 @@ stateledger/
 - LightMem — ICLR 2026, [arXiv 2510.18866](https://arxiv.org/abs/2510.18866) · [GitHub](https://github.com/zjunlp/LightMem)
 
 **冲突消解**
-- Don't Ask the LLM to Track Freshness — [arXiv 2606.01435](https://arxiv.org/abs/2606.01435) · [GitHub](https://github.com/cvikasreddy/memory-conflict-resolution)
+- Reliable Post-Retrieval Assembly for Agent Memory（v1: Don't Ask the LLM to Track Freshness）— [arXiv 2606.01435](https://arxiv.org/abs/2606.01435) · [GitHub](https://github.com/cvikasreddy/memory-conflict-resolution)
 - TOKI — [arXiv 2606.06240](https://arxiv.org/abs/2606.06240) · [GitHub](https://github.com/ZenAlexa/toki-bitemporal-memory)
 
 **RL 记忆**

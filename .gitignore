@@ -20,3 +20,13 @@ results/
 wandb/
 *.safetensors
 *.bin
+
+# LaTeX build files (keep .tex, .bib, .pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
