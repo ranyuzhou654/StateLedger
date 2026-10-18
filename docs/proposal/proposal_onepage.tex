@@ -1,0 +1,44 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.7in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[backend=bibtex,style=numeric-comp,maxbibnames=3,minbibnames=1,giveninits=true,
+            isbn=false,url=false,doi=false,eprint=true]{biblatex}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\addbibresource{references.bib}
+\renewcommand*{\bibfont}{\scriptsize}
+\setlength{\bibitemsep}{0pt}
+\AtEveryBibitem{\clearfield{month}\clearlist{publisher}}
+\titleformat{\section}{\normalsize\bfseries}{\thesection}{0.4em}{}
+\titlespacing*{\section}{0pt}{0.5ex}{0.2ex}
+\pagestyle{empty}
+
+\title{\vspace{-2.4em}\large\textbf{StateLedger: Lifecycle-Aware Memory for LLM Agents}\vspace{-0.8em}}
+\author{\small AIMS5701 Course Project Proposal (Topic XJ10, with elements of HJ12) \quad [Team Members]}
+\date{\vspace{-2.6em}}
+
+\begin{document}
+\maketitle\thispagestyle{empty}
+
+\section{Motivation and Problem}
+Long-lived LLM agents must track a user's \emph{current} state while facts change: some changes are stated, others only implied; some statements retract an earlier claim, while others describe the past or a third party and should change nothing. Current systems handle this poorly. On STALE, where new observations implicitly invalidate old memories, the best model reaches 55.2\% and most memory frameworks do not improve on their backbone~\cite{chao2026stale}. On multi-hop FactConsolidation in MemoryAgentBench, nearly all methods score at most 7\%~\cite{hu2026memoryagentbench}, and a frontier model's knowledge-update accuracy on LongMemEval drops from 92\% to 77\% once it must maintain its own memory~\cite{wu2025longmemeval,patel2026supersede}. We study how an agent should write, invalidate and read memory so that it neither acts on stale facts nor discards facts that remain valid. Existing benchmarks measure only the first of these errors.
+
+\section{Related Work}
+Memory systems store facts updated by LLM-chosen ADD/UPDATE/DELETE operations~\cite{chhikara2025mem0}, linked notes~\cite{xu2025amem}, or temporal knowledge graphs whose edges carry validity intervals~\cite{rasmussen2025zep}. CUPMem adjudicates stale memories at write time over a fixed ten-domain schema and reaches 68.0\% on STALE, but remains weak when the new state is only implicitly required~\cite{chao2026stale}. Separating evidence extraction from a deterministic recency policy improves conflict resolution~\cite{reddy2026assembly}, and Memory-R1 and Supersede learn memory operations with outcome-based reinforcement learning~\cite{yan2026memoryr1,patel2026supersede}. MemDelta shows that many reported gains come from confounds in the embedding model or backbone~\cite{wang2026memdelta}.
+
+\section{Proposed Method}
+StateLedger stores memory as an append-only bitemporal ledger. Each record holds an entity, a normalized attribute slot, a value, a status (active, superseded, retracted or unknown), its validity interval in the world, its recording time and its source turn. Before touching the ledger, an LLM classifies the \emph{speech act} of each extracted statement: assertion, update, retraction, historical narration, hypothetical, third-party report, or implicit evidence. Deterministic rules map each label to a state transition. Retractions therefore never introduce a value, historical and third-party statements cannot overwrite the user's current state, and only implicit evidence is sent to an LLM adjudicator. Slots form an open schema merged by embedding similarity, and a learned slot-dependency graph propagates possible invalidation, for example from the city of residence to the commute mode. At read time, a deterministic executor selects records according to the query intent (current, as-of or history). A premise verifier corrects stale presuppositions, and open-ended requests receive a compact brief of the relevant current state. As an optional extension, we will train a 4B-scale write policy with GRPO~\cite{shao2024deepseekmath}. Its reward will combine answer correctness, per-step transition correctness, and penalties for both stale use and false invalidation.
+
+\section{Evaluation Plan}
+We will build LedgerDial: 80 dialogues (20 dev, 60 test) of 20--40 messages, generated from programmatic user timelines so that the gold state is known at every turn. The dialogues cover edits, retractions, historical narration, distractors and propagated changes. We will also evaluate on STALE, MemoryAgentBench FactConsolidation, and the knowledge-update subset of LongMemEval~\cite{chao2026stale,hu2026memoryagentbench,wu2025longmemeval}. Baselines are a sliding window, a rolling summary, vector retrieval, Mem0, CUPMem and full context. All methods share one backbone, embedding model and judge~\cite{wang2026memdelta}. Metrics are current-fact accuracy, stale-value misuse rate, the rate of old values returned after a retraction, a new false-invalidation rate, source-match rate, and write-side and read-side token cost. We will also run component ablations and attribute errors by layer.
+
+\section{Expected Outcomes}
+We will deliver an open-source memory system, the LedgerDial benchmark, and a controlled study of whether explicit fact lifecycles reduce both stale-memory use and over-invalidation at modest cost. The ten-week plan covers baselines (weeks 1--2), the dataset and method (3--5), experiments and ablations (6--7), optional RL (8), and analysis and reporting (9--10).
+
+
+\section*{References}\vspace{-0.3em}
+\printbibliography[heading=none]
+
+\end{document}

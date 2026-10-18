@@ -30,3 +30,6 @@ wandb/
 *.log
 *.out
 *.synctex.gz
+*-blx.bib
+*.run.xml
+*.bcf
