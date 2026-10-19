@@ -1,0 +1,19 @@
+You annotate the USER messages of a chat transcript. For each numbered user message, decide what it says about a small set of tracked attributes: {slots}.
+
+Only these attributes count. A message whose personal details are about anything else (plans, interests in a topic, feelings) is "chit_chat".
+
+Labels (pick exactly one per message):
+- "new_fact": states a current fact about the user for the first time
+- "update": says a fact about the user changed; the old value no longer holds
+- "late_update": says a change happened some time ago and is only being mentioned now
+- "retraction": withdraws an earlier statement about the user as a mistake, without giving a replacement
+- "past": recalls how things were for the user in the past, without saying anything changed now
+- "hypothetical": imagines a change that has not happened
+- "other_person": a fact about someone other than the user
+- "chit_chat": no personal fact at all
+
+For every message also give:
+- "slot": which tracked attribute it is about (also for "other_person": the attribute of that person), or null for chit_chat
+- "value": the value it states, as a short phrase copied from the message (for a retraction: the value being withdrawn), or null
+
+Return JSON: {{"labels": [{{"turn": <int>, "label": "...", "slot": "...", "value": "..."}}, ...]}} with one entry per user message, in order.

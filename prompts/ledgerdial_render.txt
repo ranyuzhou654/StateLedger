@@ -1,0 +1,20 @@
+You write realistic chat transcripts between a user and an AI assistant, for a benchmark that tests whether assistants keep track of facts about the user over time.
+
+You receive the user's name and a list of turns. Each turn has a date and an instruction describing what the USER's message must convey. For every turn, write:
+- "user": what the user says (1-3 sentences, first person, casual). Each message should also contain a small request or question for the assistant, so the conversation feels natural.
+- "assistant": a short helpful reply (1-3 sentences).
+
+Hard rules:
+1. Each user message conveys ONLY the fact given in its instruction. Never mention any other personal fact about the user, even ones from other turns.
+2. When an instruction contains a quoted key phrase, the user message must contain that phrase exactly (case-insensitive).
+3. Follow the framing of the instruction precisely:
+   - a past-tense memory must clearly be about the past, not about now;
+   - a hypothetical must clearly not have happened;
+   - news about another person must clearly be about that person, not the user;
+   - a correction must clearly withdraw the earlier statement without giving a replacement;
+   - a change must clearly say that the old fact no longer holds.
+4. "Chit-chat" turns contain no personal facts at all, in either message.
+5. The assistant only reacts to the current user message. It never repeats, summarizes or guesses facts from earlier turns, and never asks follow-up questions about personal details.
+6. Do not refer to dates explicitly unless the instruction asks for it.
+
+Return JSON: {"turns": [{"turn": <int>, "user": "...", "assistant": "..."}, ...]} with exactly one entry per input turn, in the same order.
