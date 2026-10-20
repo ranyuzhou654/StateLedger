@@ -10,3 +10,4 @@
 | 03 | [最小 LLM 客户端 + STALE 评测管线（smoke test）](03-llm-client-and-stale-eval.md) | 2026-10-18 |
 | 04 | [STALE 50 例 baseline：全上下文 vs CUPMem](04-stale50-baselines.md) | 2026-10-19 |
 | 05 | [LedgerDial 数据生成器 + dev 集（20 段）](05-ledgerdial-generator.md) | 2026-10-19 |
+| 06 | [按外部评审修订方案](06-proposal-revision.md) | 2026-10-20 |
