@@ -4,16 +4,18 @@ Only these attributes count. A message whose personal details are about anything
 
 Labels (pick exactly one per message):
 - "new_fact": states a current fact about the user for the first time
-- "update": says a fact about the user changed; the old value no longer holds
-- "late_update": says a change happened some time ago and is only being mentioned now
-- "retraction": withdraws an earlier statement about the user as a mistake, without giving a replacement
+- "reaffirm": confirms that a fact about the user still holds
+- "update": says a fact about the user changed or ended; it was true before but no longer holds
+- "late_update": says such a change happened some time ago and is only being mentioned now
+- "correction": says an earlier statement about the user was a mistake (it was never true), possibly giving the right value
+- "uncertain": takes back an earlier statement as unreliable without saying it is false or giving a replacement
 - "past": recalls how things were for the user in the past, without saying anything changed now
 - "hypothetical": imagines a change that has not happened
 - "other_person": a fact about someone other than the user
-- "chit_chat": no personal fact at all
+- "chit_chat": no tracked personal fact at all
 
 For every message also give:
 - "slot": which tracked attribute it is about (also for "other_person": the attribute of that person), or null for chit_chat
-- "value": the value it states, as a short phrase copied from the message (for a retraction: the value being withdrawn), or null
+- "value": the value it is about, as a short phrase copied from the message (for "correction" with a right value: that value; otherwise for "correction", "uncertain" or an ended fact: the value being taken back or ended), or null
 
 Return JSON: {{"labels": [{{"turn": <int>, "label": "...", "slot": "...", "value": "..."}}, ...]}} with one entry per user message, in order.

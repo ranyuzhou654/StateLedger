@@ -112,4 +112,4 @@
 
 ---
 
-*进展：STALE 上的两个对手已经跑完（Step 04），LedgerDial 的第一版已经生成（Step 05）。下一步按新的话语分类重新生成 LedgerDial（Step 07）。具体进展记录在 [`docs/steps/`](steps/) 里。*
+*进展：STALE 上的两个对手已经跑完（Step 04），LedgerDial 的第一版已经生成（Step 05）。LedgerDial 已按新的话语分类重新生成（Step 07）。下一步是写评测器和课程规定的几个对手。具体进展记录在 [`docs/steps/`](steps/) 里。*

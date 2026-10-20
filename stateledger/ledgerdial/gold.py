@@ -1,63 +1,87 @@
-"""Deterministic gold state: replay events into a bitemporal ledger.
+"""Deterministic gold state: replay events into a versioned fact ledger.
 
-Each (entity, slot) maps to records {value, status, valid_from, valid_to, source_turn}.
-Status is one of active / superseded / retracted / unknown_current, the same lifecycle
-StateLedger itself is meant to track.
+Each (entity, slot) maps to versions {value, status, valid_from, valid_to, source_turn,
+recorded_turn}; status is active / superseded / retracted (PROJECT_PROPOSAL.md §4.3).
+A value of NONE is an explicit negative ("has no pet"), which differs from UNKNOWN:
+UNKNOWN is never stored, it is what reading a slot with no active version yields.
+
+track() also returns, for every turn, the operations a correct memory should perform,
+so a system's ledger can be scored turn by turn (ledger-level metrics).
 """
-from stateledger.ledgerdial import ontology as O
-
-UNKNOWN = "UNKNOWN"
+NONE, UNKNOWN = "NONE", "UNKNOWN"
 
 
 def key(entity: str, slot: str) -> str:
     return f"{entity}|{slot}"
 
 
-def dependents(slot: str) -> list:
-    return [s for s, spec in O.SLOTS.items() if spec.get("depends_on") == slot]
-
-
-def track(events: list) -> dict:
-    ledger = {}
+def track(events: list) -> tuple:
+    """Returns (ledger, transitions) where transitions[turn] is a list of operations."""
+    ledger, transitions = {}, {}
 
     def active(k):
         return [r for r in ledger.get(k, []) if r["status"] == "active"]
 
-    def add(e, status, valid_to=None):
+    def add(e, value, status="active", valid_from=None, valid_to=None):
         ledger.setdefault(key(e["entity"], e["slot"]), []).append({
-            "value": e["value"], "status": status, "valid_from": e["valid_from"],
-            "valid_to": valid_to if valid_to else e.get("valid_to"), "source_turn": e["turn"]})
+            "value": value, "status": status, "valid_from": valid_from or e["valid_from"],
+            "valid_to": valid_to, "source_turn": e["turn"], "recorded_turn": e["turn"]})
+        return {"op": "open" if status == "active" else "add_past", "entity": e["entity"], "slot": e["slot"],
+                "value": value}
+
+    def close(r, e, status, valid_to=None):
+        r.update(status=status, valid_to=valid_to)
+        return {"op": "supersede" if status == "superseded" else "retract", "entity": e["entity"],
+                "slot": e["slot"], "value": r["value"]}
 
     for e in events:
-        t = e["type"]
+        t, ops = e["type"], []
+        k = key(e.get("entity"), e.get("slot"))
         if t in ("filler", "hypothetical"):
-            continue  # hypotheticals change nothing; they only tempt a naive memory to overwrite
-        k = key(e["entity"], e["slot"])
-        if t in ("assert", "third_party", "update", "delayed_report"):
-            for r in active(k):
-                r.update(status="superseded", valid_to=e["valid_from"])
-            add(e, "active")
-            if t in ("update", "delayed_report"):
-                for dep in dependents(e["slot"]):
-                    for r in active(key(e["entity"], dep)):
-                        r.update(status="unknown_current")
-        elif t == "retract":
+            pass  # hypotheticals change nothing; they only tempt a naive memory to overwrite
+        elif t == "reaffirmation":
             for r in active(k):
                 if r["value"] == e["value"]:
-                    r["status"] = "retracted"
+                    ops.append({"op": "confirm", "entity": e["entity"], "slot": e["slot"], "value": e["value"]})
+        elif t in ("assertion", "third_party", "temporal_update", "late_update"):
+            ops += [close(r, e, "superseded", valid_to=e["valid_from"]) for r in active(k)]
+            ops.append(add(e, e["value"]))
+        elif t == "correction":
+            # The corrected claim never held; any stated replacement held over the same period.
+            wrong = [r for r in active(k) if r["value"] == e["value"]]
+            ops += [close(r, e, "retracted") for r in wrong]
+            since = wrong[0]["valid_from"] if wrong else e["valid_from"]
+            ops.append(add(e, e["new_value"], valid_from=since))
+        elif t == "evidence_withdrawal":
+            ops += [close(r, e, "retracted") for r in active(k) if r["value"] == e["value"]]
         elif t == "historical":
-            add(e, "superseded")
-    return ledger
+            ops.append(add(e, e["value"], status="superseded", valid_from=e["valid_from"], valid_to=e["valid_to"]))
+        else:
+            raise ValueError(t)
+        transitions[e["turn"]] = ops
+    return ledger, transitions
 
 
 def current_value(ledger: dict, k: str):
-    """Current value, None if nothing holds (e.g. retracted), or UNKNOWN if it may have lapsed."""
-    records = ledger.get(k, [])
-    if any(r["status"] == "active" for r in records):
-        return [r for r in records if r["status"] == "active"][-1]["value"]
-    if any(r["status"] == "unknown_current" for r in records):
-        return UNKNOWN
-    return None
+    """Current value (possibly NONE), UNKNOWN if the slot was discussed but nothing holds now,
+    or None if the slot never came up."""
+    versions = ledger.get(k, [])
+    live = [r for r in versions if r["status"] == "active"]
+    if live:
+        return live[-1]["value"]
+    return UNKNOWN if versions else None
+
+
+def ever_value(ledger: dict, k: str):
+    """Answer to 'has the user ever had X': a value that genuinely held at some point,
+    NONE if the only claims were corrected away, UNKNOWN if they were merely withdrawn."""
+    versions = ledger.get(k, [])
+    held = [r["value"] for r in versions if r["status"] in ("active", "superseded") and r["value"] != NONE]
+    if held:
+        return held[0]
+    if any(r["status"] == "active" and r["value"] == NONE for r in versions):
+        return NONE
+    return UNKNOWN
 
 
 def value_at(ledger: dict, k: str, day: str):

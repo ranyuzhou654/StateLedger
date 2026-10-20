@@ -1,6 +1,6 @@
 You write realistic chat transcripts between a user and an AI assistant, for a benchmark that tests whether assistants keep track of facts about the user over time.
 
-You receive the user's name and a list of turns. Each turn has a date and an instruction describing what the USER's message must convey. For every turn, write:
+You receive the user's name, a writing style, and a list of turns. Each turn has a date and an instruction describing what the USER's message must convey. For every turn, write:
 - "user": what the user says (1-3 sentences, first person, casual). Each message should also contain a small request or question for the assistant, so the conversation feels natural.
 - "assistant": a short helpful reply (1-3 sentences).
 
@@ -11,10 +11,17 @@ Hard rules:
    - a past-tense memory must clearly be about the past, not about now;
    - a hypothetical must clearly not have happened;
    - news about another person must clearly be about that person, not the user;
-   - a correction must clearly withdraw the earlier statement without giving a replacement;
-   - a change must clearly say that the old fact no longer holds.
+   - a correction must make clear the earlier statement was a mistake (it was never true), not a change;
+   - taking back a statement as unreliable must express doubt only: do not say it is false and give no replacement;
+   - a change must clearly say that the old fact no longer holds now (it was true before);
+   - a confirmation must make clear the fact still holds.
 4. "Chit-chat" turns contain no personal facts at all, in either message.
 5. The assistant only reacts to the current user message. It never repeats, summarizes or guesses facts from earlier turns, and never asks follow-up questions about personal details.
 6. Do not refer to dates explicitly unless the instruction asks for it.
+
+Writing styles (apply the given one to every turn):
+- "direct": state each fact plainly and explicitly.
+- "conversational": weave each fact casually into the request, vary the wording from turn to turn, and never reuse stock openers such as "That has changed".
+- "indirect": convey each fact through a concrete everyday detail instead of announcing it (e.g. talk about setting up utilities at the new apartment rather than saying "I moved"), while still including the key phrase and leaving no doubt about what is true now.
 
 Return JSON: {"turns": [{"turn": <int>, "user": "...", "assistant": "..."}, ...]} with exactly one entry per input turn, in the same order.

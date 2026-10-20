@@ -16,8 +16,8 @@ SLOTS = {
     "commute.mode": {
         "fact": "commutes to work by {v}",
         "values": ["bike", "bus", "car", "subway", "walking"],
-        "depends_on": "residence.city",
         "current_q": "How does the user get to work these days?",
+        "past_q": "How did the user get to work before they changed it?",
     },
     "diet": {
         "fact": "follows a {v} diet",
@@ -51,11 +51,13 @@ SLOTS = {
         "fact": "has {v}",
         "values": ["a cat named Miso", "a dog named Pepper", "a rabbit named Clover", "two goldfish"],
         "exists_q": "Does the user have a pet? If so, which one?",
+        "ever_q": "Has the user ever had a pet at any point? If so, which one?",
     },
     "allergy": {
         "fact": "has {v}",
         "values": ["a peanut allergy", "a shellfish allergy", "a penicillin allergy"],
         "exists_q": "Does the user have any allergy? If so, which one?",
+        "ever_q": "Has the user ever had an allergy at any point? If so, which one?",
     },
 }
 
