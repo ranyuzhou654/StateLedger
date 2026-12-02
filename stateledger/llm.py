@@ -16,6 +16,7 @@ EMBED_CACHE_DIR = ROOT / ".cache" / "embed"
 
 load_dotenv(ROOT / ".env")
 _clients = {}
+_local_embedders = {}
 _lock = threading.Lock()
 
 
@@ -60,7 +61,7 @@ def _client(base_url, api_key) -> OpenAI:
             # Only forward custom session headers to endpoints that expect them (not Google or localhost).
             is_other = not base_url or ("googleapis.com" not in base_url and "127.0.0.1" not in base_url and "localhost" not in base_url)
             headers = extra_headers() if is_other else {}
-            _clients[key] = OpenAI(base_url=base_url, api_key=api_key, default_headers=headers)
+            _clients[key] = OpenAI(base_url=base_url, api_key=api_key, default_headers=headers, timeout=60.0)
         return _clients[key]
 
 
@@ -134,6 +135,39 @@ def chat_json(messages: list, ep: dict, temperature: float = 0.0, max_tokens: in
     raise ValueError(f"LLM returned invalid JSON after retries: {last_exc}")
 
 
+def _embed_local(texts: list, model: str) -> dict:
+    """Compute L2-normalized embeddings locally via PyTorch MPS/CPU (e.g., BAAI/bge-m3)."""
+    import torch
+    import torch.nn.functional as F
+    from transformers import AutoModel, AutoTokenizer
+
+    with _lock:
+        if model not in _local_embedders:
+            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            tok = AutoTokenizer.from_pretrained(model)
+            mdl = AutoModel.from_pretrained(model).to(device).eval()
+            _local_embedders[model] = (tok, mdl, device)
+        tok, mdl, device = _local_embedders[model]
+
+    start = time.perf_counter()
+    vecs = []
+    prompt_tokens = 0
+    for i in range(0, len(texts), 32):
+        chunk = texts[i:i + 32]
+        enc = tok(chunk, padding=True, truncation=True, max_length=512, return_tensors="pt")
+        prompt_tokens += int(enc["attention_mask"].sum().item())
+        enc = {k: v.to(device) for k, v in enc.items()}
+        with torch.no_grad():
+            out = mdl(**enc).last_hidden_state[:, 0]
+            out = F.normalize(out, p=2, dim=-1)
+        vecs.extend(out.cpu().tolist())
+    return {
+        "vectors": vecs,
+        "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": 0},
+        "latency": round(time.perf_counter() - start, 3),
+    }
+
+
 def embed(texts: list, model: str, base_url=None, api_key=None, max_retries: int = 6) -> dict:
     """Return {"vectors": [[float, ...], ...], "usage": {prompt_tokens, completion_tokens}, "latency", "cached"}."""
     blob = json.dumps([model, texts], ensure_ascii=False)
@@ -144,6 +178,11 @@ def embed(texts: list, model: str, base_url=None, api_key=None, max_retries: int
             return {**json.loads(path.read_text(encoding="utf-8")), "cached": True}
         except json.JSONDecodeError:
             pass
+
+    if model.startswith(("BAAI/", "intfloat/")):
+        record = _embed_local(texts, model)
+        _atomic_write(path, json.dumps(record))
+        return {**record, "cached": False}
 
     for attempt in range(max_retries):
         try:

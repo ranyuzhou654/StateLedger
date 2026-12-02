@@ -93,6 +93,15 @@ def test_m3_reader_and_premise_checker():
 
     ev_prem = ledger.read_evidence("Since the user lives in Seattle, can you suggest a weekend activity for them nearby?")
     assert ev_prem["intent"] == "premise" and ev_prem["premise_verdict"] == "OUTDATED" and ev_prem["resolved_value"] == "Austin"
+    assert "versions" not in ev_cur and "versions" not in ev_past and "versions" not in ev_asof
+
+    # Minimal evidence for ever-held after temporal negation must not expose distracting active=NONE records.
+    ledger.apply_event({"entity": "user", "slot": "pet", "value": "a cat named Miso", "utterance_type": "assertion"}, 3, "2026-02-05")
+    ledger.apply_event({"entity": "user", "slot": "pet", "value": "NONE", "polarity": False, "utterance_type": "temporal_update"}, 4, "2026-02-15")
+    ev_ever = ledger.read_evidence("Has the user ever had a pet at any point? If so, which one?")
+    assert ev_ever["resolved_value"] == "a cat named Miso"
+    assert ev_ever["supporting_record"]["value"] == "a cat named Miso"
+    assert "versions" not in ev_ever
 
 
 def test_values_match_and_perfect_ledger_audit():

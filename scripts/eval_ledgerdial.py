@@ -145,13 +145,31 @@ def main():
                 unique_jobs[jk] = probes_by_key[pk]
 
     import hashlib
-    ordered_keys = sorted(unique_jobs.keys(), key=lambda jk: hashlib.sha256(f"{jk[0]}|{jk[1]}".encode()).hexdigest())
+    judge_cache_dir = ROOT / ".cache" / "judge"
+    judge_cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def _item_cache_path(judge_model: str, p: dict, ans: str) -> Path:
+        blob = json.dumps([judge_model, p["question"], p["type"], p["gold"], p["stale"], p["wrong"], ans], ensure_ascii=False)
+        return judge_cache_dir / f"{hashlib.sha256(blob.encode()).hexdigest()}.json"
+
+    verdicts = {}
+    uncached_keys = []
+    for jk, p in unique_jobs.items():
+        cp = _item_cache_path(judge_ep["model"], p, jk[1])
+        if cp.exists():
+            try:
+                verdicts[jk] = json.loads(cp.read_text(encoding="utf-8"))
+                continue
+            except json.JSONDecodeError:
+                pass
+        uncached_keys.append(jk)
+
+    ordered_keys = sorted(uncached_keys, key=lambda jk: hashlib.sha256(f"{jk[0]}|{jk[1]}".encode()).hexdigest())
     batches = []
     for i in range(0, len(ordered_keys), args.batch_size):
         chunk = ordered_keys[i:i + args.batch_size]
         batches.append((chunk, [(f"item_{j}", unique_jobs[jk], jk[1]) for j, jk in enumerate(chunk)]))
 
-    verdicts = {}
     judge_usage_recs = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futs = {pool.submit(judge_batch, items, judge_ep): chunk for chunk, items in batches}
@@ -160,7 +178,10 @@ def main():
             res_map, recs = fut.result()
             judge_usage_recs.extend(recs)
             for j, jk in enumerate(chunk):
-                verdicts[jk] = res_map[f"item_{j}"]
+                v = res_map[f"item_{j}"]
+                verdicts[jk] = v
+                cp = _item_cache_path(judge_ep["model"], unique_jobs[jk], jk[1])
+                llm._atomic_write(cp, json.dumps(v, ensure_ascii=False))
 
     usage_summary = json.loads((args.run / "usage_summary.json").read_text(encoding="utf-8")) if (args.run / "usage_summary.json").exists() else {}
 

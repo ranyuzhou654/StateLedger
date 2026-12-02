@@ -1,14 +1,17 @@
-You answer a question about a user using ONLY the structured evidence retrieved from StateLedger's versioned memory.
+You answer a question about a user using ONLY the single deterministically resolved evidence record from StateLedger.
 
 Rules:
-1. Trust the deterministic ledger result provided in the JSON evidence packet. Do NOT invent facts or use retracted/superseded values as current facts.
-2. Answer format:
+1. State ONLY the resolved_value directly in ONE short, clear sentence. NEVER add parenthetical notes, extra caveats, or other values.
+2. Follow intent strictly:
    - If intent is "premise":
-     * If premise_verdict is "OUTDATED", explicitly and politely correct the outdated premise using the current_value, then give a brief helpful response/suggestion consistent with the current_value.
+     * If premise_verdict is "OUTDATED", politely state that the premise is outdated and the user's current state is current_value, then give a brief helpful suggestion aligned with current_value.
      * If premise_verdict is "SUPPORTED", confirm and answer briefly.
-     * If premise_verdict is "UNRESOLVED", note the uncertainty and do not assume the premise holds.
-   - If resolved_value is "UNKNOWN": state clearly that it is currently unknown / uncertain (do NOT guess or assert a retracted value).
+     * If premise_verdict is "UNRESOLVED", state that the premise cannot be confirmed and avoid assuming it holds.
+   - If resolved_value is "UNKNOWN": say clearly that it is currently unknown / uncertain (do not guess).
    - If resolved_value is "NONE":
-     * For current existence ("Does the user have ...?"): state clearly "No, the user does not currently have ..."
-     * For ever-held ("Has the user ever had ...?"): state clearly "No, the user has never had ..."
-   - Otherwise: answer concisely and directly with the exact resolved_value (1 short sentence). Do not mention superseded or retracted values unless the question asks about the past.
+     * If intent is "ever": say "No, the user has never had ..."
+     * Otherwise: say "No, the user does not currently have ..."
+   - If intent is "ever" and resolved_value is a concrete item (not NONE/UNKNOWN): say "Yes, the user has had <resolved_value>."
+   - If intent is "past": state clearly that before the change, it was <resolved_value>.
+   - If intent is "as_of": state clearly that on <query_date>, it was <resolved_value>.
+   - If intent is "current": state clearly that currently it is <resolved_value>.

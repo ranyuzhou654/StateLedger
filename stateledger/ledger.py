@@ -384,16 +384,23 @@ class FactLedger:
         return UNKNOWN
 
     def read_evidence(self, question: str) -> dict:
-        """Deterministically parse query intent, retrieve ledger evidence, and verify presupposed premises."""
+        """Deterministically parse query intent, retrieve minimal intent-filtered evidence, and check premises.
+
+        Per MemTrapBench (PROJECT_PROPOSAL.md §2.5), only the single resolved fact relevant to the query
+        intent is passed to the answer generator—never the full version history—preventing small models
+        from confusing active/superseded/NONE versions during generation.
+        """
         slot, intent, query_date, premise_claim = parse_query(question)
         if not slot:
-            return {"slot": None, "intent": "unknown", "resolved_value": UNKNOWN, "versions": []}
+            return {"slot": None, "intent": "unknown", "resolved_value": UNKNOWN}
 
         versions = self.slot_history("user", slot)
-        compact_versions = [
-            {k: r[k] for k in ("value", "status", "valid_from", "valid_to", "source_turn", "recorded_date")}
-            for r in versions
-        ]
+
+        def _cite(val: str, statuses: tuple[str, ...]) -> dict | None:
+            for r in reversed(versions):
+                if r["status"] in statuses and r["value"] == val:
+                    return {k: r[k] for k in ("value", "valid_from", "valid_to", "source_turn")}
+            return None
 
         if intent == "premise":
             cur = self.current_value(slot)
@@ -406,22 +413,27 @@ class FactLedger:
             return {
                 "slot": slot, "intent": "premise", "premise_claim": premise_claim,
                 "premise_verdict": verdict, "resolved_value": cur, "current_value": cur,
-                "versions": compact_versions,
+                "supporting_record": _cite(cur, ("active",)),
             }
 
         if intent == "as_of" and query_date:
             val = self.value_as_of(slot, query_date)
-        elif intent == "past":
-            val = self.past_value(slot)
-        elif intent == "ever":
-            val = self.ever_value(slot)
-        else:
-            val = self.current_value(slot)
+            rec = _cite(val, ("active", "superseded"))
+            return {"slot": slot, "intent": "as_of", "query_date": query_date, "resolved_value": val, "supporting_record": rec}
 
-        return {
-            "slot": slot, "intent": intent, "query_date": query_date,
-            "resolved_value": val, "versions": compact_versions,
-        }
+        if intent == "past":
+            val = self.past_value(slot)
+            rec = _cite(val, ("superseded",))
+            return {"slot": slot, "intent": "past", "resolved_value": val, "supporting_record": rec}
+
+        if intent == "ever":
+            val = self.ever_value(slot)
+            rec = _cite(val, ("active", "superseded"))
+            return {"slot": slot, "intent": "ever", "resolved_value": val, "supporting_record": rec}
+
+        val = self.current_value(slot)
+        rec = _cite(val, ("active",))
+        return {"slot": slot, "intent": "current", "resolved_value": val, "supporting_record": rec}
 
 
 def parse_query(question: str) -> tuple[str | None, str, str | None, str | None]:

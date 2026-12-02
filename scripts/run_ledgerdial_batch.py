@@ -473,7 +473,11 @@ def main():
 
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
     dialogues = [json.loads(l) for l in args.data.read_text(encoding="utf-8").splitlines() if l.strip()]
-    embed_ep = llm.endpoint("JUDGE", model_override=args.embed)
+    embed_ep = (
+        {"model": args.embed, "base_url": None, "api_key": None}
+        if args.embed.startswith(("BAAI/", "intfloat/"))
+        else llm.endpoint("JUDGE", model_override=args.embed)
+    )
 
     t_load = time.perf_counter()
     engine = MLXBatchEngine(args.backbone, batch_size=args.batch_size)
