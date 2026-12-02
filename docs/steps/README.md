@@ -19,3 +19,4 @@
 | 12 | [生成 60 段独立测试集、抽样泛化验证与高审美 A1 学术海报](12-test-split-and-poster-v2.md) | 2026-12-02 |
 | 13 | [拆分并交付 4 页 A4 竖版学术海报](13-multipage-a4-poster.md) | 2026-12-02 |
 | 14 | [基于 MemTrapBench 原则修复 M3 读取器证据裁剪并冻结开发集](14-m3-minimal-evidence-and-freeze.md) | 2026-12-02 |
+| 15 | [60 段冻结独立测试集全 9 方法评测、LongMemEval 迁移检查与终版海报刷新](15-frozen-test60-longmemeval-and-final-posters.md) | 2026-12-02 |

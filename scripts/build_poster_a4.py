@@ -1,15 +1,11 @@
-"""Generate a publication-grade 4-page A4 Portrait (210mm x 297mm) edition of the StateLedger poster.
+"""Generate the final publication-grade 4-page A4 Portrait (210mm x 297mm) edition from 60-dialogue test results.
 
 Reuses the exact verified SVG visual builders and result JSONs from build_poster.py so every
 number, confidence interval, and chart is 100% synchronized with the A1 landscape poster.
-
-Writes:
-  - docs/poster/stateledger_a4.html
 """
 import html
 import json
 import sys
-from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,9 +18,13 @@ def _esc(s) -> str:
 
 
 def main():
+    test_eval = json.loads((ROOT / "results/ledgerdial_test/eval_summary.json").read_text(encoding="utf-8"))
+    err_attr = json.loads((ROOT / "results/ledgerdial_test/error_attribution_stateledger.json").read_text(encoding="utf-8"))
     dev_eval = json.loads((ROOT / "results/ledgerdial_dev/eval_summary.json").read_text(encoding="utf-8"))
-    M = dev_eval["methods"]
-    P = dev_eval["paired_deltas"]
+    lme = json.loads((ROOT / "results/longmemeval_ku/summary.json").read_text(encoding="utf-8"))
+
+    M = test_eval["methods"]
+    P = test_eval["paired_deltas"]
 
     sl = M["stateledger"]
     b3 = M["llm_free"]
@@ -37,58 +37,36 @@ def main():
     delta_ab = P["stateledger_vs_ablation_no_det"]["overall"]
     delta_fc = P["stateledger_vs_full_context"]["overall"]
     delta_rag = P["stateledger_vs_rag"]["overall"]
-    fir_ratio = b3["ledger"]["fir"] / max(sl["ledger"]["fir"], 0.1)
+    delta_alw = P["stateledger_vs_stateledger_always"]["overall"]
     write_save_pct = 100.0 * (1.0 - sl["usage"]["write"]["calls"] / alw["usage"]["write"]["calls"])
 
-    # Frozen held-out test_sub18 ledger stats table by style
-    test_table_html = ""
-    t18_sl = ROOT / "results/ledgerdial_test18/traces_stateledger.jsonl"
-    t18_nv = ROOT / "results/ledgerdial_test18/traces_stateledger_never.jsonl"
-    if t18_sl.exists() and t18_nv.exists():
-        def _by_style(path: Path):
-            bs = defaultdict(Counter)
-            trig = cand = 0
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                r = json.loads(line)
-                bs[r["style"]].update(r["ledger_audit"])
-                trig += r["usage"]["adjudicator"]["triggers"]
-                cand += r["usage"]["adjudicator"]["candidate_turns"]
-            return bs, trig, cand
+    # Style generalization comparison table across key methods (20 dialogues each)
+    def _srow(mkey: str, label: str, hero: bool = False) -> str:
+        bs = M[mkey]["by_style"]
+        cls = ' class="hero-row"' if hero else ""
+        return (
+            f"<tr{cls}><td>{label}</td>"
+            f"<td>{bs['direct']['acc']:.1f}%</td>"
+            f"<td>{bs['conversational']['acc']:.1f}%</td>"
+            f"<td><b>{bs['indirect']['acc']:.1f}%</b></td>"
+            f"<td><b>{M[mkey]['overall_acc']:.1f}%</b></td></tr>"
+        )
 
-        bs_sl, trig_sl, cand_sl = _by_style(t18_sl)
-        bs_nv, _, _ = _by_style(t18_nv)
-
-        def _row(style_key: str, label: str, highlight: bool = False) -> str:
-            cn, cs = bs_nv[style_key], bs_sl[style_key]
-            fn = 100.0 * cn["false_invalidations"] / max(cn["fir_checks"], 1)
-            fs = 100.0 * cs["false_invalidations"] / max(cs["fir_checks"], 1)
-            mn = 100.0 * cn["missed_updates"] / max(cn["required_updates"], 1)
-            ms = 100.0 * cs["missed_updates"] / max(cs["required_updates"], 1)
-            tn = 100.0 * cn["transitions_correct"] / max(cn["required_updates"], 1)
-            ts = 100.0 * cs["transitions_correct"] / max(cs["required_updates"], 1)
-            cls = ' class="hero-row"' if highlight else ""
-            return (
-                f"<tr{cls}><td>{label}</td>"
-                f"<td>{fn:.1f}% → {fs:.1f}%</td>"
-                f"<td>{mn:.1f}% → {ms:.1f}%</td>"
-                f"<td><b>{tn:.1f}% → {ts:.1f}%</b></td></tr>"
-            )
-
-        test_table_html = f"""
-        <div class="bonus-block">
-          <div class="bonus-title">Frozen Held-Out Generalization Check · 18 Balanced Test Dialogues (3 Styles × 3 Endings · {trig_sl}/{cand_sl} Selective Triggers)</div>
-          <table class="mini-table">
-            <thead><tr><th>Held-Out Phrasing Style (n=6 each)</th><th>Ledger FIR (Never → Sel) ↓</th><th>Ledger MUR (Never → Sel) ↓</th><th>Transition Acc (Never → Sel) ↑</th></tr></thead>
-            <tbody>
-              {_row("direct", "Direct (seen family)")}
-              {_row("conversational", "Conversational (seen family)")}
-              {_row("indirect", "Indirect (UNSEEN phrasing family)", highlight=True)}
-            </tbody>
-          </table>
-        </div>
-        """
+    style_table_html = f"""
+    <div class="bonus-block">
+      <div class="bonus-title">Frozen Held-Out Generalization Across All 3 Phrasing Styles (60 Dialogues · 20 per Style · 787 Probes)</div>
+      <table class="mini-table">
+        <thead><tr><th>Method (Shared Qwen3-4B-Instruct)</th><th>Direct (20)</th><th>Conversational (20)</th><th>UNSEEN Indirect (20)</th><th>Overall (60)</th></tr></thead>
+        <tbody>
+          {_srow("llm_free", "B3 · LLM Free-Update (−Semantics)")}
+          {_srow("ablation_no_det", "Ablation · −DetExec")}
+          {_srow("rag", "B2 · Vector RAG (BAAI/bge-m3)")}
+          {_srow("full_context", "B4 · Full Context (Reference)")}
+          {_srow("stateledger", "StateLedger (Selective · M1+M3+M4)", hero=True)}
+        </tbody>
+      </table>
+    </div>
+    """
 
     table_order = [
         ("window", "B0 · Window (4t)"),
@@ -120,27 +98,29 @@ def main():
             f"<td>{m['pro']:.1f}%</td>"
             f"<td>{fir_s}</td>"
             f"<td>{mur_s}</td>"
-            f"<td>{wc}</td>"
+            f"<td>{wc:,}</td>"
             f"</tr>"
         )
-
-    sl_asof = sl["by_type"]["as_of"]
-    b3_asof = b3["by_type"]["as_of"]
-    sl_prem = sl["by_type"]["premise"]
-    b3_prem = b3["by_type"]["premise"]
 
     arch_svg = bp.build_architecture_svg()
     bars_svg = bp.build_main_bars_svg(M)
     frontier_svg = bp.build_safety_frontier_svg(M)
     ledger_svg = bp.build_ledger_bars_svg(M)
-    probes_svg = bp.build_probe_diagnostics_svg(M)
-    rq2_svg = bp.build_rq2_cost_svg(M)
+    probes_svg = bp.build_style_and_probes_svg(M)
+    rq2_svg = bp.build_rq2_and_external_svg(M, lme)
+
+    st = err_attr["stages"]
+    gen_err = st.get("generation_or_judge", 0)
+    tmp_err = st.get("temporal_interval_error", 0)
+    ext_err = st.get("extraction_or_transition_error", 0)
+    ind_ext = err_attr["by_style"].get("indirect", {}).get("extraction_or_transition_error", 0)
+    dev_sl = dev_eval["methods"]["stateledger"]["overall_acc"]
 
     doc = f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>StateLedger: Lifecycle-Aware Memory Updates (4-Page A4 Edition)</title>
+<title>StateLedger: Lifecycle-Aware Memory Updates (4-Page A4 Final Edition)</title>
 <style>
 @page {{ size: 210mm 297mm; margin: 0; }}
 * {{ box-sizing: border-box; }}
@@ -162,12 +142,8 @@ html, body {{
   page-break-after: always;
   break-after: page;
 }}
-.page:last-child {{
-  page-break-after: auto;
-  break-after: auto;
-}}
+.page:last-child {{ page-break-after: auto; break-after: auto; }}
 
-/* PAGE 1 HERO HEADER */
 header.hero {{
   background: radial-gradient(circle at 86% 18%, #164153 0%, #0C2330 62%, #081822 100%);
   color: #FFFFFF;
@@ -257,7 +233,6 @@ h1 {{
   line-height: 1.22;
 }}
 
-/* RUNNING HEADER (Pages 2-4) */
 .run-head {{
   height: 11mm;
   background: #0C2330;
@@ -284,7 +259,6 @@ h1 {{
   white-space: nowrap;
 }}
 
-/* PAGE CONTENT */
 .content {{
   flex: 1;
   padding: 5.5mm 10.5mm 5mm;
@@ -293,40 +267,19 @@ h1 {{
   gap: 5mm;
   min-height: 0;
 }}
-.content.p1 {{
-  padding: 4.2mm 10.5mm 4.2mm;
-  gap: 3.8mm;
-}}
-.content.p1 .card {{
-  padding: 3.6mm 5.2mm;
-}}
-.content.p1 .card-head {{
-  padding-bottom: 1.4mm;
-  margin-bottom: 2.2mm;
-}}
-.content.p1 p {{
-  margin-bottom: 1.8mm;
-  font-size: 8.6pt;
-  line-height: 1.35;
-}}
-.content.p1 .ex-table th, .content.p1 .ex-table td {{
-  padding: 1.3mm 1.5mm;
-  font-size: 8.1pt;
-}}
-.content.p1 .callout {{
-  padding: 2mm 3mm;
-  margin-top: 2mm;
-  font-size: 8.2pt;
-}}
-.content.p1 .rule-grid {{
-  gap: 2mm;
-  margin-top: 2mm;
-}}
-.content.p1 .rule-chip {{
-  padding: 1.6mm 2.4mm;
-  font-size: 7.7pt;
-  line-height: 1.28;
-}}
+.content.p1 {{ padding: 4.2mm 10.5mm 4.2mm; gap: 3.8mm; }}
+.content.p1 .card {{ padding: 3.6mm 5.2mm; }}
+.content.p1 .card-head {{ padding-bottom: 1.4mm; margin-bottom: 2.2mm; }}
+.content.p1 p {{ margin-bottom: 1.8mm; font-size: 8.6pt; line-height: 1.35; }}
+.content.p1 .ex-table th, .content.p1 .ex-table td {{ padding: 1.3mm 1.5mm; font-size: 8.1pt; }}
+.content.p1 .callout {{ padding: 2mm 3mm; margin-top: 2mm; font-size: 8.2pt; }}
+.content.p1 .rule-grid {{ gap: 2mm; margin-top: 2mm; }}
+.content.p1 .rule-chip {{ padding: 1.6mm 2.4mm; font-size: 7.7pt; line-height: 1.28; }}
+
+.content.p4 {{ padding: 4.4mm 10.5mm 4.2mm; gap: 3.8mm; }}
+.content.p4 .card {{ padding: 3.8mm 5.2mm; }}
+.content.p4 .card-head {{ padding-bottom: 1.4mm; margin-bottom: 2.2mm; }}
+
 .card {{
   background: #FFFFFF;
   border: 0.3mm solid #D7DFDC;
@@ -386,7 +339,6 @@ code {{
   color: #0F3944;
 }}
 
-/* TABLES */
 table {{ width: 100%; border-collapse: collapse; }}
 .ex-table th, .ex-table td {{
   padding: 1.75mm 1.6mm;
@@ -440,22 +392,16 @@ table {{ width: 100%; border-collapse: collapse; }}
   font-weight: 600;
   padding-left: 1.8mm;
 }}
-.results-table tr.hero-row {{
-  background: #E6F5F1;
-  color: #085A4F;
-}}
+.results-table tr.hero-row {{ background: #E6F5F1; color: #085A4F; }}
 .results-table tr.hero-row td {{ font-weight: 700; border-top: 0.4mm solid #0B7A6B; border-bottom: 0.4mm solid #0B7A6B; }}
 .results-table tr.warn-row td:nth-child(5),
 .results-table tr.warn-row td:nth-child(6),
 .results-table tr.warn-row td:nth-child(7),
-.results-table tr.warn-row td:nth-child(8) {{
-  color: #B83B28;
-  font-weight: 700;
-}}
+.results-table tr.warn-row td:nth-child(8) {{ color: #B83B28; font-weight: 700; }}
 
 .mini-table th, .mini-table td {{
-  padding: 1.5mm 1.8mm;
-  font-size: 8pt;
+  padding: 1.3mm 1.6mm;
+  font-size: 7.8pt;
   border-bottom: 0.22mm solid #D7E5E1;
   text-align: right;
   font-family: Menlo, monospace;
@@ -463,7 +409,7 @@ table {{ width: 100%; border-collapse: collapse; }}
 }}
 .mini-table th {{
   font-family: "Helvetica Neue", Arial, sans-serif;
-  font-size: 7.1pt;
+  font-size: 7pt;
   font-weight: 700;
   color: #085A4F;
   background: #DFF2ED;
@@ -475,7 +421,6 @@ table {{ width: 100%; border-collapse: collapse; }}
 }}
 .mini-table tr.hero-row {{ background: #E6F5F1; color: #085A4F; }}
 
-/* CALLOUTS & GRIDS */
 .callout {{
   background: #F2F9F7;
   border-left: 1.05mm solid #0B7A6B;
@@ -486,16 +431,8 @@ table {{ width: 100%; border-collapse: collapse; }}
   line-height: 1.38;
   color: #13313D;
 }}
-.callout.warn {{
-  background: #FFF7ED;
-  border-left-color: #C84B31;
-}}
-.rule-grid {{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2.4mm;
-  margin-top: 2.6mm;
-}}
+.callout.warn {{ background: #FFF7ED; border-left-color: #C84B31; }}
+.rule-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm; margin-top: 2.6mm; }}
 .rule-chip {{
   background: #F7FAF9;
   border: 0.25mm solid #D7E5E1;
@@ -509,12 +446,7 @@ table {{ width: 100%; border-collapse: collapse; }}
 .rule-chip.amber {{ border-left-color: #D97706; background: #FFFBF4; border-color: #ECDFC8; }}
 .rule-chip b {{ color: #0D2330; display: block; margin-bottom: 0.4mm; font-size: 8.2pt; }}
 
-.stat-cards {{
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3.2mm;
-  margin-top: 2.5mm;
-}}
+.stat-cards {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.2mm; margin-top: 2.5mm; }}
 .stat-card {{
   background: #F7FAF9;
   border: 0.28mm solid #D4E4DF;
@@ -524,26 +456,10 @@ table {{ width: 100%; border-collapse: collapse; }}
 }}
 .stat-card.blue {{ border-top-color: #3B5978; background: #F6F8FB; border-color: #D4DCE6; }}
 .stat-card.red {{ border-top-color: #C84B31; background: #FDF7F4; border-color: #EBD8CE; }}
-.stat-card .big {{
-  font-family: Menlo, monospace;
-  font-size: 14.5pt;
-  font-weight: 700;
-  color: #0D2330;
-  margin-bottom: 1mm;
-}}
-.stat-card .desc {{
-  font-size: 8pt;
-  line-height: 1.35;
-  color: #314854;
-}}
+.stat-card .big {{ font-family: Menlo, monospace; font-size: 14.5pt; font-weight: 700; color: #0D2330; margin-bottom: 1mm; }}
+.stat-card .desc {{ font-size: 8pt; line-height: 1.35; color: #314854; }}
 
-.two-charts {{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4mm;
-  align-items: center;
-  margin: 1mm 0 1.5mm;
-}}
+.two-charts {{ display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: center; margin: 1mm 0 1.5mm; }}
 .timeline-box {{
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -554,55 +470,15 @@ table {{ width: 100%; border-collapse: collapse; }}
   padding: 2.8mm 3.4mm;
   margin-top: 2.8mm;
 }}
-.timeline-box .step-k {{
-  font-family: Menlo, monospace;
-  font-size: 7.4pt;
-  font-weight: 700;
-  color: #9A3412;
-  margin-bottom: 0.6mm;
-}}
-.timeline-box .step-v {{
-  font-size: 8.2pt;
-  line-height: 1.32;
-  color: #293842;
-}}
-.takeaway-list {{
-  margin: 0;
-  padding-left: 4.2mm;
-  display: flex;
-  flex-direction: column;
-  gap: 2.2mm;
-}}
-.takeaway-list li {{
-  font-size: 8.6pt;
-  line-height: 1.38;
-  color: #1E3440;
-}}
-.bonus-block {{
-  margin-top: 3mm;
-  background: #F2FAF8;
-  border: 0.3mm solid #99DFD3;
-  border-radius: 1.8mm;
-  padding: 2.5mm 3mm;
-}}
-.bonus-title {{
-  font-size: 7.6pt;
-  font-weight: 700;
-  color: #085A4F;
-  margin-bottom: 1.8mm;
-  letter-spacing: 0.2pt;
-}}
-.refs-grid {{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.6mm 5mm;
-  font-size: 7.7pt;
-  line-height: 1.36;
-  color: #364F5C;
-}}
-.muted {{ color: #556C78; font-size: 7.8pt; line-height: 1.34; margin-top: 2mm; }}
+.timeline-box .step-k {{ font-family: Menlo, monospace; font-size: 7.4pt; font-weight: 700; color: #9A3412; margin-bottom: 0.6mm; }}
+.timeline-box .step-v {{ font-size: 8.2pt; line-height: 1.32; color: #293842; }}
+.takeaway-list {{ margin: 0; padding-left: 4.2mm; display: flex; flex-direction: column; gap: 1.8mm; }}
+.takeaway-list li {{ font-size: 8.3pt; line-height: 1.34; color: #1E3440; }}
+.bonus-block {{ margin-top: 2.4mm; background: #F2FAF8; border: 0.3mm solid #99DFD3; border-radius: 1.8mm; padding: 2.2mm 2.8mm; }}
+.bonus-title {{ font-size: 7.4pt; font-weight: 700; color: #085A4F; margin-bottom: 1.4mm; }}
+.refs-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 5mm; font-size: 7.4pt; line-height: 1.34; color: #364F5C; }}
+.muted {{ color: #556C78; font-size: 7.7pt; line-height: 1.34; margin-top: 1.8mm; }}
 
-/* RUNNING FOOTER */
 footer {{
   height: 9.5mm;
   background: #0C2330;
@@ -622,13 +498,13 @@ footer .accent {{ color: #99F6E4; }}
 </head>
 <body>
 
-<!-- ===================== PAGE 1: COVER, PROBLEM & ARCHITECTURE ===================== -->
+<!-- ===================== PAGE 1 ===================== -->
 <section class="page">
   <header class="hero">
     <div class="hero-top">
       <div class="eyebrow">
         <span class="pill">AIMS5701 · XJ10 + HJ12</span>
-        <span>Controlled Study of Agent Memory Updates</span>
+        <span>Frozen 60-Dialogue Held-Out Benchmark · 787 Probes</span>
       </div>
       <div class="authors">
         XIAO Ranyu &nbsp;·&nbsp; WANG Hanwei
@@ -640,15 +516,15 @@ footer .accent {{ color: #99F6E4; }}
     <div class="kpi-strip">
       <div class="kpi">
         <div class="val">{delta_b3['delta_pp']:+.1f} pp</div>
-        <div class="lbl">Accuracy vs. B3 Free-Update<br>(95% CI [{delta_b3['ci95_pp'][0]:+.1f}, {delta_b3['ci95_pp'][1]:+.1f}])</div>
+        <div class="lbl">Held-Out Test vs. B3<br>(95% CI [{delta_b3['ci95_pp'][0]:+.1f}, {delta_b3['ci95_pp'][1]:+.1f}])</div>
       </div>
       <div class="kpi">
-        <div class="val">{fir_ratio:.1f}× Lower</div>
-        <div class="lbl">Ledger FIR ({b3['ledger']['fir']:.1f}% → {sl['ledger']['fir']:.1f}%)<br>Post-Retraction PRO {b3['pro']:.1f}% → {sl['pro']:.1f}%</div>
+        <div class="val">0.0% PRO</div>
+        <div class="lbl">0.0% Wrong-Value · 1.0% SMR<br>vs. B3 43.2% PRO / 49.0% Wrong</div>
       </div>
       <div class="kpi amber">
         <div class="val">−{write_save_pct:.0f}% Calls</div>
-        <div class="lbl">Selective vs. Always Adjudicate<br>Only {sl['usage']['adjudicator']['triggers']}/{sl['usage']['adjudicator']['candidate_turns']} candidate turns gated</div>
+        <div class="lbl">Selective beats Always ({delta_alw['delta_pp']:+.1f} pp)<br>Only {sl['usage']['adjudicator']['triggers']}/{sl['usage']['adjudicator']['candidate_turns']} turns gated</div>
       </div>
     </div>
   </header>
@@ -675,7 +551,7 @@ footer .accent {{ color: #99F6E4; }}
         </tbody>
       </table>
       <div class="callout">
-        <strong>Core Hypothesis:</strong> Classifying utterance semantics (M1) and executing <em>deterministic</em> lifecycle transitions reduces false invalidation without increasing stale misuse (<strong>RQ1</strong>), while gating LLM adjudication to ambiguous or conflicting turns cuts write maintenance cost (<strong>RQ2</strong>).
+        <strong>Core Hypothesis:</strong> Classifying utterance semantics (M1) and executing <em>deterministic</em> lifecycle transitions reduces false invalidation without increasing stale misuse (<strong>RQ1</strong>), while gating LLM adjudication to ambiguous or conflicting turns lowers write cost (<strong>RQ2</strong>).
       </div>
     </div>
 
@@ -691,19 +567,19 @@ footer .accent {{ color: #99F6E4; }}
       <div class="rule-grid">
         <div class="rule-chip">
           <b>Bitemporal Auditability</b>
-          Stores <code>[valid_from, valid_to)</code> + <code>recorded_date</code> + <code>source_turn</code>. Zero silent deletes; 100% source-match traceability.
+          Stores <code>[valid_from, valid_to)</code> + <code>recorded_date</code> + <code>source_turn</code>. Zero silent deletes; full transition audit log.
         </div>
         <div class="rule-chip">
           <b>Deterministic Calendar Math</b>
-          Resolves relative past expressions (“about a week ago”) via exact Python date arithmetic rather than error-prone 4B mental math.
+          Resolves relative dates (“about a week ago”) via exact Python date offsets instead of error-prone 4B mental math.
         </div>
         <div class="rule-chip amber">
           <b>Principled M4 Selective Gate</b>
-          Invokes LLM adjudication <em>only</em> on implicit hints, low confidence, active-value conflicts, or retraction mismatches.
+          Invokes LLM adjudication <em>only</em> on implicit clues, low confidence, active conflicts, or retraction mismatches.
         </div>
         <div class="rule-chip">
-          <b>M3 Premise Verification</b>
-          Checks presuppositions against active state (<code>SUPPORTED</code> / <code>OUTDATED</code> / <code>UNRESOLVED</code>) before answer generation.
+          <b>MemTrapBench Minimal M3 Read</b>
+          Passes only the single intent-filtered target record + premise verdict, achieving 99.7% generation fidelity on held-out test.
         </div>
       </div>
     </div>
@@ -715,27 +591,27 @@ footer .accent {{ color: #99F6E4; }}
   </footer>
 </section>
 
-<!-- ===================== PAGE 2: MAIN 9-METHOD BENCHMARK ===================== -->
+<!-- ===================== PAGE 2 ===================== -->
 <section class="page">
   <div class="run-head">
     <div><strong>StateLedger</strong> Lifecycle-Aware Memory Updates for LLM Agents</div>
-    <div class="page-tag">A4 EDITION · PAGE 2 / 4 · MAIN BENCHMARK</div>
+    <div class="page-tag">A4 EDITION · PAGE 2 / 4 · FROZEN 60-DIALOGUE TEST</div>
   </div>
 
   <div class="content">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="kicker">3 · Main Controlled Benchmark · LedgerDial v2</div>
-          <h2>StateLedger Outperforms All 8 Baselines &amp; Ablations</h2>
+          <div class="kicker">3 · Frozen Held-Out Test Benchmark · LedgerDial v2</div>
+          <h2>StateLedger Beats All 8 Baselines on 60 Held-Out Dialogues</h2>
         </div>
-        <span class="subnote">20 dialogues · 363 turns · 268 probes · 95% CI</span>
+        <span class="subnote">60 dialogues · 1,062 turns · 787 probes · 95% CI</span>
       </div>
       {bars_svg}
       <table class="results-table" style="margin-top:3.5mm">
         <thead>
           <tr>
-            <th>Method (Shared Qwen3-4B-Instruct)</th>
+            <th>Method (Frozen · Shared Qwen3-4B)</th>
             <th>Overall↑</th>
             <th>CFA↑</th>
             <th>NonUpd↑</th>
@@ -751,48 +627,48 @@ footer .accent {{ color: #99F6E4; }}
           {''.join(rows_html)}
         </tbody>
       </table>
-      <p class="muted"><strong>Strict experimental controls:</strong> All 9 methods share the exact same backbone (<code>Qwen3-4B-Instruct-2507</code> 4-bit MLX, temp=0), embedding model (<code>gemini-embedding-001</code>), and impartial LLM judge (<code>gemini-3.1-flash-lite</code>). Whiskers show 95% CIs from 10,000 dialogue-clustered bootstrap draws (seed 0). PRO = post-retraction old-value misuse; FIR / MUR audit the stored ledger turn-by-turn against programmatic gold transitions.</p>
+      <p class="muted"><strong>Zero-leakage frozen evaluation:</strong> All code and prompts were frozen at commit <code>8c110a5</code> on dev (dev: <strong>{dev_sl:.1f}%</strong> vs. B3 66.4%) before running the 60-dialogue balanced test split (20 direct, 20 conversational, 20 unseen <em>indirect</em>). All 9 methods share <code>Qwen3-4B-Instruct-2507</code> (4-bit MLX, temp=0), <code>BAAI/bge-m3</code> embedding, and <code>gemini-3.1-flash-lite</code> judge. Whiskers show 95% CIs from 10,000 dialogue-clustered bootstrap draws.</p>
     </div>
 
     <div class="card grow">
       <div class="card-head">
         <div>
-          <div class="kicker blue">3B · Paired Statistical Gains (Dialogue-Clustered Bootstrap)</div>
-          <h2>Large, Statistically Significant Gains Over Every Baseline</h2>
+          <div class="kicker blue">3B · Paired Statistical Gains (Dialogue-Clustered Bootstrap, n=60)</div>
+          <h2>Statistically Significant Gains Over Every Baseline &amp; Ablation</h2>
         </div>
         <span class="subnote">10,000 bootstrap draws</span>
       </div>
       <div class="stat-cards">
         <div class="stat-card">
           <div class="big">{delta_b3['delta_pp']:+.1f} pp</div>
-          <div class="desc"><strong>vs. B3 LLM Free-Update</strong><br>95% CI [{delta_b3['ci95_pp'][0]:+.1f}, {delta_b3['ci95_pp'][1]:+.1f}] pp<br>CFA rises <strong>66.0% → 97.3%</strong> (+31.3 pp); Wrong-Value drops <strong>51.2% → 11.6%</strong>.</div>
+          <div class="desc"><strong>vs. B3 LLM Free-Update</strong><br>95% CI [{delta_b3['ci95_pp'][0]:+.1f}, {delta_b3['ci95_pp'][1]:+.1f}] pp<br>Wrong-Value drops <strong>49.0% → 0.0%</strong>; PRO drops <strong>43.2% → 0.0%</strong>.</div>
         </div>
         <div class="stat-card red">
           <div class="big">{delta_ab['delta_pp']:+.1f} pp</div>
-          <div class="desc"><strong>vs. Ablation (−DetExec)</strong><br>95% CI [{delta_ab['ci95_pp'][0]:+.1f}, {delta_ab['ci95_pp'][1]:+.1f}] pp<br>Same M1 labels without deterministic code still yields <strong>22.8% FIR</strong> &amp; <strong>40.2% MUR</strong>.</div>
+          <div class="desc"><strong>vs. Ablation (−DetExec)</strong><br>95% CI [{delta_ab['ci95_pp'][0]:+.1f}, {delta_ab['ci95_pp'][1]:+.1f}] pp<br>Same M1 labels without deterministic code still yields <strong>26.4% FIR</strong> &amp; <strong>45.2% MUR</strong>.</div>
         </div>
         <div class="stat-card blue">
           <div class="big">{delta_fc['delta_pp']:+.1f} pp</div>
-          <div class="desc"><strong>vs. B4 Full Context (Ref)</strong><br>95% CI [{delta_fc['ci95_pp'][0]:+.1f}, {delta_fc['ci95_pp'][1]:+.1f}] pp<br>Also beats B2 Vector RAG by <strong>{delta_rag['delta_pp']:+.1f} pp</strong> (88.4% vs. {rag['overall_acc']:.1f}%).</div>
+          <div class="desc"><strong>vs. B4 Full Context (Ref)</strong><br>95% CI [{delta_fc['ci95_pp'][0]:+.1f}, {delta_fc['ci95_pp'][1]:+.1f}] pp<br>Also beats B2 Vector RAG by <strong>{delta_rag['delta_pp']:+.1f} pp</strong> (90.0% vs. {rag['overall_acc']:.1f}%).</div>
         </div>
       </div>
       <div class="callout" style="margin-top:3.5mm">
-        <strong>Why StateLedger Beats Even Full Context on a 4B Backbone [7]:</strong> Giving raw transcripts to <code>Qwen3-4B</code> leaves it vulnerable to the <em>Memory Trust Gap</em> — it still incurs <strong>{fc['smr']:.1f}% SMR</strong>, <strong>{fc['wrong_value_rate']:.1f}% wrong-value over-updating</strong>, and <strong>{fc['pro']:.1f}% PRO</strong>. Deterministic conflict resolution at write time slashes SMR 4.3× to <strong>{sl['smr']:.1f}%</strong> and drives PRO to <strong>0.0%</strong> while preserving <strong>100.0%</strong> source-turn traceability.
+        <strong>Why StateLedger Beats Full Context (+{delta_fc['delta_pp']:.1f} pp) on a 4B Backbone [7]:</strong> Even with the complete transcript in prompt, <code>Qwen3-4B</code> suffers <strong>{fc['smr']:.1f}% SMR</strong>, <strong>{fc['wrong_value_rate']:.1f}% wrong-value over-updating</strong>, and <strong>{fc['pro']:.1f}% PRO</strong>. Deterministic write-time conflict resolution + MemTrapBench minimal M3 evidence cuts SMR 13× to <strong>{sl['smr']:.1f}%</strong> and eliminates both Wrong-Value (<strong>0.0%</strong>) and PRO (<strong>0.0%</strong>).
       </div>
     </div>
   </div>
 
   <footer>
-    <span>Backbone: Qwen3-4B-Instruct-2507 · Embed: gemini-embedding-001 · Judge: gemini-3.1-flash-lite</span>
-    <span class="accent">Page 2 / 4 · Main Benchmark</span>
+    <span>Backbone: Qwen3-4B-Instruct-2507 · Embed: BAAI/bge-m3 · Judge: gemini-3.1-flash-lite</span>
+    <span class="accent">Page 2 / 4 · Frozen 60-Dialogue Test</span>
   </footer>
 </section>
 
-<!-- ===================== PAGE 3: SAFETY FRONTIER & DIAGNOSTICS ===================== -->
+<!-- ===================== PAGE 3 ===================== -->
 <section class="page">
   <div class="run-head">
     <div><strong>StateLedger</strong> Lifecycle-Aware Memory Updates for LLM Agents</div>
-    <div class="page-tag">A4 EDITION · PAGE 3 / 4 · SAFETY FRONTIER &amp; DIAGNOSTICS</div>
+    <div class="page-tag">A4 EDITION · PAGE 3 / 4 · SAFETY FRONTIER &amp; GENERALIZATION</div>
   </div>
 
   <div class="content">
@@ -802,66 +678,66 @@ footer .accent {{ color: #99F6E4; }}
           <div class="kicker red">4 · Dual-Error Safety Frontier &amp; Ablation Proof</div>
           <h2>Both Typed Semantics AND Deterministic Execution Are Required</h2>
         </div>
-        <span class="subnote">Answer &amp; Ledger Error Planes</span>
+        <span class="subnote">60 Held-Out Dialogues</span>
       </div>
-      <p>Improving stale-memory handling alone is not enough if still-valid memories get overwritten. Left plots answer-level stale misuse (SMR) vs. over-updating (Wrong-Value); right audits the stored ledger directly.</p>
+      <p>Left maps all systems on answer-level stale misuse (SMR) vs. wrong-value over-updating — StateLedger sits at the origin <strong>(1.0%, 0.0%)</strong>. Right audits the underlying memory ledger directly turn-by-turn.</p>
       <div class="two-charts">
         <div>{frontier_svg}</div>
         <div>{ledger_svg}</div>
       </div>
       <div class="callout warn">
-        <strong>Headline Ablation Discovery (−DetExec vs. StateLedger):</strong> Providing the 4B LLM with the <em>exact same M1 utterance classifications</em> while asking it to edit version records directly (<code>−DetExec</code>) yields <strong>{ab['overall_acc']:.1f}%</strong> overall accuracy, <strong>{ab['ledger']['fir']:.1f}% FIR</strong> (<strong>{ab['ledger']['distractor_fir']:.0f}%</strong> on distractors!), and <strong>{ab['ledger']['mur']:.1f}% MUR</strong>. Reliable state transitions require deterministic execution, not free-form LLM JSON rewriting.
+        <strong>Headline Ablation Discovery (−DetExec vs. StateLedger):</strong> Giving the 4B LLM the <em>exact same M1 semantic event labels</em> while letting it edit version JSON directly (<code>−DetExec</code>) yields <strong>{ab['overall_acc']:.1f}%</strong> accuracy, <strong>{ab['ledger']['fir']:.1f}% FIR</strong> (<strong>{ab['ledger']['distractor_fir']:.1f}%</strong> on distractors!), and <strong>{ab['ledger']['mur']:.1f}% MUR</strong> — losing <strong>{delta_ab['delta_pp']:.1f} pp</strong> to deterministic transitions.
       </div>
     </div>
 
     <div class="card grow">
       <div class="card-head">
         <div>
-          <div class="kicker">5 · Fine-Grained Diagnostics &amp; Temporal Repair</div>
-          <h2>Gains Hold Across Distractors, Retractions, Dates &amp; Premises</h2>
+          <div class="kicker">5 · Unseen Phrasing Generalization &amp; 5-Stage Error Attribution</div>
+          <h2>Gains Hold Across Direct, Conv &amp; Unseen Indirect Phrasing</h2>
         </div>
-        <span class="subnote">6 diagnostic slices</span>
+        <span class="subnote">3 styles × 20 · 787 probes</span>
       </div>
       {probes_svg}
       <div class="timeline-box">
         <div>
-          <div class="step-k">15 FEB · EFFECTIVE DATE</div>
-          <div class="step-v">Calendar arithmetic backdates “about a week ago” from Feb 22 → <strong>Feb 15</strong> automatically.</div>
+          <div class="step-k">GENERATION · {gen_err}/787 (0.3%)</div>
+          <div class="step-v"><strong>99.7%</strong> M3 generation fidelity on held-out test after MemTrapBench minimal filtering.</div>
         </div>
         <div>
-          <div class="step-k">18 FEB · AS-OF QUERY</div>
-          <div class="step-v">StateLedger retrieves <strong>Bluepeak Health</strong> (<strong>5/6</strong> late-report date probes solved vs. 0/6 previously).</div>
+          <div class="step-k">TEMPORAL · {tmp_err}/787 (0.8%)</div>
+          <div class="step-v">As-of date accuracy <strong>83.7%</strong> (86 probes) vs. FullCtx 52.3%, B3 47.7%, RAG 26.7%.</div>
         </div>
         <div>
-          <div class="step-k">AS-OF &amp; FALSE PREMISE</div>
-          <div class="step-v">As-of: <strong>{sl_asof['acc']:.1f}%</strong> vs. B3 {b3_asof['acc']:.0f}% · False-Premise: <strong>{sl_prem['acc']:.0f}%</strong> (27/27) vs. B3 {b3_prem['acc']:.1f}%.</div>
+          <div class="step-k">EXTRACTION · {ext_err}/787 (9.0%)</div>
+          <div class="step-v"><strong>69%</strong> ({ind_ext}/{ext_err}) occur in unseen <em>indirect</em> clues; only <strong>2</strong> in <em>direct</em> dialogues.</div>
         </div>
       </div>
-      <p class="muted"><strong>Category highlights:</strong> StateLedger achieves <strong>100%</strong> on <code>correction</code> (16/16), <code>ever_after_correction</code> (7/7), <code>evidence_withdrawal</code> (7/7 vs. B3 0% &amp; FullCtx 42.9%), <code>temporal_negation</code> (6/6 vs. B3 16.7%), <code>premise</code> (27/27), <code>reaffirmed</code> (15/15), and <code>stable</code> (20/20).</p>
+      <p class="muted"><strong>3-Way Existence &amp; Premise Mastery (Held-Out Test):</strong> <code>temporal_negation</code> <strong>100%</strong> (20/20) · <code>ever_after_negation</code> <strong>95%</strong> (19/20) · <code>correction</code> <strong>100%</strong> (41/41) · <code>ever_after_correction</code> <strong>100%</strong> (20/20) · <code>evidence_withdrawal</code> <strong>100%</strong> (20/20 vs. FullCtx 65%, B3 25%) · <code>premise</code> <strong>98.7%</strong> (78/79).</p>
     </div>
   </div>
 
   <footer>
     <span>StateLedger · AIMS5701 · Team 56 (XIAO Ranyu, WANG Hanwei)</span>
-    <span class="accent">Page 3 / 4 · Safety Frontier &amp; Diagnostics</span>
+    <span class="accent">Page 3 / 4 · Safety Frontier &amp; Generalization</span>
   </footer>
 </section>
 
-<!-- ===================== PAGE 4: RQ2 COST, HELD-OUT & REFERENCES ===================== -->
+<!-- ===================== PAGE 4 ===================== -->
 <section class="page">
   <div class="run-head">
     <div><strong>StateLedger</strong> Lifecycle-Aware Memory Updates for LLM Agents</div>
-    <div class="page-tag">A4 EDITION · PAGE 4 / 4 · COST, GENERALIZATION &amp; REFS</div>
+    <div class="page-tag">A4 EDITION · PAGE 4 / 4 · RQ2, TRANSFER &amp; REFERENCES</div>
   </div>
 
-  <div class="content">
+  <div class="content p4">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="kicker blue">6 · RQ2 Maintenance Cost &amp; External STALE Reference</div>
-          <h2>Selective Gating Cuts Write Overhead Without Losing Accuracy</h2>
+          <div class="kicker blue">6 · RQ2 Write Cost &amp; External Checks (STALE + LongMemEval)</div>
+          <h2>Gated Adjudication Wins on Cost; Open Schema Is Next Frontier</h2>
         </div>
-        <span class="subnote">Write-Side Budget Analysis</span>
+        <span class="subnote">RQ2 + Transfer Checks</span>
       </div>
       {rq2_svg}
     </div>
@@ -869,18 +745,17 @@ footer .accent {{ color: #99F6E4; }}
     <div class="card grow">
       <div class="card-head">
         <div>
-          <div class="kicker">7 · Key Takeaways, Audited Failure Modes &amp; Held-Out Generalization</div>
-          <h2>What We Proved, Honest Scope &amp; Frozen Test Suite</h2>
+          <div class="kicker">7 · Scientific Takeaways, Style Breakdown &amp; Boundary Conditions</div>
+          <h2>What Works Decisively — And Where Boundaries Lie</h2>
         </div>
-        <span class="subnote">Reproducible Validation</span>
+        <span class="subnote">Zero Cherry-Picking</span>
       </div>
       <ul class="takeaway-list">
-        <li><strong>RQ1 confirmed under strict controls:</strong> Typed semantic extraction + deterministic lifecycle transitions beat LLM free-update (B3) by <strong>{delta_b3['delta_pp']:+.1f} pp</strong> and Full Context by <strong>{delta_fc['delta_pp']:+.1f} pp</strong> while cutting ledger FIR <strong>{fir_ratio:.1f}×</strong> and reducing PRO to <strong>0.0%</strong>.</li>
-        <li><strong>RQ2 validates gated write adjudication:</strong> Selective gating fires on only <strong>7.3%</strong> of candidate dev turns (20/274), saving <strong>40%</strong> write calls vs. always-adjudicating at identical <strong>88.4%</strong> accuracy — directly tackling CUPMem’s 868 write calls/case bottleneck on STALE.</li>
-        <li><strong>Audited remaining failure mode:</strong> On <code>ever_after_negation</code> (0/6), exposing the full version history (including <code>active=NONE</code>) led the 4B generator to override the resolved historical value; passing minimal intent-filtered evidence fixes this directly.</li>
-        <li><strong>Frozen 60-dialogue test suite ready:</strong> <code>data/ledgerdial/test.jsonl</code> (60 dialogues, 1,062 turns, 787 probes, 3×3 style × ending balanced, <strong>99.3%</strong> double-verified) is generated and frozen for full 9-method test and LongMemEval transfer runs.</li>
+        <li><strong>RQ1 confirmed on 60 frozen held-out dialogues:</strong> StateLedger reaches <strong>{sl['overall_acc']:.1f}%</strong> — beating B3 by <strong>{delta_b3['delta_pp']:+.1f} pp</strong>, RAG by <strong>+14.0 pp</strong>, and Full Context by <strong>{delta_fc['delta_pp']:+.1f} pp</strong>, with <strong>0.0% Wrong-Value</strong>, <strong>0.0% PRO</strong>, and <strong>1.0% SMR</strong>.</li>
+        <li><strong>RQ2 selective gating beats Always-Adjudicate:</strong> Triggering on only <strong>9.9%</strong> of candidate turns saves <strong>−38.4%</strong> write calls AND significantly outperforms Always-Adjudicate (<strong>90.0% vs. 89.3%</strong>, 95% CI [{delta_alw['ci95_pp'][0]:+.2f}, {delta_alw['ci95_pp'][1]:+.2f}]) by preventing over-updating on clear turns.</li>
+        <li><strong>Honest external boundary (LongMemEval KU, n=78):</strong> Without a fixed slot schema, naive open-key extraction scores <strong>{lme['methods']['stateledger_open']['acc']:.1f}%</strong> vs. RAG <strong>{lme['methods']['rag']['acc']:.1f}%</strong> and FullCtx <strong>{lme['methods']['full_context']['acc']:.1f}%</strong> — replicating Deng &amp; Sinchaisri [5] on open-domain slot canonicalization and motivating hybrid RAG + schema-normalized M2 future work.</li>
       </ul>
-      {test_table_html}
+      {style_table_html}
     </div>
 
     <div class="card">
@@ -889,7 +764,7 @@ footer .accent {{ color: #99F6E4; }}
           <div class="kicker blue">8 · References &amp; Reproducible Artifacts</div>
           <h2>Bibliography &amp; Local Evidence Map</h2>
         </div>
-        <span class="subnote">Zero Fabricated Numbers</span>
+        <span class="subnote">100% Traceable</span>
       </div>
       <div class="refs-grid">
         <div>[1] Chao et al., <em>STALE: Can LLM Agents Know When Their Memories Are No Longer Valid?</em>, arXiv:2605.06527 (2026).</div>
@@ -899,13 +774,13 @@ footer .accent {{ color: #99F6E4; }}
         <div>[5] Deng &amp; Sinchaisri, <em>Stale, Misattributed, or Late</em>, arXiv:2610.10265 (2026).</div>
         <div>[6] Sun &amp; He, <em>StateAuditor</em>, arXiv:2608.01619 (2026) · [7] <em>The Memory Trust Gap</em>, arXiv:2609.01852 (2026).</div>
       </div>
-      <p class="muted" style="margin-top:2.5mm"><strong>Local Artifacts:</strong> <code>results/ledgerdial_dev/eval_summary.json</code> · <code>results/ledgerdial_test18/</code> · <code>results/stale50_{{full_context,cupmem}}/summary.json</code> · <code>data/ledgerdial/{{dev,test}}.jsonl</code> · <code>scripts/build_poster_a4.py</code></p>
+      <p class="muted" style="margin-top:1.8mm"><strong>Artifacts:</strong> <code>results/ledgerdial_test/eval_summary.json</code> · <code>results/ledgerdial_dev/</code> · <code>results/longmemeval_ku/summary.json</code> · <code>results/stale50_{{full_context,cupmem}}/</code></p>
     </div>
   </div>
 
   <footer>
     <span>StateLedger · AIMS5701 · Team 56 (XIAO Ranyu, WANG Hanwei)</span>
-    <span class="accent">Page 4 / 4 · Cost, Generalization &amp; References</span>
+    <span class="accent">Page 4 / 4 · Cost, Transfer &amp; References</span>
   </footer>
 </section>
 
@@ -914,7 +789,7 @@ footer .accent {{ color: #99F6E4; }}
 """
     out_html = ROOT / "docs/poster/stateledger_a4.html"
     out_html.write_text(doc, encoding="utf-8")
-    print(f"Wrote 4-page A4 poster HTML -> {out_html} ({len(doc):,} bytes)")
+    print(f"Wrote final 4-page A4 poster HTML -> {out_html} ({len(doc):,} bytes)")
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ header {
   color: #FFFFFF;
   padding: 10mm 18mm 9mm;
   display: grid;
-  grid-template-columns: 1.82fr 1.03fr;
+  grid-template-columns: 1.78fr 1.07fr;
   gap: 14mm;
   align-items: center;
   border-bottom: 1.4mm solid #0B7A6B;
@@ -64,7 +64,7 @@ h1 {
 }
 .subtitle {
   margin: 0;
-  font-size: 18.8pt;
+  font-size: 18.6pt;
   line-height: 1.3;
   color: #CBE1E6;
 }
@@ -102,13 +102,13 @@ h1 {
 .kpi.amber { border-top-color: #F59E0B; }
 .kpi .val {
   font-family: Menlo, "SF Mono", monospace;
-  font-size: 26pt;
+  font-size: 25pt;
   font-weight: 700;
   line-height: 1.05;
   color: #FFFFFF;
 }
 .kpi .lbl {
-  font-size: 10.3pt;
+  font-size: 10.2pt;
   font-weight: 600;
   color: #B4D7DF;
   margin-top: 1.2mm;
@@ -167,7 +167,7 @@ h2 {
   color: #0D2330;
 }
 .subnote {
-  font-size: 11.5pt;
+  font-size: 11.4pt;
   color: #526875;
   font-weight: 600;
   white-space: nowrap;
@@ -326,22 +326,22 @@ table { width: 100%; border-collapse: collapse; }
   gap: 2.4mm;
 }
 .takeaway-list li {
-  font-size: 12.8pt;
-  line-height: 1.32;
+  font-size: 12.7pt;
+  line-height: 1.33;
   color: #1E3440;
 }
 .bonus-pill {
-  margin-top: 4mm;
+  margin-top: 3.5mm;
   background: #E6F5F1;
   border: 0.38mm solid #89D5C6;
   border-left: 1.4mm solid #0B7A6B;
   border-radius: 2mm;
   padding: 2.8mm 3.8mm;
-  font-size: 12pt;
+  font-size: 11.9pt;
   line-height: 1.32;
   color: #085A4F;
 }
-.muted { color: #556C78; font-size: 11.4pt; line-height: 1.28; margin-top: 2.5mm; }
+.muted { color: #556C78; font-size: 11.3pt; line-height: 1.28; margin-top: 2.5mm; }
 
 /* FOOTER */
 footer {
@@ -357,7 +357,7 @@ footer {
 }
 footer .refs {
   line-height: 1.35;
-  max-width: 68%;
+  max-width: 66%;
 }
 footer .meta-right {
   text-align: right;
@@ -377,7 +377,7 @@ footer .meta-right {
   <div>
     <div class="eyebrow">
       <span class="pill">AIMS5701 · XJ10 + HJ12</span>
-      <span>Controlled Empirical Study of Agent Memory Updates</span>
+      <span>Frozen 60-Dialogue Held-Out Benchmark · 787 Probes</span>
     </div>
     <h1>StateLedger: Lifecycle-Aware Memory Updates</h1>
     <p class="subtitle">Separating state-changing from non-state-changing utterances via typed semantic extraction, selective adjudication, and deterministic bitemporal transitions.</p>
@@ -389,16 +389,16 @@ footer .meta-right {
     </div>
     <div class="kpi-strip">
       <div class="kpi">
-        <div class="val">+22.0 pp</div>
-        <div class="lbl">Accuracy vs. B3 Free-Update<br>(95% CI [+17.6, +26.5])</div>
+        <div class="val">+24.4 pp</div>
+        <div class="lbl">Held-Out Test vs. B3<br>(95% CI [+20.6, +28.1])</div>
       </div>
       <div class="kpi">
-        <div class="val">9.4× Lower</div>
-        <div class="lbl">Ledger FIR (22.6% → 2.4%)<br>PRO 33.3% → 0.0%</div>
+        <div class="val">0.0% PRO</div>
+        <div class="lbl">0.0% Wrong-Value · 1.0% SMR<br>vs. B3 43.2% PRO / 49.0% Wrong</div>
       </div>
       <div class="kpi amber">
-        <div class="val">−40% Calls</div>
-        <div class="lbl">Selective vs. Always Adj.<br>Only 20/274 turns gated</div>
+        <div class="val">−38% Calls</div>
+        <div class="lbl">Selective beats Always (+0.6 pp)<br>Only 76/764 turns gated</div>
       </div>
     </div>
   </div>
@@ -417,7 +417,7 @@ footer .meta-right {
         </div>
         <span class="subnote">RQ1 Accuracy · RQ2 Cost</span>
       </div>
-      <p>Long-horizon agents suffer both <strong>under-updating</strong> (using superseded facts) and <strong>over-updating</strong> (falsely invalidating still-valid facts due to recollections, hypotheticals, or third-party mentions). Even when a claim stops holding, <em>world changes</em> and <em>evidence revisions</em> imply opposite historical answers:</p>
+      <p>Long-horizon agents fail via both <strong>under-updating</strong> (using superseded facts) and <strong>over-updating</strong> (falsely invalidating still-valid facts due to recollections, hypotheticals, or third-party mentions). Even when a claim stops holding, <em>world changes</em> and <em>evidence revisions</em> imply opposite historical answers:</p>
       <table class="ex-table">
         <thead>
           <tr><th>Later Utterance (after “I have a cat named Miso”)</th><th>Utterance Type</th><th>Now?</th><th>Ever?</th></tr>
@@ -430,7 +430,7 @@ footer .meta-right {
         </tbody>
       </table>
       <div class="callout">
-        <strong>Core Hypothesis:</strong> Classifying utterance semantics (M1) and executing <em>deterministic</em> lifecycle transitions reduces false invalidation without increasing stale misuse (<strong>RQ1</strong>), while gating LLM adjudication to ambiguous/conflicting turns cuts write cost (<strong>RQ2</strong>).
+        <strong>Core Hypothesis:</strong> Classifying utterance semantics (M1) and executing <em>deterministic</em> lifecycle transitions reduces false invalidation without increasing stale misuse (<strong>RQ1</strong>), while gating LLM adjudication to ambiguous/conflicting turns lowers write cost (<strong>RQ2</strong>).
       </div>
     </div>
 
@@ -458,12 +458,11 @@ footer .meta-right {
     </marker>
   </defs>
 
-  <!-- Subtle zone backgrounds -->
   <rect x="4" y="6" width="912" height="198" rx="10" fill="#F4F8F7" stroke="#D2E2DE" stroke-width="1.2"/>
   <text x="18" y="25" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#0B7A6B">WRITE PATH  ·  LIFECYCLE-AWARE INGESTION</text>
 
   <rect x="4" y="216" width="522" height="148" rx="10" fill="#FAF8F3" stroke="#E2DDD0" stroke-width="1.2"/>
-  <text x="18" y="236" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#3B5978">READ PATH  ·  DETERMINISTIC M3 EVIDENCE &amp; PREMISE CHECK</text>
+  <text x="18" y="236" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#3B5978">READ PATH  ·  MINIMAL M3 EVIDENCE &amp; PREMISE CHECK</text>
 
   <rect x="538" y="216" width="378" height="148" rx="10" fill="#F7F8FA" stroke="#D5DCE3" stroke-width="1.2"/>
   <text x="552" y="236" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#102A3A">FACT VERSION STATE MACHINE</text>
@@ -476,7 +475,6 @@ footer .meta-right {
 
   <line x1="144" y1="80" x2="172" y2="80" stroke="#3B5978" stroke-width="2" marker-end="url(#arr)"/>
 
-  <!-- M1 Extractor -->
   <rect x="175" y="38" width="182" height="84" rx="8" fill="#FFFFFF" stroke="#0B7A6B" stroke-width="2"/>
   <rect x="175" y="38" width="182" height="22" rx="8" fill="#0B7A6B"/>
   <rect x="175" y="50" width="182" height="10" fill="#0B7A6B"/>
@@ -487,17 +485,16 @@ footer .meta-right {
 
   <line x1="357" y1="80" x2="388" y2="80" stroke="#0B7A6B" stroke-width="2" marker-end="url(#arr-teal)"/>
 
-  <!-- M4 Selective Gate -->
   <polygon points="444,36 498,80 444,124 390,80" fill="#FFF7ED" stroke="#C2591A" stroke-width="2"/>
   <text x="444" y="73" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#9A3412">M4 Gate</text>
   <text x="444" y="89" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#9A3412">Ambiguous or</text>
   <text x="444" y="102" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#9A3412">Conflict?</text>
 
   <line x1="498" y1="80" x2="554" y2="80" stroke="#0B7A6B" stroke-width="2.2" marker-end="url(#arr-teal)"/>
-  <text x="526" y="71" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0B7A6B">Clear (93%)</text>
+  <text x="526" y="71" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0B7A6B">Clear (90%)</text>
 
   <line x1="444" y1="124" x2="444" y2="145" stroke="#C2591A" stroke-width="2" marker-end="url(#arr-amber)"/>
-  <text x="488" y="139" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#C2591A">Unclear (7%)</text>
+  <text x="492" y="139" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#C2591A">Unclear (10%)</text>
 
   <rect x="348" y="147" width="192" height="46" rx="7" fill="#FFF2E6" stroke="#C2591A" stroke-width="1.6"/>
   <text x="444" y="166" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#9A3412">LLM Adjudicator (RQ2)</text>
@@ -505,7 +502,6 @@ footer .meta-right {
 
   <path d="M 540 170 L 642 170 L 642 125" fill="none" stroke="#C2591A" stroke-width="2" marker-end="url(#arr-amber)"/>
 
-  <!-- Deterministic Executor -->
   <rect x="556" y="38" width="172" height="84" rx="8" fill="#0B7A6B" stroke="#085A4F" stroke-width="1.5"/>
   <text x="642" y="61" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8" fill="#A7F3D0">DETERMINISTIC CODE</text>
   <text x="642" y="81" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">Lifecycle Executor</text>
@@ -514,7 +510,6 @@ footer .meta-right {
 
   <line x1="728" y1="80" x2="755" y2="80" stroke="#0B7A6B" stroke-width="2" marker-end="url(#arr-teal)"/>
 
-  <!-- FactLedger -->
   <rect x="758" y="38" width="144" height="152" rx="8" fill="#102A3A" stroke="#0B1F2A" stroke-width="1.5"/>
   <text x="830" y="61" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">FactLedger</text>
   <line x1="772" y1="71" x2="888" y2="71" stroke="#365567" stroke-width="1"/>
@@ -525,7 +520,7 @@ footer .meta-right {
   <rect x="770" y="156" width="120" height="24" rx="5" fill="#1B3E52"/>
   <text x="830" y="172" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#E0F2FE">+ Full Audit Log</text>
 
-  <!-- READ PATH NODES -->
+  <!-- READ PATH -->
   <rect x="18" y="256" width="110" height="84" rx="8" fill="#FFFFFF" stroke="#8FA3AE" stroke-width="1.5"/>
   <text x="73" y="281" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#102A3A">Query</text>
   <text x="73" y="299" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#4A606D">current · past</text>
@@ -538,22 +533,20 @@ footer .meta-right {
   <rect x="155" y="254" width="212" height="21" rx="8" fill="#3B5978"/>
   <rect x="155" y="266" width="212" height="9" fill="#3B5978"/>
   <text x="261" y="269" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="700" letter-spacing="0.7" fill="#FFFFFF">M3 · DETERMINISTIC READER</text>
-  <text x="261" y="292" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.8" font-weight="700" fill="#102A3A">Interval Lookup &amp; Premise Check</text>
+  <text x="261" y="292" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.6" font-weight="700" fill="#102A3A">Intent-Filtered Minimal Evidence</text>
   <text x="261" y="310" text-anchor="middle" font-family="Menlo, monospace" font-size="9.8" fill="#0B7A6B">SUPPORTED · OUTDATED · UNRESOLVED</text>
-  <text x="261" y="329" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#526875">Derives UNKNOWN if all retracted</text>
+  <text x="261" y="329" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" fill="#526875">Single target record (MemTrapBench)</text>
 
   <line x1="367" y1="298" x2="391" y2="298" stroke="#3B5978" stroke-width="2" marker-end="url(#arr)"/>
 
   <rect x="394" y="256" width="120" height="84" rx="8" fill="#E6F5F1" stroke="#0B7A6B" stroke-width="1.8"/>
   <text x="454" y="284" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#085A4F">Grounded</text>
   <text x="454" y="302" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#085A4F">Answer</text>
-  <text x="454" y="323" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.3" fill="#0B7A6B">Cites active truth</text>
+  <text x="454" y="323" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.3" fill="#0B7A6B">99.7% gen fidelity</text>
 
-  <!-- Connect FactLedger to M3 Reader cleanly along right side of M3 box -->
   <path d="M 830 190 L 830 209 L 352 209 L 352 251" fill="none" stroke="#3B5978" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arr)"/>
 
-  <!-- STATE MACHINE (Clean, zero label/line collision) -->
-  <!-- Self loop reaffirm -->
+  <!-- STATE MACHINE -->
   <path d="M 580 264 C 574 244, 626 244, 620 264" fill="none" stroke="#0B7A6B" stroke-width="1.6" marker-end="url(#arr-teal)"/>
   <text x="600" y="246" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#0B7A6B">reaffirm (confirm)</text>
 
@@ -569,21 +562,19 @@ footer .meta-right {
   <rect x="554" y="314" width="132" height="28" rx="14" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>
   <text x="620" y="332" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" font-weight="700" fill="#92400E">needs_review</text>
 
-  <!-- active -> superseded -->
   <line x1="646" y1="275" x2="759" y2="266" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
   <text x="703" y="261" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#334155">temporal / late</text>
 
-  <!-- active -> retracted -->
   <path d="M 646 287 Q 704 294 759 316" fill="none" stroke="#B83B28" stroke-width="1.8" marker-end="url(#arr-red)"/>
   <rect x="676" y="286" width="82" height="15" rx="3" fill="#F7F8FA" opacity="0.92"/>
   <text x="717" y="297" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#991B1B">correct / withdraw</text>
 
-  <text x="727" y="356" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#475569">historical → add past version only · hypothetical → no-op · third-party → separate entity</text>
+  <text x="727" y="356" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#475569">historical → past only · hypothetical → no-op · third-party → separate entity</text>
 </svg>
       <div class="rule-grid">
         <div class="rule-chip">
           <b>Bitemporal Auditability</b>
-          Stores <code>[valid_from, valid_to)</code> + <code>recorded_date</code> + <code>source_turn</code>. Zero silent deletes; 100% source-match traceability.
+          Stores <code>[valid_from, valid_to)</code> + <code>recorded_date</code> + <code>source_turn</code>. Zero silent deletes; full transition audit log.
         </div>
         <div class="rule-chip">
           <b>Deterministic Calendar Math</b>
@@ -591,11 +582,11 @@ footer .meta-right {
         </div>
         <div class="rule-chip amber">
           <b>Principled M4 Selective Gate</b>
-          Invokes LLM adjudication <em>only</em> on implicit hints, low confidence, active-value conflicts, or retraction mismatches.
+          Invokes LLM adjudication <em>only</em> on implicit clues, low confidence, active conflicts, or retraction mismatches.
         </div>
         <div class="rule-chip">
-          <b>M3 Premise Verification</b>
-          Verifies presuppositions against active ledger state (<code>SUPPORTED</code> / <code>OUTDATED</code> / <code>UNRESOLVED</code>) before generation.
+          <b>MemTrapBench Minimal M3 Read</b>
+          Passes only the single intent-filtered target record + premise verdict, cutting dev generation errors from 23 → 0.
         </div>
       </div>
     </div>
@@ -606,10 +597,10 @@ footer .meta-right {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="kicker">3 · Main Controlled Benchmark · LedgerDial v2</div>
-          <h2>StateLedger Outperforms All 8 Baselines &amp; Ablations</h2>
+          <div class="kicker">3 · Frozen Held-Out Test Benchmark · LedgerDial v2</div>
+          <h2>StateLedger Beats All 8 Baselines on 60 Held-Out Dialogues</h2>
         </div>
-        <span class="subnote">20 dialogues · 268 probes · 95% CI</span>
+        <span class="subnote">60 dialogues · 787 probes · 95% CI</span>
       </div>
       <svg viewBox="0 0 905 339" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
 <line x1="305.0" y1="12" x2="305.0" y2="313" stroke="#E3E8E6" stroke-width="1" stroke-dasharray="3,3"/>
@@ -626,64 +617,64 @@ footer .meta-right {
 <text x="795.0" y="328" text-anchor="middle" font-family="Menlo, monospace" font-size="11.5" fill="#5A6E78">100%</text>
 <rect x="0" y="13" width="902" height="32" rx="6" fill="#E6F5F1"/>
 <text x="293" y="34.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#085A4F">StateLedger (Selective · M1+M3+M4)</text>
-<rect x="305" y="21" width="433.3" height="18.5" rx="4" fill="#0B7A6B"/>
-<line x1="722.7" y1="30.2" x2="753.4" y2="30.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="722.7" y1="25.7" x2="722.7" y2="34.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="753.4" y1="25.7" x2="753.4" y2="34.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="761.4" y="34.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#085A4F">88.4%</text>
-<text x="293" y="67.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">StateLedger (Always Adjudicate)</text>
-<rect x="305" y="54" width="433.3" height="18.5" rx="4" fill="#155E63"/>
-<line x1="722.7" y1="63.2" x2="753.4" y2="63.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="722.7" y1="58.7" x2="722.7" y2="67.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="753.4" y1="58.7" x2="753.4" y2="67.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="761.4" y="67.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">88.4%</text>
-<text x="293" y="100.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">StateLedger (Never Adjudicate)</text>
-<rect x="305" y="87" width="435.2" height="18.5" rx="4" fill="#3F8E84"/>
-<line x1="723.7" y1="96.2" x2="755.7" y2="96.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="723.7" y1="91.7" x2="723.7" y2="100.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="755.7" y1="91.7" x2="755.7" y2="100.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="763.7" y="100.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">88.8%</text>
+<rect x="305" y="21" width="440.8" height="18.5" rx="4" fill="#0B7A6B"/>
+<line x1="732.1" y1="30.2" x2="759.0" y2="30.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="732.1" y1="25.7" x2="732.1" y2="34.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="759.0" y1="25.7" x2="759.0" y2="34.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="767.0" y="34.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#085A4F">90.0%</text>
+<text x="293" y="67.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">StateLedger (Never Adjudicate)</text>
+<rect x="305" y="54" width="442.1" height="18.5" rx="4" fill="#3F8E84"/>
+<line x1="733.5" y1="63.2" x2="760.1" y2="63.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="733.5" y1="58.7" x2="733.5" y2="67.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="760.1" y1="58.7" x2="760.1" y2="67.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="768.1" y="67.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">90.2%</text>
+<text x="293" y="100.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">StateLedger (Always Adjudicate)</text>
+<rect x="305" y="87" width="437.7" height="18.5" rx="4" fill="#155E63"/>
+<line x1="729.1" y1="96.2" x2="756.2" y2="96.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="729.1" y1="91.7" x2="729.1" y2="100.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="756.2" y1="91.7" x2="756.2" y2="100.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="764.2" y="100.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">89.3%</text>
 <text x="293" y="133.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">B4 · Full Context (Reference Ceiling)</text>
-<rect x="305" y="120" width="387.6" height="18.5" rx="4" fill="#3B5978"/>
-<line x1="673.8" y1="129.2" x2="711.5" y2="129.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="673.8" y1="124.7" x2="673.8" y2="133.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="711.5" y1="124.7" x2="711.5" y2="133.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="719.5" y="133.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">79.1%</text>
-<text x="293" y="166.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">B2 · Vector RAG (top-4 turns)</text>
-<rect x="305" y="153" width="384.0" height="18.5" rx="4" fill="#6B8296"/>
-<line x1="675.2" y1="162.2" x2="702.6" y2="162.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="675.2" y1="157.7" x2="675.2" y2="166.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="702.6" y1="157.7" x2="702.6" y2="166.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="710.6" y="166.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">78.4%</text>
+<rect x="305" y="120" width="389.2" height="18.5" rx="4" fill="#3B5978"/>
+<line x1="678.7" y1="129.2" x2="709.7" y2="129.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="678.7" y1="124.7" x2="678.7" y2="133.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="709.7" y1="124.7" x2="709.7" y2="133.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="717.7" y="133.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">79.4%</text>
+<text x="293" y="166.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">B2 · Vector RAG (BGE-M3, top-4)</text>
+<rect x="305" y="153" width="372.3" height="18.5" rx="4" fill="#6B8296"/>
+<line x1="663.4" y1="162.2" x2="691.2" y2="162.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="663.4" y1="157.7" x2="663.4" y2="166.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="691.2" y1="157.7" x2="691.2" y2="166.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="699.2" y="166.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">76.0%</text>
 <text x="293" y="199.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">Ablation · −DetExec (LLM State Edit)</text>
-<rect x="305" y="186" width="343.7" height="18.5" rx="4" fill="#D97706"/>
-<line x1="631.7" y1="195.2" x2="665.7" y2="195.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="631.7" y1="190.7" x2="631.7" y2="199.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="665.7" y1="190.7" x2="665.7" y2="199.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="673.7" y="199.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">70.2%</text>
+<rect x="305" y="186" width="328.1" height="18.5" rx="4" fill="#D97706"/>
+<line x1="617.1" y1="195.2" x2="648.9" y2="195.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="617.1" y1="190.7" x2="617.1" y2="199.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="648.9" y1="190.7" x2="648.9" y2="199.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="656.9" y="199.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">67.0%</text>
 <text x="293" y="232.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">B3 · LLM Free-Update (−Semantics)</text>
-<rect x="305" y="219" width="325.5" height="18.5" rx="4" fill="#C84B31"/>
-<line x1="615.3" y1="228.2" x2="646.6" y2="228.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="615.3" y1="223.7" x2="615.3" y2="232.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="646.6" y1="223.7" x2="646.6" y2="232.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="654.6" y="232.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">66.4%</text>
+<rect x="305" y="219" width="321.3" height="18.5" rx="4" fill="#C84B31"/>
+<line x1="612.6" y1="228.2" x2="640.0" y2="228.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="612.6" y1="223.7" x2="612.6" y2="232.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="640.0" y1="223.7" x2="640.0" y2="232.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="648.0" y="232.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">65.6%</text>
 <text x="293" y="265.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">B1 · Rolling Summary</text>
-<rect x="305" y="252" width="230.3" height="18.5" rx="4" fill="#80919C"/>
-<line x1="507.4" y1="261.2" x2="563.6" y2="261.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="507.4" y1="256.7" x2="507.4" y2="265.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="563.6" y1="256.7" x2="563.6" y2="265.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="571.6" y="265.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">47.0%</text>
+<rect x="305" y="252" width="251.5" height="18.5" rx="4" fill="#80919C"/>
+<line x1="536.8" y1="261.2" x2="576.4" y2="261.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="536.8" y1="256.7" x2="536.8" y2="265.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="576.4" y1="256.7" x2="576.4" y2="265.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="584.4" y="265.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">51.3%</text>
 <text x="293" y="298.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#1A2E38">B0 · Sliding Window (last 4 turns)</text>
-<rect x="305" y="285" width="182.8" height="18.5" rx="4" fill="#9AA8B2"/>
-<line x1="464.1" y1="294.2" x2="512.5" y2="294.2" stroke="#0B1F2A" stroke-width="2"/>
-<line x1="464.1" y1="289.7" x2="464.1" y2="298.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<line x1="512.5" y1="289.7" x2="512.5" y2="298.7" stroke="#0B1F2A" stroke-width="1.8"/>
-<text x="520.5" y="298.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">37.3%</text>
+<rect x="305" y="285" width="250.9" height="18.5" rx="4" fill="#9AA8B2"/>
+<line x1="541.0" y1="294.2" x2="571.1" y2="294.2" stroke="#0B1F2A" stroke-width="2"/>
+<line x1="541.0" y1="289.7" x2="541.0" y2="298.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<line x1="571.1" y1="289.7" x2="571.1" y2="298.7" stroke="#0B1F2A" stroke-width="1.8"/>
+<text x="579.1" y="298.5" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="#1A2E38">51.2%</text>
 </svg>
       <table class="results-table" style="margin-top:2.8mm">
         <thead>
           <tr>
-            <th>Method (Shared Qwen3-4B-Instruct)</th>
+            <th>Method (Frozen · Shared Qwen3-4B)</th>
             <th>Overall↑</th>
             <th>CFA↑</th>
             <th>NonUpd↑</th>
@@ -696,10 +687,10 @@ footer .meta-right {
           </tr>
         </thead>
         <tbody>
-          <tr><td>B0 · Window (4t)</td><td><b>37.3%</b></td><td>38.0%</td><td>27.3%</td><td>12.8%</td><td>7.0%</td><td>0.0%</td><td>—</td><td>—</td><td>0</td></tr><tr><td>B1 · Rolling Summary</td><td><b>47.0%</b></td><td>54.0%</td><td>50.9%</td><td>14.2%</td><td>17.4%</td><td>6.7%</td><td>—</td><td>—</td><td>363</td></tr><tr class="warn-row"><td>B3 · LLM Free-Update</td><td><b>66.4%</b></td><td>66.0%</td><td>40.0%</td><td>19.9%</td><td>51.2%</td><td>33.3%</td><td>22.6%</td><td>31.7%</td><td>363</td></tr><tr class="warn-row"><td>Ablation (−DetExec)</td><td><b>70.2%</b></td><td>75.3%</td><td>49.1%</td><td>12.8%</td><td>30.2%</td><td>20.0%</td><td>22.8%</td><td>40.2%</td><td>638</td></tr><tr><td>B2 · Vector RAG</td><td><b>78.4%</b></td><td>94.7%</td><td>94.5%</td><td>16.3%</td><td>27.9%</td><td>10.0%</td><td>—</td><td>—</td><td>20</td></tr><tr><td>B4 · Full Context (Ref)</td><td><b>79.1%</b></td><td>89.3%</td><td>83.6%</td><td>12.1%</td><td>24.4%</td><td>13.3%</td><td>—</td><td>—</td><td>0</td></tr><tr><td>StateLedger (Never)</td><td><b>88.8%</b></td><td>98.0%</td><td>96.4%</td><td>2.8%</td><td>10.5%</td><td>0.0%</td><td>2.4%</td><td>6.1%</td><td>363</td></tr><tr class="hero-row"><td>StateLedger (Selective)</td><td><b>88.4%</b></td><td>97.3%</td><td>92.7%</td><td>2.8%</td><td>11.6%</td><td>0.0%</td><td>2.4%</td><td>6.1%</td><td>383</td></tr><tr><td>StateLedger (Always)</td><td><b>88.4%</b></td><td>97.3%</td><td>92.7%</td><td>2.8%</td><td>11.6%</td><td>0.0%</td><td>2.4%</td><td>4.9%</td><td>638</td></tr>
+          <tr><td>B0 · Window (4t)</td><td><b>51.2%</b></td><td>50.3%</td><td>42.0%</td><td>9.3%</td><td>5.1%</td><td>2.5%</td><td>—</td><td>—</td><td>0</td></tr><tr><td>B1 · Rolling Summary</td><td><b>51.3%</b></td><td>59.9%</td><td>52.9%</td><td>18.8%</td><td>15.8%</td><td>7.4%</td><td>—</td><td>—</td><td>1,062</td></tr><tr class="warn-row"><td>B3 · LLM Free-Update</td><td><b>65.6%</b></td><td>68.8%</td><td>39.5%</td><td>17.5%</td><td>49.0%</td><td>43.2%</td><td>26.8%</td><td>37.1%</td><td>1,062</td></tr><tr class="warn-row"><td>Ablation (−DetExec)</td><td><b>67.0%</b></td><td>73.5%</td><td>45.2%</td><td>12.3%</td><td>33.2%</td><td>8.6%</td><td>26.4%</td><td>45.2%</td><td>1,847</td></tr><tr><td>B2 · Vector RAG</td><td><b>76.0%</b></td><td>86.4%</td><td>87.3%</td><td>17.0%</td><td>13.4%</td><td>7.4%</td><td>—</td><td>—</td><td>60</td></tr><tr><td>B4 · Full Context (Ref)</td><td><b>79.4%</b></td><td>88.0%</td><td>82.2%</td><td>13.0%</td><td>16.6%</td><td>8.6%</td><td>—</td><td>—</td><td>0</td></tr><tr><td>StateLedger (Never)</td><td><b>90.2%</b></td><td>90.7%</td><td>81.5%</td><td>1.2%</td><td>0.0%</td><td>0.0%</td><td>13.3%</td><td>11.3%</td><td>1,062</td></tr><tr class="hero-row"><td>StateLedger (Selective)</td><td><b>90.0%</b></td><td>90.4%</td><td>81.5%</td><td>1.0%</td><td>0.0%</td><td>0.0%</td><td>13.5%</td><td>11.3%</td><td>1,138</td></tr><tr><td>StateLedger (Always)</td><td><b>89.3%</b></td><td>89.5%</td><td>79.6%</td><td>1.0%</td><td>0.8%</td><td>0.0%</td><td>14.4%</td><td>11.7%</td><td>1,847</td></tr>
         </tbody>
       </table>
-      <p class="muted">All 9 methods share the exact same backbone (<code>Qwen3-4B-Instruct-2507</code>), embedding (<code>gemini-embedding-001</code>), and impartial LLM judge (<code>gemini-3.1-flash-lite</code>). PRO = post-retraction old-value misuse; FIR/MUR audit the stored ledger turn-by-turn.</p>
+      <p class="muted">Frozen at commit <code>8c110a5</code> after dev tuning (dev: <strong>96.6%</strong>). All 9 methods share <code>Qwen3-4B-Instruct-2507</code> (4-bit MLX, temp=0), <code>BAAI/bge-m3</code> embedding, and <code>gemini-3.1-flash-lite</code> judge. CIs use 10k dialogue-clustered bootstrap draws.</p>
     </div>
 
     <div class="card grow">
@@ -712,53 +703,49 @@ footer .meta-right {
       </div>
       <div class="two-charts">
         <div><svg viewBox="0 0 440 275" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
-<rect x="54" y="177.2" width="88.3" height="51.8" fill="#E6F5F1"/>
+<rect x="54" y="192.0" width="83.6" height="37.0" fill="#E6F5F1"/>
 <rect x="60" y="26" width="184" height="19" rx="4" fill="#E6F5F1" stroke="#99DFD3" stroke-width="0.9"/>
-<text x="67" y="39" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#085A4F">↙ Lower-left = Safer Memory</text>
+<text x="67" y="39" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#085A4F">↙ Origin = Zero Stale &amp; Over-Update</text>
 <line x1="54.0" y1="22" x2="54.0" y2="229" stroke="#E5EAE8" stroke-width="1"/>
 <text x="54.0" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">0%</text>
-<line x1="127.6" y1="22" x2="127.6" y2="229" stroke="#E5EAE8" stroke-width="1"/>
-<text x="127.6" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">5%</text>
-<line x1="201.2" y1="22" x2="201.2" y2="229" stroke="#E5EAE8" stroke-width="1"/>
-<text x="201.2" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">10%</text>
-<line x1="274.8" y1="22" x2="274.8" y2="229" stroke="#E5EAE8" stroke-width="1"/>
-<text x="274.8" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">15%</text>
-<line x1="348.4" y1="22" x2="348.4" y2="229" stroke="#E5EAE8" stroke-width="1"/>
-<text x="348.4" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">20%</text>
-<line x1="422.0" y1="22" x2="422.0" y2="229" stroke="#E5EAE8" stroke-width="1"/>
-<text x="422.0" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">25%</text>
+<line x1="137.6" y1="22" x2="137.6" y2="229" stroke="#E5EAE8" stroke-width="1"/>
+<text x="137.6" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">5%</text>
+<line x1="221.3" y1="22" x2="221.3" y2="229" stroke="#E5EAE8" stroke-width="1"/>
+<text x="221.3" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">10%</text>
+<line x1="304.9" y1="22" x2="304.9" y2="229" stroke="#E5EAE8" stroke-width="1"/>
+<text x="304.9" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">15%</text>
+<line x1="388.5" y1="22" x2="388.5" y2="229" stroke="#E5EAE8" stroke-width="1"/>
+<text x="388.5" y="245" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">20%</text>
 <line x1="54" y1="229.0" x2="422" y2="229.0" stroke="#E5EAE8" stroke-width="1"/>
 <text x="46" y="233.0" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">0%</text>
-<line x1="54" y1="194.5" x2="422" y2="194.5" stroke="#E5EAE8" stroke-width="1"/>
-<text x="46" y="198.5" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">10%</text>
-<line x1="54" y1="160.0" x2="422" y2="160.0" stroke="#E5EAE8" stroke-width="1"/>
-<text x="46" y="164.0" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">20%</text>
-<line x1="54" y1="125.5" x2="422" y2="125.5" stroke="#E5EAE8" stroke-width="1"/>
-<text x="46" y="129.5" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">30%</text>
-<line x1="54" y1="91.0" x2="422" y2="91.0" stroke="#E5EAE8" stroke-width="1"/>
-<text x="46" y="95.0" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">40%</text>
-<line x1="54" y1="56.5" x2="422" y2="56.5" stroke="#E5EAE8" stroke-width="1"/>
-<text x="46" y="60.5" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">50%</text>
-<line x1="54" y1="22.0" x2="422" y2="22.0" stroke="#E5EAE8" stroke-width="1"/>
-<text x="46" y="26.0" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">60%</text>
+<line x1="54" y1="192.0" x2="422" y2="192.0" stroke="#E5EAE8" stroke-width="1"/>
+<text x="46" y="196.0" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">10%</text>
+<line x1="54" y1="155.1" x2="422" y2="155.1" stroke="#E5EAE8" stroke-width="1"/>
+<text x="46" y="159.1" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">20%</text>
+<line x1="54" y1="118.1" x2="422" y2="118.1" stroke="#E5EAE8" stroke-width="1"/>
+<text x="46" y="122.1" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">30%</text>
+<line x1="54" y1="81.1" x2="422" y2="81.1" stroke="#E5EAE8" stroke-width="1"/>
+<text x="46" y="85.1" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">40%</text>
+<line x1="54" y1="44.2" x2="422" y2="44.2" stroke="#E5EAE8" stroke-width="1"/>
+<text x="46" y="48.2" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">50%</text>
 <line x1="54" y1="229" x2="422" y2="229" stroke="#102A3A" stroke-width="1.5"/>
 <line x1="54" y1="22" x2="54" y2="229" stroke="#102A3A" stroke-width="1.5"/>
 <text x="238.0" y="267" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Under-Updating · Stale Misuse Rate (SMR ↓)</text>
 <text x="15" y="125.5" text-anchor="middle" transform="rotate(-90 15 125.5)" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Over-Updating · Wrong-Value ↓</text>
-<circle cx="95.8" cy="188.9" r="8.5" fill="#0B7A6B" stroke="#064E3B" stroke-width="2.4"/>
-<text x="106.8" y="176.9" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#0B7A6B">StateLedger (2.8%, 11.6%)</text>
-<circle cx="346.3" cy="52.5" r="7.2" fill="#C84B31" stroke="#FFFFFF" stroke-width="1.6"/>
-<text x="336.3" y="56.5" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#C84B31">B3 Free-Update (19.9%, 51.2%)</text>
-<circle cx="242.0" cy="124.7" r="7.0" fill="#D97706" stroke="#FFFFFF" stroke-width="1.6"/>
-<text x="252.0" y="114.7" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#D97706">−DetExec (12.8%, 30.2%)</text>
-<circle cx="294.1" cy="132.7" r="6.0" fill="#6B8296" stroke="#FFFFFF" stroke-width="1.6"/>
-<text x="304.1" y="136.7" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#6B8296">B2 RAG</text>
-<circle cx="231.5" cy="144.8" r="6.5" fill="#3B5978" stroke="#FFFFFF" stroke-width="1.6"/>
-<text x="221.5" y="148.8" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#3B5978">B4 FullCtx</text>
-<circle cx="262.7" cy="168.8" r="5.8" fill="#6E808C" stroke="#FFFFFF" stroke-width="1.6"/>
-<text x="272.7" y="172.8" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#6E808C">B1 Summary</text>
-<circle cx="242.0" cy="204.9" r="5.8" fill="#8E9EA8" stroke="#FFFFFF" stroke-width="1.6"/>
-<text x="252.0" y="208.9" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#8E9EA8">B0 Window (low recall)</text>
+<circle cx="70.7" cy="229.0" r="8.5" fill="#0B7A6B" stroke="#064E3B" stroke-width="2.4"/>
+<text x="74.7" y="207.0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#0B7A6B">StateLedger (1.0%, 0.0%)</text>
+<circle cx="347.4" cy="47.8" r="7.2" fill="#C84B31" stroke="#FFFFFF" stroke-width="1.6"/>
+<text x="337.4" y="51.8" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#C84B31">B3 Free-Update (17.5%, 49.0%)</text>
+<circle cx="259.4" cy="106.3" r="7.0" fill="#D97706" stroke="#FFFFFF" stroke-width="1.6"/>
+<text x="269.4" y="110.3" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#D97706">−DetExec (12.3%, 33.2%)</text>
+<circle cx="272.0" cy="167.6" r="6.5" fill="#3B5978" stroke="#FFFFFF" stroke-width="1.6"/>
+<text x="262.0" y="160.6" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#3B5978">B4 FullCtx</text>
+<circle cx="339.0" cy="179.3" r="6.0" fill="#6B8296" stroke="#FFFFFF" stroke-width="1.6"/>
+<text x="330.0" y="192.3" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#6B8296">B2 RAG</text>
+<circle cx="368.5" cy="170.6" r="5.8" fill="#6E808C" stroke="#FFFFFF" stroke-width="1.6"/>
+<text x="358.5" y="160.6" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#6E808C">B1 Summary</text>
+<circle cx="209.1" cy="210.0" r="5.8" fill="#8E9EA8" stroke="#FFFFFF" stroke-width="1.6"/>
+<text x="219.1" y="214.0" text-anchor="start" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="600" fill="#8E9EA8">B0 Window (low recall)</text>
 </svg></div>
         <div><svg viewBox="0 0 445 275" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
 <rect x="50" y="6" width="11" height="11" rx="2.5" fill="#C84B31"/>
@@ -780,74 +767,74 @@ footer .meta-right {
 <line x1="46" y1="34.0" x2="433" y2="34.0" stroke="#E5EAE8" stroke-width="1"/>
 <text x="39" y="38.0" text-anchor="end" font-family="Menlo, monospace" font-size="10.2" fill="#5A6E78">100%</text>
 <line x1="46" y1="227" x2="433" y2="227" stroke="#102A3A" stroke-width="1.5"/>
-<rect x="56.0" y="183.4" width="17.5" height="43.6" rx="2.5" fill="#C84B31"/>
-<text x="64.7" y="179.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">23</text>
-<rect x="76.0" y="72.6" width="17.5" height="154.4" rx="2.5" fill="#E07A5F"/>
-<text x="84.7" y="69.1" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">80</text>
-<rect x="96.0" y="165.8" width="17.5" height="61.2" rx="2.5" fill="#3B5978"/>
-<text x="104.7" y="162.3" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">32</text>
+<rect x="56.0" y="175.3" width="17.5" height="51.7" rx="2.5" fill="#C84B31"/>
+<text x="64.7" y="171.8" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">27</text>
+<rect x="76.0" y="79.0" width="17.5" height="148.0" rx="2.5" fill="#E07A5F"/>
+<text x="84.7" y="75.5" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">77</text>
+<rect x="96.0" y="155.4" width="17.5" height="71.6" rx="2.5" fill="#3B5978"/>
+<text x="104.7" y="151.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">37</text>
 <text x="84.7" y="243" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#1A2E38">B3 Free-Update</text>
 <text x="84.7" y="257" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#5A6E78">(−Semantics)</text>
-<rect x="133.4" y="182.9" width="17.5" height="44.1" rx="2.5" fill="#C84B31"/>
-<text x="142.1" y="179.4" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">23</text>
-<rect x="153.4" y="91.9" width="17.5" height="135.1" rx="2.5" fill="#E07A5F"/>
-<text x="162.1" y="88.4" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">70</text>
-<rect x="173.4" y="149.3" width="17.5" height="77.7" rx="2.5" fill="#3B5978"/>
-<text x="182.1" y="145.8" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">40</text>
+<rect x="133.4" y="176.1" width="17.5" height="50.9" rx="2.5" fill="#C84B31"/>
+<text x="142.1" y="172.6" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">26</text>
+<rect x="153.4" y="90.3" width="17.5" height="136.7" rx="2.5" fill="#E07A5F"/>
+<text x="162.1" y="86.8" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">71</text>
+<rect x="173.4" y="139.8" width="17.5" height="87.2" rx="2.5" fill="#3B5978"/>
+<text x="182.1" y="136.3" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">45</text>
 <text x="162.1" y="243" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#1A2E38">Ablation</text>
 <text x="162.1" y="257" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#5A6E78">(−DetExec)</text>
-<rect x="210.8" y="222.4" width="17.5" height="4.6" rx="2.5" fill="#C84B31"/>
-<text x="219.5" y="218.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">2</text>
-<rect x="230.8" y="222.2" width="17.5" height="4.8" rx="2.5" fill="#E07A5F"/>
-<text x="239.5" y="218.7" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">2</text>
-<rect x="250.8" y="215.2" width="17.5" height="11.8" rx="2.5" fill="#3B5978"/>
-<text x="259.5" y="211.7" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">6</text>
+<rect x="210.8" y="201.4" width="17.5" height="25.6" rx="2.5" fill="#C84B31"/>
+<text x="219.5" y="197.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">13</text>
+<rect x="230.8" y="180.4" width="17.5" height="46.6" rx="2.5" fill="#E07A5F"/>
+<text x="239.5" y="176.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">24</text>
+<rect x="250.8" y="205.2" width="17.5" height="21.8" rx="2.5" fill="#3B5978"/>
+<text x="259.5" y="201.7" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">11</text>
 <text x="239.5" y="243" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#1A2E38">StateLedger</text>
 <text x="239.5" y="257" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#5A6E78">(Never Adj)</text>
 <rect x="281.2" y="30" width="71.4" height="197" rx="5" fill="#E6F5F1"/>
-<rect x="288.2" y="222.4" width="17.5" height="4.6" rx="2.5" fill="#C84B31"/>
-<text x="296.9" y="218.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">2</text>
-<rect x="308.2" y="217.3" width="17.5" height="9.7" rx="2.5" fill="#E07A5F"/>
-<text x="316.9" y="213.8" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">5</text>
-<rect x="328.2" y="215.2" width="17.5" height="11.8" rx="2.5" fill="#3B5978"/>
-<text x="336.9" y="211.7" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">6</text>
+<rect x="288.2" y="201.0" width="17.5" height="26.0" rx="2.5" fill="#C84B31"/>
+<text x="296.9" y="197.5" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">13</text>
+<rect x="308.2" y="180.4" width="17.5" height="46.6" rx="2.5" fill="#E07A5F"/>
+<text x="316.9" y="176.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">24</text>
+<rect x="328.2" y="205.2" width="17.5" height="21.8" rx="2.5" fill="#3B5978"/>
+<text x="336.9" y="201.7" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">11</text>
 <text x="316.9" y="243" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" font-weight="700" fill="#085A4F">StateLedger</text>
 <text x="316.9" y="257" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#5A6E78">(Selective)</text>
-<rect x="365.6" y="222.4" width="17.5" height="4.6" rx="2.5" fill="#C84B31"/>
-<text x="374.3" y="218.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">2</text>
-<rect x="385.6" y="217.3" width="17.5" height="9.7" rx="2.5" fill="#E07A5F"/>
-<text x="394.3" y="213.8" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">5</text>
-<rect x="405.6" y="217.6" width="17.5" height="9.4" rx="2.5" fill="#3B5978"/>
-<text x="414.3" y="214.1" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">5</text>
+<rect x="365.6" y="199.3" width="17.5" height="27.7" rx="2.5" fill="#C84B31"/>
+<text x="374.3" y="195.8" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#C84B31">14</text>
+<rect x="385.6" y="173.9" width="17.5" height="53.1" rx="2.5" fill="#E07A5F"/>
+<text x="394.3" y="170.4" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#E07A5F">28</text>
+<rect x="405.6" y="204.4" width="17.5" height="22.6" rx="2.5" fill="#3B5978"/>
+<text x="414.3" y="200.9" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="#3B5978">12</text>
 <text x="394.3" y="243" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" font-weight="600" fill="#1A2E38">StateLedger</text>
 <text x="394.3" y="257" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#5A6E78">(Always Adj)</text>
 </svg></div>
       </div>
       <div class="callout warn">
-        <strong>Headline Ablation Discovery (−DetExec vs. StateLedger):</strong> Giving the 4B LLM the <em>exact same M1 semantic event labels</em> but letting the LLM edit version records directly (<code>−DetExec</code>) yields <strong>70.2%</strong> accuracy, <strong>22.8% FIR</strong> (<strong>70%</strong> on distractors!), and <strong>40.2% MUR</strong> — losing <strong>18.3 pp</strong> to deterministic execution. Small models fail to faithfully apply state transitions even after classifying the utterance correctly.
+        <strong>Headline Ablation (−DetExec vs. StateLedger on 60 Held-Out Dialogues):</strong> Giving the 4B LLM the <em>exact same M1 semantic event labels</em> while letting it edit version JSON directly (<code>−DetExec</code>) yields <strong>67.0%</strong> accuracy, <strong>26.4% FIR</strong> (<strong>70.8%</strong> on distractors!), and <strong>45.2% MUR</strong> — losing <strong>23.0 pp</strong> (95% CI [+19.8, +26.2]) to deterministic execution.
       </div>
     </div>
   </div>
 
-  <!-- COLUMN 3: PROBE DIAGNOSTICS + RQ2 & STALE + ROADMAP -->
+  <!-- COLUMN 3: GENERALIZATION + RQ2/EXTERNAL + TAKEAWAYS -->
   <div class="col">
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="kicker">5 · Fine-Grained Diagnostics &amp; Temporal Repair</div>
-          <h2>Gains Hold Across Distractors, Retractions, Dates &amp; Premises</h2>
+          <div class="kicker">5 · Unseen Phrasing Generalization &amp; Error Attribution</div>
+          <h2>Consistent Gains Across Direct, Conv &amp; Unseen Indirect Styles</h2>
         </div>
-        <span class="subnote">6 diagnostic slices</span>
+        <span class="subnote">3 styles × 20 · 787 probes</span>
       </div>
       <svg viewBox="0 0 740 248" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
 <rect x="52" y="4" width="12" height="12" rx="3" fill="#0B7A6B"/>
 <text x="69" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">StateLedger</text>
 <rect x="220" y="4" width="12" height="12" rx="3" fill="#3B5978"/>
 <text x="237" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">B4 Full Context</text>
-<rect x="388" y="4" width="12" height="12" rx="3" fill="#C84B31"/>
-<text x="405" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">B3 Free-Update</text>
-<rect x="556" y="4" width="12" height="12" rx="3" fill="#94A3B8"/>
-<text x="573" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">B2 Vector RAG</text>
+<rect x="388" y="4" width="12" height="12" rx="3" fill="#7D93A6"/>
+<text x="405" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">B2 Vector RAG</text>
+<rect x="556" y="4" width="12" height="12" rx="3" fill="#C84B31"/>
+<text x="573" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">B3 Free-Update</text>
 <line x1="46" y1="204.0" x2="728" y2="204.0" stroke="#E5EAE8" stroke-width="1"/>
 <text x="38" y="208.0" text-anchor="end" font-family="Menlo, monospace" font-size="11" fill="#5A6E78">0%</text>
 <line x1="46" y1="160.5" x2="728" y2="160.5" stroke="#E5EAE8" stroke-width="1"/>
@@ -858,68 +845,70 @@ footer .meta-right {
 <text x="38" y="77.5" text-anchor="end" font-family="Menlo, monospace" font-size="11" fill="#5A6E78">75%</text>
 <line x1="46" y1="30.0" x2="728" y2="30.0" stroke="#E5EAE8" stroke-width="1"/>
 <text x="38" y="34.0" text-anchor="end" font-family="Menlo, monospace" font-size="11" fill="#5A6E78">100%</text>
+<rect x="277.3" y="26" width="105.7" height="178" rx="5" fill="#FFF7ED"/>
+<line x1="387.0" y1="26" x2="387.0" y2="240" stroke="#B8C7C2" stroke-width="1.2" stroke-dasharray="4,3"/>
 <line x1="46" y1="204" x2="728" y2="204" stroke="#102A3A" stroke-width="1.5"/>
-<rect x="59.8" y="47.4" width="20" height="156.6" rx="3" fill="#0B7A6B"/>
-<text x="69.8" y="43.9" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">90</text>
-<rect x="81.8" y="64.8" width="20" height="139.2" rx="3" fill="#3B5978"/>
-<rect x="103.8" y="173.6" width="20" height="30.4" rx="3" fill="#C84B31"/>
-<text x="113.8" y="170.1" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">18</text>
-<rect x="125.8" y="43.1" width="20" height="160.9" rx="3" fill="#94A3B8"/>
-<text x="102.8" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Non-Updating</text>
-<text x="102.8" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#526875">Distractors</text>
-<rect x="173.5" y="30.0" width="20" height="174.0" rx="3" fill="#0B7A6B"/>
-<text x="183.5" y="26.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">100</text>
-<rect x="195.5" y="59.0" width="20" height="145.0" rx="3" fill="#3B5978"/>
-<rect x="217.5" y="117.0" width="20" height="87.0" rx="3" fill="#C84B31"/>
-<text x="227.5" y="113.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">50</text>
-<rect x="239.5" y="47.4" width="20" height="156.6" rx="3" fill="#94A3B8"/>
-<text x="216.5" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Correction &amp;</text>
-<text x="216.5" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#526875">Withdrawal</text>
-<rect x="287.2" y="30.0" width="20" height="174.0" rx="3" fill="#0B7A6B"/>
-<text x="297.2" y="26.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">100</text>
-<rect x="309.2" y="30.0" width="20" height="174.0" rx="3" fill="#3B5978"/>
-<rect x="331.2" y="175.0" width="20" height="29.0" rx="3" fill="#C84B31"/>
-<text x="341.2" y="171.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">17</text>
-<rect x="353.2" y="30.0" width="20" height="174.0" rx="3" fill="#94A3B8"/>
-<text x="330.2" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Temporal</text>
-<text x="330.2" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#526875">Negation (Now)</text>
-<rect x="400.8" y="57.2" width="20" height="146.8" rx="3" fill="#0B7A6B"/>
-<text x="410.8" y="53.7" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">84</text>
-<rect x="422.8" y="111.6" width="20" height="92.4" rx="3" fill="#3B5978"/>
-<rect x="444.8" y="117.0" width="20" height="87.0" rx="3" fill="#C84B31"/>
-<text x="454.8" y="113.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">50</text>
-<rect x="466.8" y="165.9" width="20" height="38.1" rx="3" fill="#94A3B8"/>
-<text x="443.8" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">As-Of Date</text>
-<text x="443.8" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#526875">(incl. Late)</text>
-<rect x="514.5" y="30.0" width="20" height="174.0" rx="3" fill="#0B7A6B"/>
-<text x="524.5" y="26.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">100</text>
-<rect x="536.5" y="36.4" width="20" height="167.6" rx="3" fill="#3B5978"/>
-<rect x="558.5" y="36.4" width="20" height="167.6" rx="3" fill="#C84B31"/>
-<text x="568.5" y="32.9" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">96</text>
-<rect x="580.5" y="30.0" width="20" height="174.0" rx="3" fill="#94A3B8"/>
-<text x="557.5" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">False Premise</text>
-<text x="557.5" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#526875">Resistance</text>
-<rect x="628.2" y="60.3" width="20" height="143.7" rx="3" fill="#0B7A6B"/>
-<text x="638.2" y="56.8" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">83</text>
-<rect x="650.2" y="75.4" width="20" height="128.6" rx="3" fill="#3B5978"/>
-<rect x="672.2" y="62.2" width="20" height="141.8" rx="3" fill="#C84B31"/>
-<text x="682.2" y="58.7" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">82</text>
-<rect x="694.2" y="77.3" width="20" height="126.7" rx="3" fill="#94A3B8"/>
-<text x="671.2" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Current &amp; Past</text>
-<text x="671.2" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#526875">Updates</text>
+<rect x="59.8" y="32.6" width="20" height="171.4" rx="3" fill="#0B7A6B"/>
+<text x="69.8" y="29.1" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">98</text>
+<rect x="81.8" y="61.6" width="20" height="142.4" rx="3" fill="#3B5978"/>
+<rect x="103.8" y="64.3" width="20" height="139.7" rx="3" fill="#7D93A6"/>
+<rect x="125.8" y="90.6" width="20" height="113.4" rx="3" fill="#C84B31"/>
+<text x="135.8" y="87.1" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">65</text>
+<text x="102.8" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="#102A3A">Direct Style</text>
+<text x="102.8" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">(20 test)</text>
+<rect x="173.5" y="45.3" width="20" height="158.7" rx="3" fill="#0B7A6B"/>
+<text x="183.5" y="41.8" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">91</text>
+<rect x="195.5" y="58.6" width="20" height="145.4" rx="3" fill="#3B5978"/>
+<rect x="217.5" y="69.8" width="20" height="134.2" rx="3" fill="#7D93A6"/>
+<rect x="239.5" y="88.4" width="20" height="115.6" rx="3" fill="#C84B31"/>
+<text x="249.5" y="84.9" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">66</text>
+<text x="216.5" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="#102A3A">Conversational</text>
+<text x="216.5" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">(20 test)</text>
+<rect x="287.2" y="64.7" width="20" height="139.3" rx="3" fill="#0B7A6B"/>
+<text x="297.2" y="61.2" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">80</text>
+<rect x="309.2" y="77.3" width="20" height="126.7" rx="3" fill="#3B5978"/>
+<rect x="331.2" y="81.3" width="20" height="122.7" rx="3" fill="#7D93A6"/>
+<rect x="353.2" y="90.7" width="20" height="113.3" rx="3" fill="#C84B31"/>
+<text x="363.2" y="87.2" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">65</text>
+<text x="330.2" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="#9A3412">UNSEEN Indirect</text>
+<text x="330.2" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">(20 test)</text>
+<rect x="400.8" y="31.4" width="20" height="172.6" rx="3" fill="#0B7A6B"/>
+<text x="410.8" y="27.9" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">99</text>
+<rect x="422.8" y="48.7" width="20" height="155.3" rx="3" fill="#3B5978"/>
+<rect x="444.8" y="50.1" width="20" height="153.9" rx="3" fill="#7D93A6"/>
+<rect x="466.8" y="117.7" width="20" height="86.3" rx="3" fill="#C84B31"/>
+<text x="476.8" y="114.2" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">50</text>
+<text x="443.8" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="#102A3A">3-Way Existence</text>
+<text x="443.8" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">(Neg/Corr/Wdr)</text>
+<rect x="514.5" y="58.3" width="20" height="145.7" rx="3" fill="#0B7A6B"/>
+<text x="524.5" y="54.8" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">84</text>
+<rect x="536.5" y="113.0" width="20" height="91.0" rx="3" fill="#3B5978"/>
+<rect x="558.5" y="157.5" width="20" height="46.5" rx="3" fill="#7D93A6"/>
+<rect x="580.5" y="121.0" width="20" height="83.0" rx="3" fill="#C84B31"/>
+<text x="590.5" y="117.5" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">48</text>
+<text x="557.5" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="#102A3A">As-Of Date</text>
+<text x="557.5" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">(86 probes)</text>
+<rect x="628.2" y="32.2" width="20" height="171.8" rx="3" fill="#0B7A6B"/>
+<text x="638.2" y="28.7" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#0B7A6B">99</text>
+<rect x="650.2" y="60.8" width="20" height="143.2" rx="3" fill="#3B5978"/>
+<rect x="672.2" y="34.4" width="20" height="169.6" rx="3" fill="#7D93A6"/>
+<rect x="694.2" y="36.6" width="20" height="167.4" rx="3" fill="#C84B31"/>
+<text x="704.2" y="33.1" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="#C84B31">96</text>
+<text x="671.2" y="220" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="#102A3A">False Premise</text>
+<text x="671.2" y="235" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">(79 probes)</text>
 </svg>
       <div class="timeline-box">
         <div>
-          <div class="step-k">15 FEB · EFFECTIVE</div>
-          <div class="step-v">Calendar resolver backdates “about a week ago” from Feb 22 → <strong>Feb 15</strong>.</div>
+          <div class="step-k">GENERATION · 2/787</div>
+          <div class="step-v"><strong>99.7%</strong> M3 generation fidelity (only 2 gen/judge errors across 787 probes).</div>
         </div>
         <div>
-          <div class="step-k">18 FEB · AS-OF QUERY</div>
-          <div class="step-v">StateLedger retrieves <strong>Bluepeak Health</strong> (5/6 late-report probes solved vs. 0/6 before).</div>
+          <div class="step-k">TEMPORAL · 6/787</div>
+          <div class="step-v">As-of date accuracy <strong>83.7%</strong> vs. FullCtx 52.3%, RAG 26.7%, B3 47.7%.</div>
         </div>
         <div>
-          <div class="step-k">AS-OF &amp; PREMISE</div>
-          <div class="step-v">As-of: <strong>84.4%</strong> vs. B3 50% · Premise: <strong>100%</strong> (27/27) vs. B3 96.3%.</div>
+          <div class="step-k">EXTRACTION · 71/787</div>
+          <div class="step-v"><strong>69%</strong> (49/71) occur in unseen <em>indirect</em> clues; only 2 in <em>direct</em>.</div>
         </div>
       </div>
     </div>
@@ -927,60 +916,72 @@ footer .meta-right {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="kicker blue">6 · RQ2 Maintenance Cost &amp; External STALE Check</div>
-          <h2>Selective Gating Cuts Write Overhead Without Losing Accuracy</h2>
+          <div class="kicker blue">6 · RQ2 Cost &amp; External Checks (STALE + LongMemEval)</div>
+          <h2>Gated Adjudication Wins on Cost; Open Schema Is Next Frontier</h2>
         </div>
-        <span class="subnote">Write-Side Budget</span>
+        <span class="subnote">RQ2 + Transfer Checks</span>
       </div>
-      <svg viewBox="0 0 740 208" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
-<rect x="2" y="2" width="388" height="204" rx="8" fill="#F8FAF9" stroke="#D8E3DF" stroke-width="1.2"/>
-<text x="16" y="22" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.2" font-weight="700" letter-spacing="0.8" fill="#0B7A6B">RQ2 · LEDGERDIAL WRITE COST (20 DIALOGUES)</text>
-<text x="18" y="52" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="600" fill="#102A3A">Never (0 adj)</text>
-<text x="374" y="52" text-anchor="end" font-family="Menlo, monospace" font-size="12" font-weight="700" fill="#4A9E91">88.8% · 363 calls</text>
-<rect x="18" y="60" width="354" height="10" rx="5" fill="#E2E8E5"/>
-<rect x="18" y="60" width="201.4" height="10" rx="5" fill="#4A9E91"/>
-<rect x="10" y="84" width="372" height="42" rx="6" fill="#E6F5F1"/>
-<text x="18" y="100" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#102A3A">Selective (20 adj · 7.3%)</text>
-<text x="374" y="100" text-anchor="end" font-family="Menlo, monospace" font-size="12" font-weight="700" fill="#0B7A6B">88.4% · 383 calls</text>
-<rect x="18" y="108" width="354" height="10" rx="5" fill="#E2E8E5"/>
-<rect x="18" y="108" width="212.5" height="10" rx="5" fill="#0B7A6B"/>
-<text x="18" y="148" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="600" fill="#102A3A">Always (275 adj · 100%)</text>
-<text x="374" y="148" text-anchor="end" font-family="Menlo, monospace" font-size="12" font-weight="700" fill="#164E63">88.4% · 638 calls</text>
-<rect x="18" y="156" width="354" height="10" rx="5" fill="#E2E8E5"/>
-<rect x="18" y="156" width="354.0" height="10" rx="5" fill="#164E63"/>
-<text x="18" y="193" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#085A4F">Selective saves 40% write calls vs. Always at identical 88.4% acc.</text>
-<rect x="404" y="2" width="334" height="204" rx="8" fill="#FAF8F3" stroke="#E2DDD0" stroke-width="1.2"/>
-<text x="418" y="22" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.2" font-weight="700" letter-spacing="0.8" fill="#3B5978">EXTERNAL CHECK · STALE (49 SHARED CASES) [1]</text>
-<text x="418" y="54" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#102A3A">Full Context (DeepSeek V4.1F)</text>
-<text x="724" y="54" text-anchor="end" font-family="Menlo, monospace" font-size="12.5" font-weight="700" fill="#8A99A4">24.3%</text>
-<rect x="418" y="61" width="306" height="11" rx="5.5" fill="#E6E4DC"/>
-<rect x="418" y="61" width="74.4" height="11" rx="5.5" fill="#8A99A4"/>
-<text x="418" y="84" font-family="Menlo, monospace" font-size="10.2" fill="#526875">0 write calls · 24.3% 6-cell macro</text>
-<text x="418" y="108" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#102A3A">CUPMem [1] (DeepSeek V4.1F)</text>
-<text x="724" y="108" text-anchor="end" font-family="Menlo, monospace" font-size="12.5" font-weight="700" fill="#3B5978">80.9%</text>
-<rect x="418" y="115" width="306" height="11" rx="5.5" fill="#E6E4DC"/>
-<rect x="418" y="115" width="247.6" height="11" rx="5.5" fill="#3B5978"/>
-<text x="418" y="138" font-family="Menlo, monospace" font-size="10.2" fill="#526875">868 write calls/case · ~2.8M tok/case</text>
-<rect x="418" y="156" width="306" height="40" rx="6" fill="#FFF2E6" stroke="#E5B999" stroke-width="1"/>
-<text x="428" y="172" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#9A3412">Motivation for RQ2: Un-gated write adjudication</text>
-<text x="428" y="187" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#7C2D12">costs 9× Full Context tokens — gating is essential.</text>
+      <svg viewBox="0 0 740 212" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
+<rect x="2" y="2" width="376" height="208" rx="8" fill="#F8FAF9" stroke="#D8E3DF" stroke-width="1.2"/>
+<text x="15" y="21" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.7" fill="#0B7A6B">RQ2 · 60-DIALOGUE HELD-OUT WRITE COST</text>
+<text x="16" y="50" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.8" font-weight="600" fill="#102A3A">Never (0 adj · 0%)</text>
+<text x="364" y="50" text-anchor="end" font-family="Menlo, monospace" font-size="11.6" font-weight="700" fill="#4A9E91">90.2% · 1,062 calls</text>
+<rect x="16" y="58" width="348" height="10" rx="5" fill="#E2E8E5"/>
+<rect x="16" y="58" width="200.1" height="10" rx="5" fill="#4A9E91"/>
+<rect x="9" y="82" width="362" height="42" rx="6" fill="#E6F5F1"/>
+<text x="16" y="98" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.8" font-weight="700" fill="#102A3A">Selective (76 adj · 9.9%)</text>
+<text x="364" y="98" text-anchor="end" font-family="Menlo, monospace" font-size="11.6" font-weight="700" fill="#0B7A6B">90.0% · 1,138 calls</text>
+<rect x="16" y="106" width="348" height="10" rx="5" fill="#E2E8E5"/>
+<rect x="16" y="106" width="214.4" height="10" rx="5" fill="#0B7A6B"/>
+<text x="16" y="146" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.8" font-weight="600" fill="#102A3A">Always (785 adj · 100%)</text>
+<text x="364" y="146" text-anchor="end" font-family="Menlo, monospace" font-size="11.6" font-weight="700" fill="#164E63">89.3% · 1,847 calls</text>
+<rect x="16" y="154" width="348" height="10" rx="5" fill="#E2E8E5"/>
+<rect x="16" y="154" width="348.0" height="10" rx="5" fill="#164E63"/>
+<text x="15" y="197" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" font-weight="700" fill="#085A4F">Selective beats Always (+0.6 pp, p&lt;.05) with −38.4% write calls.</text>
+<rect x="390" y="2" width="348" height="208" rx="8" fill="#FAF8F3" stroke="#E2DDD0" stroke-width="1.2"/>
+<text x="404" y="21" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.7" fill="#3B5978">EXTERNAL · STALE [1] &amp; LONGMEMEVAL [2]</text>
+<text x="404" y="39" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" font-weight="700" fill="#475569">STALE (49 shared · DeepSeek V4.1F · cost reference)</text>
+<text x="404" y="54" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">Full Context (0 write calls)</text>
+<text x="726" y="54" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="#8A99A4">24.3%</text>
+<rect x="404" y="59" width="322" height="8" rx="4" fill="#E6E4DC"/>
+<rect x="404" y="59" width="78.2" height="8" rx="4" fill="#8A99A4"/>
+<text x="404" y="82" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">CUPMem [1] (868 calls/case · 9× tok)</text>
+<text x="726" y="82" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="#3B5978">80.9%</text>
+<rect x="404" y="87" width="322" height="8" rx="4" fill="#E6E4DC"/>
+<rect x="404" y="87" width="260.5" height="8" rx="4" fill="#3B5978"/>
+<line x1="404" y1="106" x2="726" y2="106" stroke="#DDD6C7" stroke-width="1"/>
+<text x="404" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" font-weight="700" fill="#9A3412">LongMemEval KU (78 open-schema · Qwen3-4B · boundary check)</text>
+<text x="404" y="137" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">B2 Vector RAG (BGE-M3)</text>
+<text x="726" y="137" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="#6B8296">82.0%</text>
+<rect x="404" y="142" width="322" height="8" rx="4" fill="#E6E4DC"/>
+<rect x="404" y="142" width="264.2" height="8" rx="4" fill="#6B8296"/>
+<text x="404" y="163" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">B4 Full Context (oracle sessions)</text>
+<text x="726" y="163" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="#3B5978">66.7%</text>
+<rect x="404" y="168" width="322" height="8" rx="4" fill="#E6E4DC"/>
+<rect x="404" y="168" width="214.7" height="8" rx="4" fill="#3B5978"/>
+<text x="404" y="189" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">StateLedger-Open (no fixed schema)</text>
+<text x="726" y="189" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="#C84B31">47.4%</text>
+<rect x="404" y="194" width="322" height="8" rx="4" fill="#E6E4DC"/>
+<rect x="404" y="194" width="152.8" height="8" rx="4" fill="#C84B31"/>
 </svg>
     </div>
 
     <div class="card grow">
       <div class="card-head">
         <div>
-          <div class="kicker">7 · Key Takeaways, Error Audit &amp; Held-Out Check</div>
-          <h2>What We Proved &amp; Remaining Failure Modes</h2>
+          <div class="kicker">7 · Scientific Takeaways &amp; Honest Boundary Conditions</div>
+          <h2>What Works Decisively — And Where Boundaries Lie</h2>
         </div>
-        <span class="subnote">Honest Scope</span>
+        <span class="subnote">Zero Cherry-Picking</span>
       </div>
       <ul class="takeaway-list">
-        <li><strong>RQ1 confirmed under strict controls:</strong> StateLedger beats B3 free-update by <strong>+22.0 pp</strong> and even surpasses B4 Full Context by <strong>+9.3 pp</strong> (<strong>88.4% vs. 79.1%</strong>), driving post-retraction old-value misuse (PRO) to <strong>0.0%</strong> and SMR to <strong>2.8%</strong>.</li>
-        <li><strong>Why small backbones benefit most [7]:</strong> A 4B model over raw context or free-form JSON edits suffers 24–51% wrong-value over-updating; separating semantic extraction from deterministic state execution eliminates this gap.</li>
-        <li><strong>Audited failure mode &amp; next work:</strong> On <code>ever_after_negation</code> (0/6), the 4B reader saw <code>active=NONE</code> in the full version list and overrode the resolved historical value—fixable by passing minimal intent-filtered evidence. Full 60-dialogue <code>test.jsonl</code> (787 probes, 99.3% verified) is frozen and ready.</li>
+        <li><strong>RQ1 confirmed on 60 frozen held-out dialogues:</strong> StateLedger reaches <strong>90.0%</strong> — beating B3 by <strong>+24.4 pp</strong>, RAG by <strong>+14.0 pp</strong>, and Full Context by <strong>+10.6 pp</strong>, with <strong>0.0% Wrong-Value</strong>, <strong>0.0% PRO</strong>, and <strong>1.0% SMR</strong>.</li>
+        <li><strong>RQ2 selective gating beats unconditional adjudication:</strong> Gating only <strong>9.9%</strong> of candidate turns cuts write calls <strong>−38.4%</strong> AND significantly outperforms Always-Adjudicate (<strong>90.0% vs. 89.3%</strong>, CI [+0.13, +1.18]) by avoiding spurious second-guessing on clear turns.</li>
+        <li><strong>Honest external boundary (LongMemEval KU, n=78):</strong> Without a fixed slot schema, naive open-key extraction scores <strong>47.4%</strong> vs. RAG <strong>82.0%</strong> and FullCtx <strong>66.7%</strong> — directly replicating Deng &amp; Sinchaisri [5] and motivating hybrid RAG + schema-normalized M2 future work.</li>
       </ul>
-      <div class="bonus-pill"><strong>Frozen Held-Out Generalization (18 balanced test dialogues · 3 styles):</strong> Transition Acc = <b>100%</b> (direct), <b>100%</b> (conversational); on unseen <em>indirect</em> phrasing, M4 selective adjudication (21/228 turns) lifts Transition Acc <b>81.5% → 85.2%</b>.</div>
+      <div class="bonus-pill">
+        <strong>3-Way Existence Mastery (Held-Out Test, 121 probes):</strong> <code>temporal_negation</code> <b>100%</b> · <code>ever_after_negation</code> <b>95%</b> · <code>correction</code> <b>100%</b> · <code>ever_after_correction</code> <b>100%</b> · <code>evidence_withdrawal</code> <b>100%</b> · <code>premise</code> <b>98.7%</b> (78/79).
+      </div>
     </div>
   </div>
 
@@ -992,8 +993,8 @@ footer .meta-right {
     <strong>References:</strong> [1] Chao et al., <em>STALE / CUPMem</em>, arXiv:2605.06527 (2026) · [2] Wu et al., <em>LongMemEval</em>, ICLR 2025 · [3] Chhikara et al., <em>Mem0</em>, arXiv:2504.19413 · [4] Rasmussen et al., <em>Zep/Graphiti</em>, arXiv:2501.13956 · [5] Deng &amp; Sinchaisri, <em>Stale, Misattributed, or Late</em>, arXiv:2610.10265 · [6] Sun &amp; He, <em>StateAuditor</em>, arXiv:2608.01619 · [7] <em>Memory Trust Gap</em>, arXiv:2609.01852.
   </div>
   <div class="meta-right">
-    Backbone: Qwen3-4B-Instruct-2507 (4-bit MLX) · Embed: gemini-embedding-001 · Judge: gemini-3.1-flash-lite<br>
-    Artifacts: results/ledgerdial_dev/eval_summary.json · results/stale50_{full_context,cupmem}/ · data/ledgerdial/{dev,test}.jsonl
+    Backbone: Qwen3-4B-Instruct-2507 (4-bit MLX) · Embed: BAAI/bge-m3 · Judge: gemini-3.1-flash-lite<br>
+    Artifacts: results/ledgerdial_test/eval_summary.json · results/longmemeval_ku/ · results/stale50_{full_context,cupmem}/
   </div>
 </footer>
 

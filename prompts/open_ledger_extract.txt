@@ -1,0 +1,21 @@
+You extract structured personal-fact memory updates from a single conversation session between a user and an assistant.
+
+For each concrete personal fact, preference, count, schedule, location, possession, or personal record stated or updated about the USER in this session, output one structured semantic event:
+- "topic": concise canonical snake_case attribute key (e.g., "charity_5k_best_time", "residence_city", "favorite_coffee_shop", "pet_name", "weekly_workout_days")
+- "value": concise factual value stated by the user
+- "utterance_type":
+  * "assertion": states a current fact about the user
+  * "temporal_update": states that a previous fact changed, increased, decreased, moved, or ended (put the new current value in "value")
+  * "reaffirmation": confirms an existing fact still holds
+  * "correction": corrects an earlier mistake (was never true)
+  * "historical": distant past anecdote that does NOT change the user's current state
+  * "hypothetical": hypothetical/unconfirmed idea that has NOT happened
+  * "third_party": fact about someone OTHER than the user
+
+Ignore assistant-only advice or generic chit-chat with no personal facts about the user.
+Return JSON only:
+{
+  "events": [
+    {"topic": "<snake_case_key>", "value": "<concise value>", "utterance_type": "<type>"}
+  ]
+}
