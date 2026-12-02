@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>StateLedger | When should an agent change its memory?</title>
+<style>
+@page{size:841mm 594mm;margin:0}
+*{box-sizing:border-box}html,body{margin:0;background:#eeeae0;color:#102f35;font-family:"Helvetica Neue",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+main{width:841mm;height:594mm;display:flex;flex-direction:column;background:#fbf9f2}
+header{background:#10323a;color:#fff;padding:17mm 22mm 16mm}
+.meta,.line,.legend,.barrow,.stats{display:flex;align-items:center;justify-content:space-between}
+.meta,.tag,.legend,footer{font-size:16pt;font-weight:650;letter-spacing:1.6pt;text-transform:uppercase}
+.meta{color:#b7d9cf;border-bottom:0.6mm solid #537375;padding-bottom:7mm}
+h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-weight:400;font-size:76pt;letter-spacing:-2pt;line-height:1.09;margin:9mm 0 5mm}
+header p{font-size:28pt;color:#d7e9e4}
+.grid{display:grid;grid-template-columns:0.92fr 1.28fr;gap:18mm;padding:14mm 22mm 9mm;flex:1}
+h2{font-family:Georgia,serif;font-weight:500;font-size:40pt;line-height:1.12;margin:3mm 0 5mm}h3{font-size:23pt;margin:5mm 0 2mm}
+p,td,th{font-size:25pt;line-height:1.32}
+.tag{color:#096c65}
+section{margin-bottom:10mm}
+.example{background:#e2efe8;padding:7mm 8mm;margin:5mm 0}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:3.4mm 1.2mm;border-bottom:0.4mm solid #b2c6bf}th{font-size:17pt;color:#35605e;font-weight:650}td:first-child{padding-left:0}
+.small{font-size:21pt;line-height:1.36}.muted{color:#3f5e60}
+.right{border-left:0.6mm solid #c4d1c8;padding-left:16mm}
+.hero{display:flex;gap:9mm;align-items:center;margin:3mm 0}.hero b{color:#086f65;font-size:65pt;line-height:1;letter-spacing:-2pt}.hero p{font-size:22pt}
+.barrow{gap:4mm;margin:3mm 0;font-size:20pt}.barrow span{width:53mm}.barrow b{min-width:51mm;text-align:right}.track{height:6mm;background:#e2e5dd;flex:1}.fill{height:100%;background:#8797a0}.green{background:#0b786a}
+.results td:nth-child(n+2),.results th:nth-child(n+2){text-align:right;white-space:nowrap}
+.timeline{margin-top:5mm;background:#f0e9dc;padding:4mm 5mm;display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.timeline b{color:#86502d;font-size:18pt}.timeline p{font-size:19pt}.note{border-left:2mm solid #b36438;padding-left:5mm;margin-top:5mm}
+.bottom{margin:0 22mm 8mm;border-top:1mm solid #163b40;padding-top:6mm;display:grid;grid-template-columns:1fr 1fr;gap:16mm}
+.bottom h2{font-size:30pt;margin:2mm 0 3mm}
+footer{background:#10323a;color:#d7e9e4;padding:4mm 22mm;letter-spacing:.3pt;text-transform:none;font-size:15pt}
+</style></head>
+<body><main>
+<header><div class="meta"><span>StateLedger &nbsp; / &nbsp; AIMS5701 · Agent memory updates</span><span>XIAO Ranyu &nbsp; · &nbsp; WANG Hanwei</span></div>
+<h1>When should an agent change its memory?</h1>
+<p>StateLedger tracks the difference between a fact that changed, a claim that was corrected, and evidence that was withdrawn.</p></header>
+<div class="grid"><div>
+<section><div class="tag">Research question</div><h2>Which mentions should overwrite a fact?</h2>
+<p>A user says they have a cat. Three later messages imply three different answers about the past. An agent that simply saves the last animal mentioned misses the distinction.</p>
+<div class="example"><table><thead><tr><th>Later message · illustrative</th><th>Cat now?</th><th>Ever had one?</th></tr></thead><tbody>
+<tr><td>“I no longer have my cat.”</td><td>No</td><td>Yes</td></tr>
+<tr><td>“I was wrong. I never had a cat.”</td><td>No</td><td>No</td></tr>
+<tr><td>“I can’t confirm that claim.”</td><td>Unknown</td><td>Unknown</td></tr></tbody></table></div></section>
+<section><div class="tag">Method</div><h2>A controlled change to the writer</h2>
+<h3>1 &nbsp; Detect mentions in user text</h3><p>Both policies share a fixed vocabulary of eight slots and the same question reader. Gold events and answers are reserved for scoring.</p>
+<h3>2 &nbsp; Choose which facts to write</h3><p>The baseline stores the latest value mentioned. The prototype filters selected non-updating expressions and uses rules to supersede or retract a version.</p>
+<h3>3 &nbsp; Read the version history</h3><p>Records retain their source turn and validity dates. The reader returns a canonical value for current, previous, ever-held and date-specific questions.</p></section></div>
+<div class="right"><section><div class="tag">Main experiment &nbsp; / &nbsp; LedgerDial v2 development split</div><h2>Lifecycle rules improved value retrieval</h2>
+<p>20 synthetic dialogues · 363 user turns · 241 scored probes. We excluded 27 false-premise prompts that require free-form responses.</p>
+<div class="hero"><b>+25.7 pp</b><p>paired gain in exact-value accuracy<br><strong>95% CI &nbsp;+23.1 to +28.3 pp</strong></p></div>
+<div class="barrow"><span>Latest mention</span><div class="track"><div class="fill" style="width:69.7%"></div></div><b>69.7% · 168/241</b></div>
+<div class="barrow"><span>Lifecycle rules</span><div class="track"><div class="fill green" style="width:95.4%"></div></div><b>95.4% · 230/241</b></div>
+<p class="small muted">Paired bootstrap over whole dialogues, 10,000 draws. Rules were developed with access to this split and its closed vocabulary.</p>
+</section><section><div class="tag">Where the difference came from</div>
+<table class="results"><thead><tr><th>Diagnostic</th><th>Latest mention</th><th>Lifecycle rules</th></tr></thead><tbody>
+<tr><td>Current value after a recollection ↑</td><td>0 / 20</td><td>19 / 20</td></tr>
+<tr><td>Current value after a hypothetical or third-party mention ↑</td><td>0 / 20</td><td>19 / 20</td></tr>
+<tr><td>Current value after reaffirmation ↑</td><td>15 / 15</td><td>14 / 15</td></tr>
+<tr><td>Value on a specified date ↑</td><td>26 / 32</td><td>26 / 32</td></tr>
+<tr><td>Expected active version missing at a checkpoint ↓</td><td>183 / 753</td><td>23 / 753</td></tr>
+<tr><td>Required update with incorrect write operations ↓</td><td>29 / 82</td><td>5 / 82</td></tr>
+</tbody></table><p class="small muted">Version checks match user slot, value and source turn after non-changing turns and at dialogue end. The same version can contribute at multiple checkpoints.</p>
+<p class="note"><strong>All six late-report date probes failed under both policies.</strong> The writer dated a job change to the day it was reported. A question about the intervening days therefore retrieved the previous employer.</p>
+<div class="timeline"><div><b>15 FEB · EFFECTIVE</b><p>Gold timeline starts the new job at Bluepeak Health.</p></div><div><b>18 FEB · QUERY DATE</b><p>Both readers return the former employer, Lumen Analytics.</p></div><div><b>22 FEB · RECORDED</b><p>The user reports leaving “about a week ago.” (dev-03-p8)</p></div></div>
+</section></div></div>
+<div class="bottom"><div><div class="tag">External benchmark &nbsp; / &nbsp; STALE [1]</div><h2>Full context 24.3% &nbsp;·&nbsp; CUPMem 80.9%</h2>
+<p class="small">Baseline comparison on 49 shared cases of 50 sampled, using DeepSeek V4.1 Flash and a Gemini 3.1 Flash Lite judge. Scores average six type-by-task cells. CUPMem averaged 868 write calls per completed case.</p></div>
+<div><div class="tag">Evidence still needed</div><h2>Test unseen phrasing and implicit dates</h2>
+<p class="small">Review the generated data, freeze the rules, then compare against an LLM update policy on 60 held-out dialogues. Measure stale-value use and false invalidation together. StateLedger’s own STALE score and adjudication cost remain open.</p></div></div>
+<footer>[1] H. Chao et al., STALE: Can LLM Agents Know When Their Memories Are No Longer Valid? (2026), arXiv:2605.06527. &nbsp; &nbsp; Local experiments: ledgerdial_rules_dev · stale50_full_context · stale50_cupmem</footer>
+</main></body></html>
