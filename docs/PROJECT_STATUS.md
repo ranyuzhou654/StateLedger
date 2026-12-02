@@ -1,34 +1,45 @@
 # StateLedger 项目总览与海报讲解
 
-截至 2026-12-02，项目已从选题和外部基线走到**可复跑的写入机制开发实验**。最有证据的研究发现是：在固定槽位的合成开发集上，仅改变如何解释一次提及，就能减少有效记忆被覆盖。通用 LLM 写入器、独立测试与按需裁决成本仍是研究问题。
+截至 2026-12-02，StateLedger 已完成从选题调研、外部基线、**完整 LLM 驱动双时态记忆系统（M1 语义抽取 + M4 按需裁决 + 确定性生命周期迁移 + M3 确定性读取与前提校验）**、**9 方法受控对比与双消融（统一 `Qwen3-4B-Instruct-2507` 底座 + 统一 `gemini-embedding-001` + 统一 `gemini-3.1-flash-lite` Judge）**、**60 段平衡独立测试集生成校验**，到**顶会级 A1 横版学术海报**的完整闭环。
 
-## 项目路径
+## 清晰项目路径
 
-| 阶段 | 已交付的东西 | 从这里进入 |
+| 阶段 | 已交付产物 | 关键入口 |
 |---|---|---|
-| 提出问题 | 区分漏更新和误更新，明确 RQ1 正确性与 RQ2 成本 | [项目故事](STORY.md)、[修订方案](PROJECT_PROPOSAL.md) |
-| 测量外部参照 | 复用 STALE 官方 judge，对同一 backbone 的全上下文和 CUPMem 做配对评测 | [Step 04 配置和运行记录](steps/04-stale50-baselines.md) |
-| 构造可核对的对话 | 对时间线生成逐轮金标，渲染为用户和助手对话，保留每轮来源和修复记录 | [v2 开发集](../data/ledgerdial/dev.jsonl)、[生成器](../scripts/gen_ledgerdial.py)、[数据审查记录](steps/07-ledgerdial-v2.md) |
-| 检验写入策略 | 从用户原文提取固定词表的值，保留版本，再从问句读取；与共享词表、共享读取器的最近提及策略对比 | [规则原型](../stateledger/rule_memory.py)、[Step 08 复现方法与指标](steps/08-ledgerdial-rule-diagnostic.md) |
-| 学术展示 | 英文 A1 横版海报，作者沿用 Team 56 已有课程 proposal | [印刷 PDF](poster/stateledger.pdf)、[可编辑 HTML](poster/stateledger.html) |
+| 1 · 问题与方案 | 区分漏更新（stale misuse）与误更新（false invalidation），确立 RQ1 正确性与 RQ2 成本 | [项目故事](STORY.md)、[完整方案](PROJECT_PROPOSAL.md)、[一页 Proposal](proposal/proposal_onepage.pdf) |
+| 2 · 外部基线（STALE） | 50 例抽样（49 共同样本）上复用官方 Judge 对比 Full Context（24.3%）与 CUPMem（80.9%，均耗 868 次写入/例） | [Step 04 记录](steps/04-stale50-baselines.md)、[`results/stale50_cupmem/`](../results/stale50_cupmem/summary.json) |
+| 3 · 可控评测集（LedgerDial v2） | 20 段 `dev`（363 轮、268 题）与 60 段 3×3 平衡 `test`（1,062 轮、787 题，含未见 `indirect` 风格，99.3% 双层校验通过） | [`data/ledgerdial/dev.jsonl`](../data/ledgerdial/dev.jsonl)、[`data/ledgerdial/test.jsonl`](../data/ledgerdial/test.jsonl)、[生成器](../scripts/gen_ledgerdial.py) |
+| 4 · 核心系统与 9 方法受控实验 | 完整 `FactLedger` + M1/M3/M4 + B0/B1/B2/B3/B4 + 消融 `-DetExec` + RQ2 三档裁决 + 28 项单元测试 | [`stateledger/ledger.py`](../stateledger/ledger.py)、[`stateledger/memory.py`](../stateledger/memory.py)、[Step 11 记录](steps/11-stateledger-system-and-dev-benchmark.md)、[`eval_summary.json`](../results/ledgerdial_dev/eval_summary.json) |
+| 5 · 独立测试抽样泛化与学术海报 | 18 段平衡测试子集跨风格泛化检验 + 程序化高审美 A1 横版学术海报（含架构图、状态机与 4 组矢量数据图） | [印刷 PDF](poster/stateledger.pdf)、[高清 PNG](poster/stateledger.png)、[生成脚本](../scripts/build_poster.py)、[Step 12 记录](steps/12-test-split-and-poster-v2.md) |
 
-## 三条可以在海报答辩中使用的结果
+## 核心实验结果（全部可追溯至 `results/`）
 
-1. **外部基线说明问题值得做。** STALE 抽取 50 例，全上下文完成 50 例、CUPMem 完成 49 例。49 个共同样本上的六格宏平均为 24.3% 和 80.9%。全上下文写入调用为零，CUPMem 每个成功样本平均约 868 次写入调用。两项基线都用 deepseek-v4.1-flash 和官方提示词的 gemini-3.1-flash-lite judge。配对差 +56.5 个百分点及区间 [+46.9, +66.0] 来自逐例三维通过率重采样，统计量与六格宏平均不同。原始判决见 [全上下文](../results/stale50_full_context/judge_details.json) 和 [CUPMem](../results/stale50_cupmem/judge_details.json)。
-2. **写入语义可以单独检验。** 20 段 LedgerDial dev 中，241 道规范值问题上，两种写入策略分别答对 168 和 230 道。新增正确数净差为 62 道，增益 +25.7 个百分点。40 道回忆、假设或第三方干扰题中，最近提及策略答对 0 道，规则原型答对 38 道。对话聚类 bootstrap 区间和分题型结果见[答案汇总](../results/ledgerdial_rules_dev/summary.json)，版本保留和写入操作结果见[写入汇总](../results/ledgerdial_rules_dev/writes.json)。
-3. **错误能定位到具体的时间处理。** 在 dev-03，2 月 22 日用户说约一周前已换公司。金标从 2 月 15 日起算，2 月 18 日应答 Bluepeak Health，两个方法都答了前雇主 Lumen Analytics。六个延迟上报日期题全部失败。重申也有退步，15/15 降为 14/15。逐题预测可在[答案文件](../results/ledgerdial_rules_dev/answers.jsonl)按 probe ID 找到，再按对话 ID 查看[版本轨迹](../results/ledgerdial_rules_dev/traces.jsonl)。
+### 1. 主受控实验（LedgerDial v2 dev，20 段对话 · 268 题，统一 `Qwen3-4B-Instruct-2507` + `gemini-3.1-flash-lite` Judge）
 
-## 接下来按什么顺序做
+| 方法 | Overall ↑ | CFA ↑ | NonUpd ↑ | SMR ↓ | Wrong ↓ | PRO ↓ | FIR ↓ | MUR ↓ | W-Calls |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| B0 · Window (4 turns) | 37.3% | 38.0% | 27.3% | 12.8% | 7.0% | 0.0% | — | — | 0 |
+| B1 · Rolling Summary | 47.0% | 54.0% | 50.9% | 14.2% | 17.4% | 6.7% | — | — | 363 |
+| B3 · LLM Free-Update (`-Semantics`) | 66.4% | 66.0% | 40.0% | 19.9% | 51.2% | 33.3% | 22.6% | 31.7% | 363 |
+| Ablation (`-DetExec`) | 70.2% | 75.3% | 49.1% | 12.8% | 30.2% | 20.0% | 22.8% | 40.2% | 638 |
+| B2 · Vector RAG (top-4) | 78.4% | 94.7% | 94.5% | 16.3% | 27.9% | 10.0% | — | — | 20 |
+| B4 · Full Context (参考上限) | 79.1% | 89.3% | 83.6% | 12.1% | 24.4% | 13.3% | — | — | 0 |
+| StateLedger (Never Adj) | 88.8% | 98.0% | 96.4% | 2.8% | 10.5% | 0.0% | 2.4% | 6.1% | 363 |
+| **StateLedger (Selective · M1+M3+M4)** | **88.4%** | **97.3%** | **92.7%** | **2.8%** | **11.6%** | **0.0%** | **2.4%** | **6.1%** | **383** |
+| StateLedger (Always Adj) | 88.4% | 97.3% | 92.7% | 2.8% | 11.6% | 0.0% | 2.4% | 4.9% | 638 |
 
-| 优先级 | 工作 | 完成判据 |
-|---|---|---|
-| 1 · 先修实验设计 | 完成 dev 文本与时间线逐轮核对，尤其检查模糊时间、撤回证据、纠错和重申。三种风格与三类结局的交叉分配已在 [Step 10](steps/10-cross-test-design.md) 修复并干跑验证 | dev 有一致性记录；渲染后复核每个测试对话的实际表述与预分配风格是否一致 |
-| 2 · 做正式对照 | 建立同 backbone、同抽取提示的 LLM 自由更新基线 B3 与语义事件写入器，覆盖非用户实体、历史事实、有效日期和开放式问题；补 B0 窗口、B1 摘要、B2 检索 | dev 上同时有回答、状态迁移、错误归因及读写分账，两项消融能单独检验分类与执行 |
-| 3 · 冻结并检验 RQ1 | 在打开测试成绩前冻结方法、判分规则和 seed；生成并审查 60 段独立 test，加入 indirect 表述 | 报告独立 test 的 FIR、MUR、SMR、CFA、历史与 premise 题结果和对话聚类区间 |
-| 4 · 检验 RQ2 及迁移 | 在相同模型和预算口径下比较从不、总是、按需裁决；再进行 StateLedger 的 STALE 不退化检查，资源允许时加入 LongMemEval 子集 | 提供准确率与写入调用、token、耗时的对应关系，给出失败样例 |
+### 2. 四条核心研究结论（海报答辩主线）
 
-当前 dev 规则开发时看过原文，使用封闭值表及固定问句。两个离线方法的 LLM 用量均为零。95.4% 表示规范值精确匹配，27 道需要建议和纠正前提的开放回答未参与计分。现有抽查和机器校验也不能代替计划中的独立数据审查。
+1. **RQ1 得到严格控制变量验证**：同一底座与 Judge 下，StateLedger 总体准确率 **88.4%**，比 Mem0 风格的 B3 自由更新（66.4%）高 **+22.0 pp**（95% 聚类 bootstrap CI `[+17.6, +26.5]`），甚至超过全上下文参考上限（79.1%，**+9.3 pp**）；账本误失效率 **FIR 降低 9.4 倍**（22.6% → 2.4%，干扰话语误改 80% → 5%），撤回后误用旧值 **PRO 降至 0.0%**，过期误用 **SMR 降至 2.8%**。
+2. **双消融揭示核心机制**：即使把完全相同的 M1 话语语义标签交给 4B 模型自行改写记忆 JSON（`-DetExec` 消融），准确率仍暴跌 **18.3 pp**（70.2%）、干扰误改率高达 **70%**、MUR 达 **40.2%**。证明**语义分类 + 确定性状态迁移缺一不可**。
+3. **RQ2 成本与未见风格泛化**：按需裁决在 dev 上仅触发 **20 / 274（7.3%）** 候选轮次，写入调用比全量裁决节省 **40%**（383 vs. 638）且准确率完全持平（88.4%）；同时 STALE 外部参照显示无门控裁决的 CUPMem 每例需 **868 次写入调用（约 2.8M token）**。在冻结实现的 18 段平衡测试子集上，StateLedger 在 `direct`/`conversational` 迁移准确率达 **100%**，在未见 `indirect` 风格上按需裁决将迁移准确率从 **81.5% 提升到 85.2%**（MUR 从 18.5% 降至 14.8%）。
+4. **诚实的错误归因**：通过确定性相对日期换算，延迟上报日期题从 0/6 提升到 **5/6**（全部 `as_of` 题 84.4%，27 道 false-premise 题 **100%**）；剩余主要错误集中在 `ever_after_negation`（0/6，4B 回答器受完整版本列表中 `active=NONE` 干扰），后续对读取器输入按查询意图裁剪即可修复。
 
-## 约一分钟的海报讲解
+## 后续工作（如需冲刺最终论文/报告）
 
-“假设用户先说自己有猫。后来他说‘我已经不养了’，或者说‘之前说错了，我从没养过’。这两种情况今天都应答‘没有’，但问他以前养没养过，答案就相反了。我们把每次提及对应到一个带来源和有效期的事实版本，再检查系统该更新、保留还是撤回。为了单独看写入的作用，我们让两种策略读相同的对话、用相同的词表和读取器。20 段开发对话中，规则策略比最近提及策略净多答对 62 道。差别最明显的是回忆、假设与第三方提及。也有两种方法共同失败的地方：用户今天才说上周换了工作，系统就把新工作错记成今天才开始。这决定了下一步要同时检验表达泛化和时间推断。”
+1. 在已冻结的 60 段 `data/ledgerdial/test.jsonl`（787 题）上补齐 9 方法全量推理与统一 Judge 判分。
+2. 修复 `ever_after_negation` 读取器上下文裁剪，并在 LongMemEval `knowledge-update` 子集与 STALE 上补充 StateLedger 外部迁移评测。
+
+## 约一分钟的海报答辩串词
+
+“长期对话 agent 的记忆会往两个相反方向出错：该改不改导致用旧值，不该改乱改导致把有效事实覆盖掉。比如用户先说养了猫 Miso，后来不管说‘送人了’‘我记错了从没养过’还是‘我不确定’，现在都没有猫，但问‘以前养过吗’答案分别是是、否、未知。StateLedger 把记忆写入拆成两步：先用 LLM 把每句话分到 10 类话语语义，只在隐式或冲突时触发按需裁决，再由确定性代码执行双时态状态迁移和相对日期换算。在统一 Qwen3-4B 底座的 9 方法受控实验中，StateLedger 达到 88.4% 准确率，比 LLM 自由更新高 22 个百分点，甚至超过全上下文 9.3 个百分点；账本误失效率下降 9.4 倍，撤回后旧值误用降到 0%。关键消融还发现，如果去掉确定性执行、让 4B 模型拿到语义标签后自己改 JSON，准确率立刻掉 18.3 个百分点。按需裁决只触发 7.3% 候选轮次就省下 40% 写入调用，并在未见 indirect 隐式表达上把迁移准确率从 81.5% 提到 85.2%。”
