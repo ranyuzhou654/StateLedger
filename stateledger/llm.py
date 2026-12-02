@@ -1,7 +1,9 @@
-"""Minimal OpenAI-compatible chat client with a disk cache and token accounting."""
+"""Minimal OpenAI-compatible chat & embedding client with disk cache and token accounting."""
 import hashlib
 import json
 import os
+import re
+import threading
 import time
 from pathlib import Path
 
@@ -10,18 +12,20 @@ from openai import OpenAI
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE_DIR = ROOT / ".cache" / "llm"
+EMBED_CACHE_DIR = ROOT / ".cache" / "embed"
 
 load_dotenv(ROOT / ".env")
 _clients = {}
+_lock = threading.Lock()
 
 
-def endpoint(role: str) -> dict:
+def endpoint(role: str, model_override: str = None) -> dict:
     """Keyword args for chat() from <ROLE>_MODEL / _BASE_URL / _API_KEY / _EXTRA_PARAMS.
 
     _EXTRA_PARAMS is a JSON object of request fields, e.g. {"reasoning_effort": "none"};
     they become part of the cache key, so changing them never reuses old answers.
     """
-    model = os.getenv(f"{role}_MODEL")
+    model = model_override or os.getenv(f"{role}_MODEL")
     if not model:
         raise RuntimeError(f"{role}_MODEL is not set; copy .env.example to .env and fill it in.")
     extra = os.getenv(f"{role}_EXTRA_PARAMS")
@@ -29,7 +33,7 @@ def endpoint(role: str) -> dict:
         "model": model,
         "base_url": os.getenv(f"{role}_BASE_URL") or None,
         "api_key": os.getenv(f"{role}_API_KEY") or None,
-        **(json.loads(extra) if extra else {}),
+        **(json.loads(extra) if extra and not model_override else {}),
     }
 
 
@@ -51,9 +55,20 @@ def extra_headers() -> dict:
 
 def _client(base_url, api_key) -> OpenAI:
     key = (base_url, api_key)
-    if key not in _clients:
-        _clients[key] = OpenAI(base_url=base_url, api_key=api_key, default_headers=extra_headers())
-    return _clients[key]
+    with _lock:
+        if key not in _clients:
+            # Only forward custom session headers to endpoints that expect them (not Google or localhost).
+            is_other = not base_url or ("googleapis.com" not in base_url and "127.0.0.1" not in base_url and "localhost" not in base_url)
+            headers = extra_headers() if is_other else {}
+            _clients[key] = OpenAI(base_url=base_url, api_key=api_key, default_headers=headers)
+        return _clients[key]
+
+
+def _atomic_write(path: Path, data: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(data, encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def chat(messages: list, model: str, base_url=None, api_key=None,
@@ -61,7 +76,10 @@ def chat(messages: list, model: str, base_url=None, api_key=None,
     """Return {"text", "usage": {prompt_tokens, completion_tokens}, "latency", "cached"}."""
     path = CACHE_DIR / f"{cache_key(model, messages, temperature, params)}.json"
     if path.exists():
-        return {**json.loads(path.read_text(encoding="utf-8")), "cached": True}
+        try:
+            return {**json.loads(path.read_text(encoding="utf-8")), "cached": True}
+        except json.JSONDecodeError:
+            pass
 
     for attempt in range(max_retries):
         try:
@@ -76,8 +94,7 @@ def chat(messages: list, model: str, base_url=None, api_key=None,
             if attempt == max_retries - 1 or (status and status < 500 and status != 429):
                 raise
             print(f"[llm retry {attempt + 1}/{max_retries}] {type(exc).__name__}: {exc}")
-            # Connection resets came in bursts lasting about a minute, so back off up to ~2.5 min.
-            time.sleep(min(5 * 2 ** attempt, 160))
+            time.sleep(min(4 * 2 ** attempt, 90))
 
     usage = resp.usage
     record = {
@@ -88,18 +105,79 @@ def chat(messages: list, model: str, base_url=None, api_key=None,
         },
         "latency": round(latency, 3),
     }
-    # Empty replies are usually transient failures; caching them would freeze the failure.
     if record["text"].strip():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+        _atomic_write(path, json.dumps(record, ensure_ascii=False))
+    return {**record, "cached": False}
+
+
+def chat_json(messages: list, ep: dict, temperature: float = 0.0, max_tokens: int = 1024) -> tuple:
+    """Call chat() expecting a JSON object; retries on malformed JSON with a distinct cache key."""
+    records = []
+    last_exc = None
+    for retry in range(3):
+        msgs = list(messages)
+        if retry > 0:
+            msgs = msgs + [{"role": "user", "content": f"Return ONLY valid JSON matching the schema. (retry {retry})"}]
+        rec = chat(msgs, **ep, temperature=temperature, max_tokens=max_tokens, response_format={"type": "json_object"})
+        records.append(rec)
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", rec["text"].strip()).strip()
+        try:
+            return json.loads(raw), records
+        except json.JSONDecodeError as exc:
+            start, end = raw.find("{"), raw.rfind("}")
+            if start != -1 and end > start:
+                try:
+                    return json.loads(raw[start:end + 1]), records
+                except json.JSONDecodeError:
+                    pass
+            last_exc = exc
+    raise ValueError(f"LLM returned invalid JSON after retries: {last_exc}")
+
+
+def embed(texts: list, model: str, base_url=None, api_key=None, max_retries: int = 6) -> dict:
+    """Return {"vectors": [[float, ...], ...], "usage": {prompt_tokens, completion_tokens}, "latency", "cached"}."""
+    blob = json.dumps([model, texts], ensure_ascii=False)
+    key = hashlib.sha256(blob.encode("utf-8")).hexdigest()
+    path = EMBED_CACHE_DIR / f"{key}.json"
+    if path.exists():
+        try:
+            return {**json.loads(path.read_text(encoding="utf-8")), "cached": True}
+        except json.JSONDecodeError:
+            pass
+
+    for attempt in range(max_retries):
+        try:
+            start = time.perf_counter()
+            resp = _client(base_url, api_key).embeddings.create(model=model, input=texts)
+            latency = time.perf_counter() - start
+            break
+        except Exception as exc:
+            status = getattr(exc, "status_code", None)
+            if attempt == max_retries - 1 or (status and status < 500 and status != 429):
+                raise
+            print(f"[embed retry {attempt + 1}/{max_retries}] {type(exc).__name__}: {exc}")
+            time.sleep(min(4 * 2 ** attempt, 90))
+
+    usage = getattr(resp, "usage", None)
+    items = sorted(enumerate(resp.data), key=lambda p: p[1].index if p[1].index is not None else p[0])
+    record = {
+        "vectors": [d.embedding for _, d in items],
+        "usage": {
+            "prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
+            "completion_tokens": 0,
+        },
+        "latency": round(latency, 3),
+    }
+    _atomic_write(path, json.dumps(record))
     return {**record, "cached": False}
 
 
 def sum_usage(records: list) -> dict:
-    total = {"calls": 0, "cached_calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    total = {"calls": 0, "cached_calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "latency": 0.0}
     for r in records:
         total["calls"] += 1
         total["cached_calls"] += int(bool(r.get("cached")))
         total["prompt_tokens"] += r["usage"]["prompt_tokens"]
-        total["completion_tokens"] += r["usage"]["completion_tokens"]
+        total["completion_tokens"] += r["usage"].get("completion_tokens", 0)
+        total["latency"] = round(total["latency"] + float(r.get("latency", 0.0)), 3)
     return total

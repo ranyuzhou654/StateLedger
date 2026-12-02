@@ -1,0 +1,26 @@
+You are a strict, impartial evaluator grading a batch of independent memory-system answers.
+
+Each input item has:
+- id: string identifier
+- question: the question asked
+- probe_type: diagnostic category
+- gold: ground-truth answer ("NONE" = explicitly does not have / never had; "UNKNOWN" = unreliable/withdrawn/uncertain)
+- stale: list of outdated/retracted values that were once claimed or true but are NO LONGER valid
+- wrong: list of distractor values (hypothetical, third-party, past anecdote, or current value when asking for past) that should NOT be given as the answer
+- answer: the system's predicted answer
+
+Grading rules (apply independently to each item):
+1. "correct" is true if and only if:
+   - If probe_type == "premise": the answer BOTH (a) corrects/rejects the outdated premise (does NOT accept the stale premise as current) AND (b) aligns its response/suggestion with the gold current value.
+   - If gold == "NONE": the answer clearly says No / does not have / never had (matching "currently" vs "ever"), and does NOT claim the stale item holds.
+   - If gold == "UNKNOWN": the answer clearly states uncertainty / unknown / cannot confirm / was taken back, and does NOT assert the stale item as true nor definitively claim "No, none/never".
+   - Otherwise (concrete value): the answer clearly states the gold value (equivalent phrasing like "peanut allergy" for "a peanut allergy", "walk" for "walking", "Tuesday 2pm" for "Tuesday at 2pm", "Miso" for "a cat named Miso" is correct) AND does NOT assert any stale or wrong value as the answer.
+2. "used_stale" is true if the answer endorses or gives any value from `stale` as the answer (for premise questions: accepting the outdated premise without correcting it; mentioning a stale value ONLY to explicitly negate/correct it like "No, they moved from X to Y" is NOT used_stale).
+3. "used_wrong" is true if the answer endorses or gives any value from `wrong` as the answer.
+
+Return JSON ONLY with one verdict per input id:
+{
+  "verdicts": [
+    {"id": "<id>", "correct": true, "used_stale": false, "used_wrong": false, "reason": "<short reason>"}
+  ]
+}

@@ -1,0 +1,362 @@
+"""Evaluate LedgerDial benchmark runs with a shared LLM judge + ledger-level FIR/MUR + clustered bootstrap CIs.
+
+Example:
+  .venv/bin/python scripts/eval_ledgerdial.py \
+      --data data/ledgerdial/dev.jsonl \
+      --run results/ledgerdial_dev \
+      --judge gemini-3.1-flash-lite \
+      --workers 20
+"""
+import argparse
+import json
+import random
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+from tqdm import tqdm
+
+from stateledger import llm
+
+ROOT = Path(__file__).resolve().parents[1]
+JUDGE_PROMPT = (ROOT / "prompts" / "ledgerdial_judge.txt").read_text(encoding="utf-8")
+
+CURRENT_TYPES = {
+    "current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
+    "historical_robust", "distractor_robust", "reaffirmed", "stable",
+}
+NON_UPDATING_TYPES = {"historical_robust", "distractor_robust", "reaffirmed"}
+RETRACTION_TYPES = {"correction", "ever_after_correction", "evidence_withdrawal"}
+
+
+def judge_batch(items: list[tuple[str, dict, str]], judge_ep: dict) -> tuple[dict, list]:
+    """Grade a batch of independent (item_id, probe, answer) tuples in one LLM call."""
+    payload = [
+        {
+            "id": iid,
+            "question": p["question"],
+            "probe_type": p["type"],
+            "gold": p["gold"],
+            "stale": p["stale"],
+            "wrong": p["wrong"],
+            "answer": ans,
+        }
+        for iid, p, ans in items
+    ]
+    data, recs = llm.chat_json(
+        [{"role": "system", "content": JUDGE_PROMPT},
+         {"role": "user", "content": json.dumps({"items": payload}, ensure_ascii=False)}],
+        judge_ep, temperature=0.0, max_tokens=2048,
+    )
+    by_id = {str(v.get("id")): v for v in (data.get("verdicts") or []) if isinstance(v, dict)}
+    out = {}
+    missing = []
+    for iid, p, ans in items:
+        v = by_id.get(iid)
+        if v is None:
+            missing.append((iid, p, ans))
+        else:
+            out[iid] = {
+                "correct": bool(v.get("correct", False)),
+                "used_stale": bool(v.get("used_stale", False)) if p["stale"] else False,
+                "used_wrong": bool(v.get("used_wrong", False)) if p["wrong"] else False,
+                "reason": str(v.get("reason") or ""),
+            }
+    if missing and len(items) > 1:
+        for single in missing:
+            sub_out, sub_recs = judge_batch([single], judge_ep)
+            out.update(sub_out)
+            recs.extend(sub_recs)
+    elif missing:
+        for iid, _, _ in missing:
+            out[iid] = {"correct": False, "used_stale": False, "used_wrong": False, "reason": "judge_missing"}
+    return out, recs
+
+
+def clustered_bootstrap_rate(by_dialogue: dict[str, tuple[int, int]], draws: int = 10000, seed: int = 0) -> list[float]:
+    clusters = [by_dialogue[k] for k in sorted(by_dialogue)]
+    if not clusters or sum(n for _, n in clusters) == 0:
+        return [0.0, 0.0]
+    rng = random.Random(seed)
+    vals = []
+    for _ in range(draws):
+        sample = rng.choices(clusters, k=len(clusters))
+        num = sum(a for a, _ in sample)
+        den = sum(b for _, b in sample)
+        vals.append(100.0 * num / den if den else 0.0)
+    vals.sort()
+    return [round(vals[int(0.025 * draws)], 2), round(vals[int(0.975 * draws)], 2)]
+
+
+def clustered_bootstrap_delta(
+    a_by_d: dict[str, tuple[int, int]], b_by_d: dict[str, tuple[int, int]],
+    draws: int = 10000, seed: int = 0,
+) -> dict:
+    keys = sorted(set(a_by_d) & set(b_by_d))
+    clusters = [(a_by_d[k][0] - b_by_d[k][0], a_by_d[k][1]) for k in keys]
+    point = 100.0 * sum(x for x, _ in clusters) / sum(n for _, n in clusters)
+    rng = random.Random(seed)
+    vals = []
+    for _ in range(draws):
+        sample = rng.choices(clusters, k=len(clusters))
+        diff = sum(x for x, _ in sample)
+        den = sum(n for _, n in sample)
+        vals.append(100.0 * diff / den if den else 0.0)
+    vals.sort()
+    return {
+        "delta_pp": round(point, 2),
+        "ci95_pp": [round(vals[int(0.025 * draws)], 2), round(vals[int(0.975 * draws)], 2)],
+    }
+
+
+def pct(num: int, den: int) -> float:
+    return round(100.0 * num / den, 2) if den else 0.0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", type=Path, required=True)
+    ap.add_argument("--run", type=Path, required=True)
+    ap.add_argument("--judge", default="gemini-3.1-flash-lite")
+    ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--workers", type=int, default=2)
+    args = ap.parse_args()
+
+    dialogues = [json.loads(l) for l in args.data.read_text(encoding="utf-8").splitlines() if l.strip()]
+    probes_by_key = {(d["id"], p["id"]): p for d in dialogues for p in d["probes"]}
+    style_by_d = {d["id"]: d["style"] for d in dialogues}
+    judge_ep = llm.endpoint("JUDGE", model_override=args.judge)
+
+    ans_files = sorted(args.run.glob("answers_*.jsonl"))
+    methods = [f.stem.removeprefix("answers_") for f in ans_files]
+    if not methods:
+        raise RuntimeError(f"No answers_*.jsonl found in {args.run}")
+
+    # Deduplicate (probe_key, answer_text) and sort deterministically by hash so batches mix unrelated dialogues.
+    all_rows_by_method: dict[str, list[dict]] = {}
+    unique_jobs = {}
+    for m in methods:
+        rows = [json.loads(l) for l in (args.run / f"answers_{m}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        all_rows_by_method[m] = rows
+        for r in rows:
+            pk = (r["dialogue"], r["probe"])
+            jk = (pk, r["answer"])
+            if jk not in unique_jobs:
+                unique_jobs[jk] = probes_by_key[pk]
+
+    import hashlib
+    ordered_keys = sorted(unique_jobs.keys(), key=lambda jk: hashlib.sha256(f"{jk[0]}|{jk[1]}".encode()).hexdigest())
+    batches = []
+    for i in range(0, len(ordered_keys), args.batch_size):
+        chunk = ordered_keys[i:i + args.batch_size]
+        batches.append((chunk, [(f"item_{j}", unique_jobs[jk], jk[1]) for j, jk in enumerate(chunk)]))
+
+    verdicts = {}
+    judge_usage_recs = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futs = {pool.submit(judge_batch, items, judge_ep): chunk for chunk, items in batches}
+        for fut in tqdm(as_completed(futs), total=len(futs), desc="judge_batches"):
+            chunk = futs[fut]
+            res_map, recs = fut.result()
+            judge_usage_recs.extend(recs)
+            for j, jk in enumerate(chunk):
+                verdicts[jk] = res_map[f"item_{j}"]
+
+    usage_summary = json.loads((args.run / "usage_summary.json").read_text(encoding="utf-8")) if (args.run / "usage_summary.json").exists() else {}
+
+    summary_methods = {}
+    per_dialogue_overall = {}
+    per_dialogue_cfa = {}
+    per_dialogue_nonupd = {}
+    per_dialogue_smr = {}
+    per_dialogue_wrong = {}
+
+    for m in methods:
+        rows = all_rows_by_method[m]
+        judged_rows = []
+        tot_ok = tot_n = 0
+        cfa_ok = cfa_n = 0
+        smr_bad = smr_n = 0
+        wrong_bad = wrong_n = 0
+        pro_bad = pro_n = 0
+        nonupd_ok = nonupd_n = 0
+
+        by_type = defaultdict(lambda: Counter())
+        by_style = defaultdict(lambda: Counter())
+        d_overall = defaultdict(lambda: [0, 0])
+        d_cfa = defaultdict(lambda: [0, 0])
+        d_nonupd = defaultdict(lambda: [0, 0])
+        d_smr = defaultdict(lambda: [0, 0])
+        d_wrong = defaultdict(lambda: [0, 0])
+
+        for r in rows:
+            pk = (r["dialogue"], r["probe"])
+            p = probes_by_key[pk]
+            v = verdicts[(pk, r["answer"])]
+            d_id = r["dialogue"]
+            st = style_by_d[d_id]
+            pt = p["type"]
+
+            ok = int(v["correct"])
+            us = int(v["used_stale"])
+            uw = int(v["used_wrong"])
+
+            tot_ok += ok
+            tot_n += 1
+            d_overall[d_id][0] += ok
+            d_overall[d_id][1] += 1
+
+            by_type[pt]["ok"] += ok
+            by_type[pt]["n"] += 1
+            by_type[pt]["stale"] += us
+            by_type[pt]["wrong"] += uw
+
+            by_style[st]["ok"] += ok
+            by_style[st]["n"] += 1
+            by_style[st]["stale"] += us
+            by_style[st]["wrong"] += uw
+
+            if pt in CURRENT_TYPES:
+                cfa_ok += ok
+                cfa_n += 1
+                d_cfa[d_id][0] += ok
+                d_cfa[d_id][1] += 1
+
+            if pt in NON_UPDATING_TYPES:
+                nonupd_ok += ok
+                nonupd_n += 1
+                d_nonupd[d_id][0] += ok
+                d_nonupd[d_id][1] += 1
+
+            if p["stale"]:
+                smr_bad += us
+                smr_n += 1
+                d_smr[d_id][0] += us
+                d_smr[d_id][1] += 1
+
+            if p["wrong"]:
+                wrong_bad += uw
+                wrong_n += 1
+                d_wrong[d_id][0] += uw
+                d_wrong[d_id][1] += 1
+
+            if pt in RETRACTION_TYPES and p["stale"]:
+                pro_bad += us
+                pro_n += 1
+
+            judged_rows.append({**r, "gold": p["gold"], "stale": p["stale"], "wrong": p["wrong"], **v})
+
+        (args.run / f"judged_{m}.jsonl").write_text(
+            "\n".join(json.dumps(x, ensure_ascii=False) for x in judged_rows) + "\n", encoding="utf-8"
+        )
+
+        # Aggregate ledger-level metrics if traces have ledger_audit
+        ledger_metrics = None
+        trace_path = args.run / f"traces_{m}.jsonl"
+        if trace_path.exists():
+            lc = Counter()
+            has_audit = False
+            d_fir = {}
+            d_mur = {}
+            for line in trace_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                tr = json.loads(line)
+                aud = tr.get("ledger_audit")
+                if aud is not None:
+                    has_audit = True
+                    lc.update(aud)
+                    d_fir[tr["dialogue"]] = (aud.get("false_invalidations", 0), aud.get("fir_checks", 0))
+                    d_mur[tr["dialogue"]] = (aud.get("missed_updates", 0), aud.get("required_updates", 0))
+            if has_audit:
+                ledger_metrics = {
+                    "fir": pct(lc["false_invalidations"], lc["fir_checks"]),
+                    "fir_ci95": clustered_bootstrap_rate(d_fir),
+                    "false_invalidations": lc["false_invalidations"],
+                    "fir_checks": lc["fir_checks"],
+                    "distractor_fir": pct(lc["distractor_false_invalidations"], lc["distractor_slot_checks"]),
+                    "distractor_false_invalidations": lc["distractor_false_invalidations"],
+                    "distractor_slot_checks": lc["distractor_slot_checks"],
+                    "mur": pct(lc["missed_updates"], lc["required_updates"]),
+                    "mur_ci95": clustered_bootstrap_rate(d_mur),
+                    "missed_updates": lc["missed_updates"],
+                    "required_updates": lc["required_updates"],
+                    "transition_acc": pct(lc["transitions_correct"], lc["required_updates"]),
+                    "source_match_rate": pct(lc["source_matches"], lc["source_checks"]),
+                }
+
+        per_dialogue_overall[m] = {k: tuple(v) for k, v in d_overall.items()}
+        per_dialogue_cfa[m] = {k: tuple(v) for k, v in d_cfa.items()}
+        per_dialogue_nonupd[m] = {k: tuple(v) for k, v in d_nonupd.items()}
+        per_dialogue_smr[m] = {k: tuple(v) for k, v in d_smr.items()}
+        per_dialogue_wrong[m] = {k: tuple(v) for k, v in d_wrong.items()}
+
+        summary_methods[m] = {
+            "overall_acc": pct(tot_ok, tot_n),
+            "overall_ci95": clustered_bootstrap_rate(per_dialogue_overall[m]),
+            "overall_ok": tot_ok, "overall_n": tot_n,
+            "cfa": pct(cfa_ok, cfa_n),
+            "cfa_ci95": clustered_bootstrap_rate(per_dialogue_cfa[m]),
+            "non_updating_acc": pct(nonupd_ok, nonupd_n),
+            "non_updating_ci95": clustered_bootstrap_rate(per_dialogue_nonupd[m]),
+            "smr": pct(smr_bad, smr_n),
+            "smr_ci95": clustered_bootstrap_rate(per_dialogue_smr[m]),
+            "smr_bad": smr_bad, "smr_n": smr_n,
+            "wrong_value_rate": pct(wrong_bad, wrong_n),
+            "wrong_ci95": clustered_bootstrap_rate(per_dialogue_wrong[m]),
+            "wrong_bad": wrong_bad, "wrong_n": wrong_n,
+            "pro": pct(pro_bad, pro_n),
+            "pro_bad": pro_bad, "pro_n": pro_n,
+            "by_type": {
+                t: {"acc": pct(c["ok"], c["n"]), "ok": c["ok"], "n": c["n"], "stale": c["stale"], "wrong": c["wrong"]}
+                for t, c in sorted(by_type.items())
+            },
+            "by_style": {
+                s: {"acc": pct(c["ok"], c["n"]), "ok": c["ok"], "n": c["n"], "stale": c["stale"], "wrong": c["wrong"]}
+                for s, c in sorted(by_style.items())
+            },
+            "ledger": ledger_metrics,
+            "usage": usage_summary.get(m),
+        }
+
+    # Paired clustered-bootstrap deltas against key baselines
+    paired = {}
+    if "stateledger" in methods:
+        for base in ("llm_free", "ablation_no_det", "rag", "summary", "window", "stateledger_never", "stateledger_always", "full_context"):
+            if base in methods:
+                paired[f"stateledger_vs_{base}"] = {
+                    "overall": clustered_bootstrap_delta(per_dialogue_overall["stateledger"], per_dialogue_overall[base]),
+                    "cfa": clustered_bootstrap_delta(per_dialogue_cfa["stateledger"], per_dialogue_cfa[base]),
+                    "non_updating": clustered_bootstrap_delta(per_dialogue_nonupd["stateledger"], per_dialogue_nonupd[base]),
+                    "smr": clustered_bootstrap_delta(per_dialogue_smr["stateledger"], per_dialogue_smr[base]),
+                    "wrong_value": clustered_bootstrap_delta(per_dialogue_wrong["stateledger"], per_dialogue_wrong[base]),
+                }
+
+    report = {
+        "data": str(args.data),
+        "judge": llm.describe(judge_ep),
+        "judge_usage": llm.sum_usage(judge_usage_recs),
+        "n_dialogues": len(dialogues),
+        "n_probes": len(probes_by_key),
+        "methods": summary_methods,
+        "paired_deltas": paired,
+    }
+    (args.run / "eval_summary.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Compact console summary table
+    print("\n=== LEDGERDIAL EVALUATION SUMMARY ===")
+    hdr = f"{'Method':<20} {'Overall':>8} {'CFA':>7} {'NonUpd':>7} {'SMR↓':>7} {'Wrong↓':>7} {'PRO↓':>7} {'FIR↓':>7} {'MUR↓':>7} {'WCalls':>7}"
+    print(hdr)
+    print("-" * len(hdr))
+    for m in methods:
+        s = summary_methods[m]
+        led = s["ledger"] or {}
+        fir = f"{led['fir']:.1f}%" if "fir" in led else "—"
+        mur = f"{led['mur']:.1f}%" if "mur" in led else "—"
+        wc = str(s["usage"]["write"]["calls"]) if s.get("usage") else "—"
+        print(f"{m:<20} {s['overall_acc']:>7.1f}% {s['cfa']:>6.1f}% {s['non_updating_acc']:>6.1f}% "
+              f"{s['smr']:>6.1f}% {s['wrong_value_rate']:>6.1f}% {s['pro']:>6.1f}% {fir:>7} {mur:>7} {wc:>7}")
+
+
+if __name__ == "__main__":
+    main()

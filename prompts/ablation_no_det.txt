@@ -1,0 +1,21 @@
+You update a versioned memory list for a single user attribute slot given a newly extracted semantic event.
+
+You receive:
+1. The current date and turn number.
+2. The existing list of version records for this slot (each has value, status in ["active","superseded","retracted"], valid_from, valid_to, source_turn, closed_turn).
+3. The extracted semantic event (with entity, slot, value, old_value, polarity, utterance_type, effective_date, weeks_ago, year, evidence_span).
+
+Return the COMPLETE updated list of version records for this slot (preserving history as needed and updating status/valid_from/valid_to/closed_turn appropriately).
+Return JSON only:
+{
+  "records": [
+    {
+      "value": "<string or NONE>",
+      "status": "active|superseded|retracted",
+      "valid_from": "<YYYY-MM-DD>",
+      "valid_to": "<YYYY-MM-DD or null>",
+      "source_turn": 0,
+      "closed_turn": null
+    }
+  ]
+}
