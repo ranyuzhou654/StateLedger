@@ -138,6 +138,9 @@ def sample_spec(dialogue_id: str, seed: int, styles: list) -> dict:
     n_events = sum(len(c) for c in chains)
     # 10-20 user turns, i.e. 20-40 messages with replies (XJ10), with a few filler turns.
     events = interleave(rng, chains, n_turns=min(20, max(10, n_events + rng.randint(2, 5))))
-    # Cycle styles by seed so every split is balanced across phrasing families.
-    return {"id": dialogue_id, "seed": seed, "name": rng.choice(O.USER_NAMES), "style": styles[seed % len(styles)],
+    # Rotate each style block when the style cycle and ending cycle share a period.
+    style_index = seed
+    if len(styles) % len(EXISTENCE_ENDINGS) == 0:
+        style_index += seed // len(styles)
+    return {"id": dialogue_id, "seed": seed, "name": rng.choice(O.USER_NAMES), "style": styles[style_index % len(styles)],
             "events": assign_times(rng, events)}

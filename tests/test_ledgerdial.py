@@ -90,3 +90,18 @@ def test_existence_endings_are_balanced():
 def test_styles_are_balanced():
     styles = [timeline.sample_spec("t", seed, STYLES)["style"] for seed in range(20)]
     assert styles.count("direct") == styles.count("conversational") == 10
+
+
+def test_test_styles_cross_all_three_existence_endings():
+    from collections import Counter
+
+    counts = Counter()
+    styles = [*STYLES, "indirect"]
+    for seed in range(3000, 3060):
+        spec = timeline.sample_spec("t", seed, styles)
+        ending = next(e["type"] for e in spec["events"] if e.get("slot") in ("pet", "allergy")
+                      and e["type"] in ("correction", "temporal_update", "evidence_withdrawal"))
+        counts[spec["style"], ending] += 1
+    assert len(counts) == 9
+    assert set(counts.values()) == {6, 7}
+    assert all(sum(n for (s, _), n in counts.items() if s == style) == 20 for style in styles)
