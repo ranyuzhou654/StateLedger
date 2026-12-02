@@ -12,3 +12,4 @@
 | 05 | [LedgerDial 数据生成器 + dev 集（20 段）](05-ledgerdial-generator.md) | 2026-10-19 |
 | 06 | [按外部评审修订方案](06-proposal-revision.md) | 2026-10-20 |
 | 07 | [LedgerDial v2：生命周期语义、逐轮迁移金标、表述风格](07-ledgerdial-v2.md) | 2026-10-20 |
+| 08 | [从对话原文检验写入策略](08-ledgerdial-rule-diagnostic.md) | 2026-12-02 |
