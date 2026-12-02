@@ -10,7 +10,7 @@
 | 2 · 外部基线（STALE） | 50 例抽样（49 共同样本）上复用官方 Judge 对比 Full Context（24.3%）与 CUPMem（80.9%，均耗 868 次写入/例） | [Step 04 记录](steps/04-stale50-baselines.md)、[`results/stale50_cupmem/`](../results/stale50_cupmem/summary.json) |
 | 3 · 可控评测集（LedgerDial v2） | 20 段 `dev`（363 轮、268 题）与 60 段 3×3 平衡 `test`（1,062 轮、787 题，含未见 `indirect` 风格，99.3% 双层校验通过） | [`data/ledgerdial/dev.jsonl`](../data/ledgerdial/dev.jsonl)、[`data/ledgerdial/test.jsonl`](../data/ledgerdial/test.jsonl)、[生成器](../scripts/gen_ledgerdial.py) |
 | 4 · 核心系统与 9 方法受控实验 | 完整 `FactLedger` + M1/M3/M4 + B0/B1/B2/B3/B4 + 消融 `-DetExec` + RQ2 三档裁决 + 28 项单元测试 | [`stateledger/ledger.py`](../stateledger/ledger.py)、[`stateledger/memory.py`](../stateledger/memory.py)、[Step 11 记录](steps/11-stateledger-system-and-dev-benchmark.md)、[`eval_summary.json`](../results/ledgerdial_dev/eval_summary.json) |
-| 5 · 独立测试抽样泛化与学术海报 | 18 段平衡测试子集跨风格泛化检验 + 程序化高审美 A1 横版学术海报（含架构图、状态机与 4 组矢量数据图） | [印刷 PDF](poster/stateledger.pdf)、[高清 PNG](poster/stateledger.png)、[生成脚本](../scripts/build_poster.py)、[Step 12 记录](steps/12-test-split-and-poster-v2.md) |
+| 5 · 独立测试抽样泛化与学术海报 | 18 段平衡测试子集跨风格泛化检验 + 程序化高审美学术海报（单页 A1 横版 + 4 页 A4 竖版） | [A1 PDF](poster/stateledger.pdf)、[A1 PNG](poster/stateledger.png)、[4 页 A4 PDF](poster/stateledger_a4.pdf)、[Step 12](steps/12-test-split-and-poster-v2.md)、[Step 13](steps/13-multipage-a4-poster.md) |
 
 ## 核心实验结果（全部可追溯至 `results/`）
 

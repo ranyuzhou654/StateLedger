@@ -17,3 +17,4 @@
 | 10 | [消除测试风格与事实结局的绑定](10-cross-test-design.md) | 2026-12-02 |
 | 11 | [实现完整 StateLedger 系统（M1/M3/M4）与 9 方法受控开发集实验](11-stateledger-system-and-dev-benchmark.md) | 2026-12-02 |
 | 12 | [生成 60 段独立测试集、抽样泛化验证与高审美 A1 学术海报](12-test-split-and-poster-v2.md) | 2026-12-02 |
+| 13 | [拆分并交付 4 页 A4 竖版学术海报](13-multipage-a4-poster.md) | 2026-12-02 |
