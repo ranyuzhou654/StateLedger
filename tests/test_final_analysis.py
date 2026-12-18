@@ -122,3 +122,41 @@ def test_controller_includes_extractor_cost():
     payload = dict(turn=0, date="2026-01-01", user_message="hello")
     result = wrapper.chat_json_batch([[dict(content="sys"), dict(content=json.dumps(payload))]], 384)
     assert result == [({"ops": []}, ["extraction", "decision"])]
+
+
+def test_same_judge_input_has_one_unknown_label_for_both_methods():
+    from scripts.analyze_ledgerdial import judge_consistency
+
+    ds = {"d": {"probes": [{"id": "p1", "question": "q"}, {"id": "p2", "question": "q"}]}}
+    r = dict(type="stable", gold="green", stale=["red"], wrong=[], answer="green",
+             correct=True, used_stale=False, used_wrong=False)
+    judged = dict(stateledger={"p1": r, "p2": r},
+                  llm_free={"p1": dict(r, correct=False), "p2": dict(r, answer="red", correct=False, used_stale=True)})
+    audit = judge_consistency(ds, judged)
+    assert (audit["distinct"], audit["conflicts"], audit["affected_rows"]) == (2, 1, 3)
+    assert audit["bounds"]["correct"]["paired"]["stateledger-llm_free"] == dict(observed=2, minimum=0, maximum=1)
+    assert audit["bounds"]["used_stale"]["paired"]["stateledger-llm_free"] == dict(observed=-1, minimum=-1, maximum=-1)
+    assert "used_wrong" not in audit["bounds"]
+    judged["llm_free"]["p2"] = dict(r, correct=False)
+    audit = judge_consistency(ds, judged)
+    assert audit["bounds"]["correct"]["paired"]["stateledger-llm_free"] == dict(observed=2, minimum=0, maximum=0)
+    judged["llm_free"].pop("p2")
+    with pytest.raises(ValueError, match="Nonmatching"):
+        judge_consistency(ds, judged)
+
+
+def test_cli_passes_both_matched_controls(monkeypatch, tmp_path):
+    import sys
+    from scripts import analyze_ledgerdial as mod
+
+    expected = dict(quality=dict(dialogues=1, probes=1), all=dict(paired={}))
+    calls = []
+    def fake_analysis(split, cross, operations):
+        calls.append((split, cross, operations))
+        return expected, [dict(ok=1)]
+    (tmp_path / "results").mkdir()
+    monkeypatch.setattr(mod, "analyze", fake_analysis)
+    monkeypatch.setattr(mod, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["analyze_ledgerdial.py", "test", "--cross", "--operations"])
+    mod.main()
+    assert calls == [("test", True, True)]

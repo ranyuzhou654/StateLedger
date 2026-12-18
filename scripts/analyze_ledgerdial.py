@@ -205,6 +205,49 @@ def paired(a: list, b: list, metric: str, idx: np.ndarray) -> dict:
     return delta
 
 
+def judge_consistency(ds: dict, judged: dict) -> dict:
+    """Bound paired differences if every identical, judge-visible input gets one verdict."""
+    questions = {p["id"]: p["question"] for d in ds.values() for p in d["probes"]}
+    fields = ("correct", "used_stale", "used_wrong")
+    groups = defaultdict(list)
+    for m, rows in judged.items():
+        if set(rows) != set(questions):
+            raise ValueError(f"Nonmatching probes in {m}")
+        for pid, row in rows.items():
+            key = (questions[pid], row["type"], row["gold"], tuple(row["stale"]),
+                   tuple(row["wrong"]), row["answer"])
+            groups[key].append((m, pid, tuple(row[f] for f in fields)))
+    conflicts = [g for g in groups.values() if len({r[2] for r in g}) > 1]
+    result = dict(rows=len(questions) * len(judged), distinct=len(groups),
+                  repeated=sum(len(g) > 1 for g in groups.values()),
+                  conflicts=len(conflicts), affected_rows=sum(map(len, conflicts)),
+                  affected=[[f"{m}/{p}" for m, p, _ in g] for g in conflicts], bounds={})
+    pairs = [(SL, m) for m in judged if m != SL]
+    pairs += [("ops_types", "ops_values"), (NEVER, "rewrite_m3"), ("never_full", REWRITE),
+              (NEVER, "never_full"), ("rewrite_m3", REWRITE), ("free_m3", B3)]
+    for i, (field, criterion) in enumerate(zip(fields, (None, "stale", "wrong"))):
+        disordered = [g for g in conflicts if len({v[i] for _, _, v in g}) > 1]
+        totals = {m: sum(r[field] for r in rows.values()) for m, rows in judged.items()}
+        n = sum(criterion is None or bool(r[criterion]) for r in judged[SL].values())
+        if not n:
+            continue
+        ranges = {}
+        for a, b in pairs:
+            if a not in judged or b not in judged:
+                continue
+            delta = lo = hi = totals[a] - totals[b]
+            for g in disordered:
+                # Both methods must get the SAME binary label for all members of a group.
+                signs = [(int(m == a) - int(m == b), v[i]) for m, _, v in g]
+                actual = sum(w * y for w, y in signs)
+                weight = sum(w for w, _ in signs)
+                lo += min(0, weight) - actual
+                hi += max(0, weight) - actual
+            ranges[f"{a}-{b}"] = dict(observed=delta, minimum=lo, maximum=hi)
+        result["bounds"][field] = dict(den=n, conflicts=len(disordered), paired=ranges)
+    return result
+
+
 def summarize(scores: dict, ids: list, full: bool) -> dict:
     ids = sorted(ids)
     idx = resamples(len(ids))
@@ -287,6 +330,9 @@ def analyze(split: str, cross: bool, operations: bool = False) -> tuple:
     for style in sorted({d["style"] for d in ds.values()}):
         subsets[style] = [k for k in ds if ds[k]["style"] == style]
     out = dict(config=config, quality=quality, files=source_hashes)
+    out["judge_consistency"] = judge_consistency(ds, {m: judged[m] for m in BASE})
+    if cross or operations:
+        out["judge_consistency_expanded"] = judge_consistency(ds, judged)
     for key, ids in subsets.items():
         out[key] = summarize(scores, ids, key == "all")
     summary = json.loads((run / "eval_summary.json").read_text())
@@ -329,8 +375,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("split", choices=["test", "replication", "dev"])
     parser.add_argument("--cross", action="store_true")
+    parser.add_argument("--operations", action="store_true")
     args = parser.parse_args()
-    out, table = analyze(args.split, args.cross)
+    out, table = analyze(args.split, args.cross, args.operations)
     path = ROOT / "results/final_analysis"
     path.mkdir(exist_ok=True)
     (path / f"{args.split}.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
