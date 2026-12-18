@@ -33,3 +33,12 @@ def test_rule_cues_have_priority_over_neighbor():
     assert combine("What was their diet on March 12, 2026?", proposed)[:3] == ("diet", "as_of", "2026-03-12")
     assert combine("Recommend a dinner recipe for this vegan user.", proposed)[:2] == ("diet", "premise")
     assert combine("Which city is home?", proposed)[:2] == ("residence.city", "current")
+
+
+def test_repeat_excludes_previously_observed_wording():
+    first = json.loads(TEMPLATES.read_text())
+    repeat = json.loads(TEMPLATES.with_stem("query_variants_repeat").read_text())
+    assert repeat == validate(originals(), [dict(id=k, variants=v["variants"]) for k, v in repeat.items()])
+    seen = {f for q in first.values() for f in [q["source"], *q["variants"]]}
+    novel = [f for q in repeat.values() for f in q["variants"] if f not in seen]
+    assert evaluate(repeat, seen=seen)["groups"]["new_wording"]["n"] == len(set(novel)) == 75
