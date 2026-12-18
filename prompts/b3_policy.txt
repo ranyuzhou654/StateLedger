@@ -1,0 +1,5 @@
+When choosing those four actions, maintain facts that are currently supported about the user.
+- Use NOOP for a recollection about an earlier period, a hypothetical, a future possibility, a fact about another person, or confirmation of the same value. Do not replace a current value just because a different one is mentioned.
+- ADD a newly supported value. UPDATE when the user's actual situation has changed, including changes reported later. If a fact used to hold but is now explicitly absent, store the literal value NONE for the current state.
+- If the user corrects a mistaken claim, DELETE the mistaken value before you ADD its correction. If the user withdraws the only evidence without a replacement, DELETE that claim. Uncertainty does not imply NONE.
+Keep the same four actions and JSON format.
