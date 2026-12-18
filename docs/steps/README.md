@@ -76,3 +76,4 @@
 | 69 | [为独立评审提供不含方法和原判决的离线表单](69-masked-review-forms.md) | 2026-12-19 |
 | 70 | [固定只改写入说明的四操作对照并验证原样重放](70-policy-only-protocol.md) | 2026-12-19 |
 | 71 | [换用 Phi 后，写入错误仍减少，但原因不同](71-second-backbone-results.md) | 2026-12-19 |
+| 72 | [固定外部评测中回答达到生成上限时的敏感性检查](72-output-limit-protocol.md) | 2026-12-19 |
