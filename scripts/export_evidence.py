@@ -54,6 +54,11 @@ def export(split: str, dest: Path) -> None:
             raise ValueError(f"Counts disagree for {method}")
     write_csv(dest / f"{split}-counts.csv", rows)
     (dest / f"{split}-costs.json").write_text(json.dumps(query_costs(rows), indent=2) + "\n")
+    histories = ANALYSIS / f"{split}_histories.json"
+    if histories.exists():
+        (dest / f"{split}-histories.json").write_bytes(histories.read_bytes())
+    elif dest.resolve() == EVIDENCE.resolve():
+        raise ValueError("Reproduce the history controls with scripts.replay_trace first")
     pairs = []
     for key, val in summary["all"]["paired"].items():
         methods_key, metric = key.split("/")

@@ -55,3 +55,27 @@ def test_offline_trace_recounts_only_eligible_stale_values():
     assert counts["ok"] == counts["current_ok"] == counts["wrong_n"] == 0
     with pytest.raises(ValueError, match="outside"):
         recount(q, dict(row, used_wrong=True))
+
+def test_question_only_ceiling_includes_singletons_and_swaps_exclude_self():
+    from scripts.replay_trace import history_controls
+
+    def history(uid, answer):
+        records = {"residence.city": [dict(value=answer, valid_from="2026-01-01", valid_to=None,
+                                          status="active", source_turn=0)]}
+        return dict(id=uid, split="test", records=records, others=dict(llm_free=records),
+                    questions=[dict(question="Which city does the user currently live in?", gold=answer)])
+
+    sample = [history("1", "Oslo"), history("2", "Paris"), history("3", "oslo")]
+    sample[0]["questions"].append(dict(question="Which company does the user currently work for?", gold="Firm"))
+    report = history_controls(sample)
+    assert report["all"]["probes"] == 4
+    assert report["all"]["ceiling"] == 3
+    assert report["varying"]["ceiling"] == 2 and report["varying"]["swaps"] == 6
+    assert report["varying"]["methods"]["stateledger"] == dict(own=3, swapped=2)
+    assert report == history_controls(list(reversed(sample)))
+    with pytest.raises(ValueError):
+        history_controls(sample[:1])
+    with pytest.raises(ValueError):
+        history_controls([sample[0], sample[0]])
+    with pytest.raises(ValueError):
+        history_controls([sample[0], dict(sample[1], split="replication")])

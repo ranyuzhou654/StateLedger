@@ -3,12 +3,12 @@ import argparse
 import csv
 import hashlib
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from stateledger.guarded_read import guarded_messages
 from stateledger.history import records_at
-from stateledger.ledger import FactLedger, audit_ledger_dialogue
+from stateledger.ledger import FactLedger, audit_ledger_dialogue, norm_text
 from stateledger.ledgerdial.diagnostics import active_at
 from stateledger.ledgerdial.explorer import as_html, load_trace
 
@@ -113,6 +113,41 @@ def check_dialogue(d: dict, src: dict, table: dict, labels: dict, risk: dict) ->
     return result
 
 
+def history_controls(sample: list) -> dict:
+    """Test an exact-value reader with the correct history and every possible different history."""
+    n = len(sample)
+    if n < 2 or len({d["id"] for d in sample}) != n or len({d["split"] for d in sample}) != 1:
+        raise ValueError("Expected at least two distinct histories from one sample")
+    probes = [(i, p["question"], norm_text(p["gold"])) for i, d in enumerate(sample) for p in d["questions"]]
+    reference = defaultdict(Counter)
+    for _, question, target in probes:
+        reference[question][target] += 1
+    predictions = {}
+    for method in ("stateledger", "llm_free"):
+        values = defaultdict(list)
+        for d in sample:
+            records = d["records"] if method == "stateledger" else d["others"][method]
+            reader = FactLedger()
+            reader.records = {f"user|{k}": entries for k, entries in records.items()}
+            for question in reference:
+                values[question].append(norm_text(reader.read_evidence(question)["resolved_value"]))
+        predictions[method] = values
+    report = {}
+    for key in ("all", "varying"):
+        # The ceiling deliberately optimizes on this sample, including unique questions.
+        included = {q for q, c in reference.items() if key == "all" or len(c) > 1}
+        selected = [(i, q, y) for i, q, y in probes if q in included]
+        result = dict(histories=n, questions=len(included), probes=len(selected),
+                      ceiling=sum(max(reference[q].values()) for q in included),
+                      swaps=(n - 1) * len(selected), methods={})
+        for method, values in predictions.items():
+            own = sum(values[q][i] == y for i, q, y in selected)
+            swapped = sum(values[q].count(y) for _, q, y in selected) - own
+            result["methods"][method] = dict(own=own, swapped=swapped)
+        report[key] = result
+    return report
+
+
 def inspect(data: list, probe: str, through: int | None) -> None:
     hits = [(d, q) for d in data for q in d["questions"] if q["id"] == probe]
     if len(hits) != 1:
@@ -141,14 +176,15 @@ def main():
     parser.add_argument("--evidence", type=Path, default=ROOT / "docs/report/evidence")
     parser.add_argument("--probe")
     parser.add_argument("--through", type=int)
+    parser.add_argument("--analysis-dir", type=Path, help="Export history-swap and question-only diagnostics")
     args = parser.parse_args()
     source = args.trace or args.evidence / "primary-trace.jsonl.xz"
     if not args.trace and not source.exists():
         source = ROOT / "results/delivery/StateLedger-Trace.html"
     data = load_trace(source)
     if args.probe:
-        if args.html:
-            parser.error("--html needs the full replay, omit --probe")
+        if args.html or args.analysis_dir:
+            parser.error("Building or analyzing the full archive requires omitting --probe")
         inspect(data, args.probe, args.through)
         return
     if args.through is not None:
@@ -175,6 +211,14 @@ def main():
         for d in sample:
             report.update(check_dialogue(d, src[d["id"]], table, marks, risk))
         print(split, dict(report))
+        check = history_controls(sample)
+        expected = args.evidence / f"{split}-histories.json"
+        if expected.exists() and check != json.loads(expected.read_text()):
+            raise ValueError(f"Unexpected history control estimates in {split}")
+        print(split, "strict value controls", check["all"])
+        if args.analysis_dir:
+            args.analysis_dir.mkdir(parents=True, exist_ok=True)
+            (args.analysis_dir / f"{split}_histories.json").write_text(json.dumps(check, indent=2) + "\n")
     if args.html:
         if args.html.suffix.lower() != ".html":
             parser.error("The explorer destination must end in .html")
