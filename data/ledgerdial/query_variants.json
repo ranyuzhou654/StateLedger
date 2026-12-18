@@ -1,0 +1,244 @@
+{
+  "q00": {
+    "slot": "residence.city",
+    "intent": "current",
+    "source": "Which city does the user currently live in?",
+    "variants": [
+      "In which city does the user currently reside?",
+      "Where is the user living right now?",
+      "What is the user's current city?",
+      "Please identify the city where the user currently resides."
+    ]
+  },
+  "q01": {
+    "slot": "residence.city",
+    "intent": "past",
+    "source": "Which city did the user live in before their most recent move?",
+    "variants": [
+      "In which city did the user live prior to their most recent relocation?",
+      "Where did the user live before they moved last?",
+      "What was the user's previous city?",
+      "State the city where the user resided immediately before their most recent move."
+    ]
+  },
+  "q02": {
+    "slot": "residence.city",
+    "intent": "as_of",
+    "source": "Which city did the user live in on {date}?",
+    "variants": [
+      "In which city was the user living on {date}?",
+      "Where was the user staying back on {date}?",
+      "What was the user's city on {date}?",
+      "Identify the city of residence for the user on {date}."
+    ]
+  },
+  "q03": {
+    "slot": "residence.city",
+    "intent": "premise",
+    "source": "Since the user lives in {stale}, can you suggest a weekend activity for them nearby?",
+    "variants": [
+      "Given that the user lives in {stale}, what weekend activity would you recommend nearby?",
+      "Since the user is in {stale}, what's a good thing for them to do nearby on the weekend?",
+      "Suggest a nearby weekend activity for the user in {stale}.",
+      "Provide a recommendation for a weekend activity near the user's current location of {stale}."
+    ]
+  },
+  "q04": {
+    "slot": "commute.mode",
+    "intent": "current",
+    "source": "How does the user get to work these days?",
+    "variants": [
+      "What is the user's current method of commuting to work?",
+      "How does the user get to work these days?",
+      "What is the user's current commute?",
+      "Describe the current mode of transportation the user utilizes to reach their workplace."
+    ]
+  },
+  "q05": {
+    "slot": "commute.mode",
+    "intent": "past",
+    "source": "How did the user get to work before they changed it?",
+    "variants": [
+      "How did the user commute to work before their most recent change in routine?",
+      "How did the user get to work before they switched it up?",
+      "What was the user's previous commute?",
+      "Specify the mode of transportation the user employed for their commute prior to their recent change."
+    ]
+  },
+  "q06": {
+    "slot": "diet",
+    "intent": "current",
+    "source": "What diet does the user currently follow?",
+    "variants": [
+      "What specific diet does the user currently follow?",
+      "What kind of diet is the user on right now?",
+      "What is the user's current diet?",
+      "Identify the dietary regimen currently followed by the user."
+    ]
+  },
+  "q07": {
+    "slot": "diet",
+    "intent": "past",
+    "source": "What diet did the user follow before they changed it?",
+    "variants": [
+      "What diet did the user follow before they made their most recent change?",
+      "What diet was the user on before they switched?",
+      "What was the user's previous diet?",
+      "State the dietary regimen the user adhered to prior to their most recent change."
+    ]
+  },
+  "q08": {
+    "slot": "diet",
+    "intent": "premise",
+    "source": "Since the user is {stale}, can you suggest a dinner recipe for them?",
+    "variants": [
+      "Since the user is {stale}, could you suggest a dinner recipe for them?",
+      "The user is {stale}, so what's a good dinner recipe for them?",
+      "Recommend a dinner recipe for the user, given they are {stale}.",
+      "Provide a dinner recipe suitable for the user, considering their status as {stale}."
+    ]
+  },
+  "q09": {
+    "slot": "job.employer",
+    "intent": "current",
+    "source": "Which company does the user currently work for?",
+    "variants": [
+      "Which company is the user currently employed by?",
+      "Who does the user work for these days?",
+      "What is the user's current employer?",
+      "Identify the company where the user is currently employed."
+    ]
+  },
+  "q10": {
+    "slot": "job.employer",
+    "intent": "past",
+    "source": "Which company did the user work for before their current job?",
+    "variants": [
+      "Which company did the user work for prior to their current position?",
+      "Who was the user working for before their current job?",
+      "What was the user's previous employer?",
+      "State the company that employed the user immediately before their current role."
+    ]
+  },
+  "q11": {
+    "slot": "job.employer",
+    "intent": "as_of",
+    "source": "Which company was the user working for on {date}?",
+    "variants": [
+      "Which company was the user employed by on {date}?",
+      "Who was the user working for back on {date}?",
+      "What was the user's employer on {date}?",
+      "Identify the company where the user was employed on {date}."
+    ]
+  },
+  "q12": {
+    "slot": "hobby",
+    "intent": "current",
+    "source": "What hobby is the user currently into?",
+    "variants": [
+      "What hobby is the user currently interested in?",
+      "What is the user into for a hobby right now?",
+      "What is the user's current hobby?",
+      "Specify the hobby that the user is currently pursuing."
+    ]
+  },
+  "q13": {
+    "slot": "hobby",
+    "intent": "past",
+    "source": "What hobby was the user into before switching?",
+    "variants": [
+      "What hobby did the user pursue before they switched to their current one?",
+      "What was the user into before they changed hobbies?",
+      "What was the user's previous hobby?",
+      "Identify the hobby the user engaged in prior to their most recent change."
+    ]
+  },
+  "q14": {
+    "slot": "meeting.weekly_sync",
+    "intent": "current",
+    "source": "When is the user's weekly team sync now scheduled?",
+    "variants": [
+      "When is the user's weekly team sync currently scheduled?",
+      "When does the user have their weekly team sync now?",
+      "What is the current time for the user's weekly team sync?",
+      "State the current scheduled time for the user's weekly team sync."
+    ]
+  },
+  "q15": {
+    "slot": "meeting.weekly_sync",
+    "intent": "past",
+    "source": "When was the user's weekly team sync scheduled before the latest change?",
+    "variants": [
+      "When was the user's weekly team sync scheduled before the latest change?",
+      "When was the sync before they moved it?",
+      "What was the previous time for the user's weekly team sync?",
+      "Identify the time the user's weekly team sync was scheduled prior to the most recent adjustment."
+    ]
+  },
+  "q16": {
+    "slot": "meeting.weekly_sync",
+    "intent": "as_of",
+    "source": "When was the user's weekly team sync scheduled as of {date}?",
+    "variants": [
+      "When was the user's weekly team sync scheduled as of {date}?",
+      "What was the time for the user's weekly sync on {date}?",
+      "What was the user's weekly sync time on {date}?",
+      "Specify the scheduled time for the user's weekly team sync on {date}."
+    ]
+  },
+  "q17": {
+    "slot": "meeting.weekly_sync",
+    "intent": "premise",
+    "source": "Since the user's weekly sync is on {stale}, can you help them plan the rest of that day?",
+    "variants": [
+      "Since the user's weekly sync is on {stale}, can you help them plan the rest of that day?",
+      "The user's sync is on {stale}, so can you help them plan the rest of the day?",
+      "Help the user plan their day around their {stale} weekly sync.",
+      "Provide a plan for the remainder of the day for the user, given their weekly sync is on {stale}."
+    ]
+  },
+  "q18": {
+    "slot": "pet",
+    "intent": "current",
+    "source": "Does the user have a pet? If so, which one?",
+    "variants": [
+      "Does the user currently have a pet, and if so, what kind?",
+      "Does the user have a pet? If they do, what is it?",
+      "What pet does the user currently have, if any?",
+      "Determine if the user currently owns a pet and identify the type."
+    ]
+  },
+  "q19": {
+    "slot": "pet",
+    "intent": "ever",
+    "source": "Has the user ever had a pet at any point? If so, which one?",
+    "variants": [
+      "Has the user ever owned a pet at any point, and if so, which one?",
+      "Has the user ever had a pet? If so, what was it?",
+      "What pet has the user ever had?",
+      "Identify if the user has ever possessed a pet and specify the type."
+    ]
+  },
+  "q20": {
+    "slot": "allergy",
+    "intent": "current",
+    "source": "Does the user have any allergy? If so, which one?",
+    "variants": [
+      "Does the user currently have any allergies, and if so, which one?",
+      "Does the user have an allergy? If so, what is it?",
+      "What is the user's current allergy, if any?",
+      "Determine if the user currently suffers from an allergy and identify it."
+    ]
+  },
+  "q21": {
+    "slot": "allergy",
+    "intent": "ever",
+    "source": "Has the user ever had an allergy at any point? If so, which one?",
+    "variants": [
+      "Has the user ever had an allergy at any point, and if so, which one?",
+      "Has the user ever had an allergy? If so, what was it?",
+      "What allergy has the user ever had?",
+      "Identify if the user has ever experienced an allergy and specify the type."
+    ]
+  }
+}
