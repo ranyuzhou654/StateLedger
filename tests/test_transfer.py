@@ -140,3 +140,29 @@ def test_stale_user_transcript_keeps_all_turns_with_no_ledger_or_embedding_cost(
         assert "private" not in text
         assert "fact7" not in prompts["rag"][i][1]["content"]
     assert not any(usage["all_user"].values()) and usage["rag"]["query"]
+
+
+def test_common_lme_judgments_are_checked_by_question_and_answer():
+    from scripts.analyze_transfer import check_lme_grades
+
+    rec = dict(question="Where?", gold="Paris", answer="Paris", correct=True)
+    rows = dict(rag={"1": rec}, stateledger_open={"1": rec}, full_context={"1": dict(rec, answer="Lyon", correct=False)})
+    copies = {m: v for m, v in rows.items() if m != "full_context"}
+    summary = dict(n=1, judge="same", ok=dict(rag=1, stateledger_open=1))
+    assert check_lme_grades(rows, copies, summary, "same") == 2
+    with pytest.raises(ValueError, match="Changed grade"):
+        check_lme_grades(rows, dict(copies, rag={"1": dict(rec, correct=False)}), summary, "same")
+    with pytest.raises(ValueError, match="duplicate"):
+        check_lme_grades(dict(rows, full_context={"1": dict(rec, correct=False)}), copies, summary, "same")
+
+
+def test_external_overlap_counts_each_dimension_and_rejects_duplicate_answers():
+    from scripts.verify_report import overlap
+
+    rows = [dict(id=i//3, dimension=i%3, rag=a, stateledger_open=b, hybrid=h, all_user=1-h)
+            for i, (a, b, h) in enumerate(((1, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 1), (1, 0, 0)))]
+    cells = overlap(rows)
+    assert cells["raw_only"] == {"n": 2, "hybrid": 1, "all_user": 1}
+    assert cells["neither"] == {"n": 1, "hybrid": 1, "all_user": 0}
+    with pytest.raises(ValueError, match="Repeated"):
+        overlap(rows + [rows[0]])

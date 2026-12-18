@@ -407,6 +407,25 @@ def check_timing(data: dict) -> None:
                     raise ValueError(f"Cache replay changed for {m}/{side}")
 
 
+def overlap(rows: list) -> dict:
+    """Track the hybrid and unfiltered reader on the same paired outcomes for two evidence sources."""
+    cells = {k: dict(n=0, hybrid=0, all_user=0) for k in ("both", "raw_only", "facts_only", "neither")}
+    seen = set()
+    for row in rows:
+        key = (row["id"], row.get("dimension"))
+        if key in seen:
+            raise ValueError("Repeated external probe")
+        seen.add(key)
+        a, b, mix, full = [int(row[k]) for k in ("rag", "stateledger_open", "hybrid", "all_user")]
+        if not {a, b, mix, full} <= {0, 1}:
+            raise ValueError("Expected binary external outcomes")
+        cell = cells[{(1, 1): "both", (1, 0): "raw_only", (0, 1): "facts_only", (0, 0): "neither"}[a, b]]
+        cell["n"] += 1
+        cell["hybrid"] += mix
+        cell["all_user"] += full
+    return cells
+
+
 def verify_grouped(directory: Path, tag: str) -> None:
     rows = read_csv(directory / f"{tag}.csv")
     spec = json.loads((directory / f"{tag}-scores.json").read_text())
@@ -416,6 +435,8 @@ def verify_grouped(directory: Path, tag: str) -> None:
         if set(usage) != set(spec["all"]["methods"]):
             raise ValueError(f"Missing costs for {tag}")
         check_usage(usage, extraction, len({r["id"] for r in rows}), len(rows))
+    if tag in ("lme", "stale"):
+        print(tag, "retrieval and ledger partitions", overlap(rows))
     if tag.endswith("_misuse"):
         check_misuse(rows, read_csv(directory / "stale-use-audit.csv"))
         if set(spec) != {"all", "original", "abstain", "correct", "excluding_dates", "post", "post_full"}:

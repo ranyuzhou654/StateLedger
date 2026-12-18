@@ -25,6 +25,27 @@ def mapped(rows: list, key: str) -> dict:
     return mapping
 
 
+def check_lme_grades(judged: dict, new: dict, summary: dict, judge: str) -> int:
+    """Assert that shared predictions and identical judge-visible inputs carry the same grade."""
+    if (summary["judge"] != judge or set(new) != set(summary["ok"]) or
+            set(new) != set(judged) - {"full_context"}):
+        raise ValueError("Different LongMemEval grading protocol or method set")
+    seen = {}
+    for m, rows in judged.items():
+        if len(rows) != summary["n"]:
+            raise ValueError(f"Incomplete LongMemEval grades: {m}")
+        if m != "full_context":
+            if set(rows) != set(new[m]) or sum(r["correct"] for r in rows.values()) != summary["ok"][m]:
+                raise ValueError(f"Inconsistent LongMemEval scores for {m}")
+        for uid, r in rows.items():
+            if m != "full_context" and any(new[m][uid][k] != r[k] for k in ("question", "gold", "answer", "correct")):
+                raise ValueError(f"Changed grade for {m}/{uid}")
+            key = (r["question"], r["gold"], r["answer"])
+            if type(r["correct"]) is not bool or seen.setdefault(key, r["correct"]) != r["correct"]:
+                raise ValueError(f"Inconsistent duplicate verdict for {m}/{uid}")
+    return len(seen)
+
+
 def history_groups(items: dict) -> dict:
     """Join questions sharing a session ID and related abstention variants transitively."""
     owner = {}
@@ -107,6 +128,9 @@ def lme_analysis(phase: str) -> tuple:
     independent = [dict(r, group=r["id"]) for r in rows]
     metrics["per_question"] = comparisons(independent, methods, "rag")
     if phase == "main":
+        copies = {m: mapped(list(map(json.loads, (folder / f"judged_{m}.jsonl").read_text().splitlines())), "id")
+                  for m in run["config"]["methods"]}
+        metrics["distinct_grades"] = check_lme_grades(judged, copies, load(folder / "judging.json"), previous["judge"])
         metrics["active_control"] = comparisons(rows, ["stateledger_open", "all_active", "all_versions", "hybrid"],
                                                 "stateledger_open")
         metrics["version_control"] = comparisons(rows, ["all_active", "all_versions"], "all_active")
