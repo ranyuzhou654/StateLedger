@@ -9,7 +9,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from stateledger.ledger import _norm_entity
-from stateledger.replay import CacheReplay
 
 ROOT = Path(__file__).resolve().parents[1]
 SLOTS = {"residence.city": "c", "commute.mode": "t", "diet": "d", "job.employer": "j",
@@ -82,8 +81,6 @@ def write_csv(file: Path, rows: list) -> None:
 
 
 def main():
-    from run_ledgerdial_batch import _extract_all_turns
-
     parser = argparse.ArgumentParser()
     parser.add_argument("--score", action="store_true")
     args = parser.parse_args()
@@ -103,6 +100,9 @@ def main():
             row["observed"] = rating["observed"]
             row["note"] = rating["note"]
     write_csv(out / "text_review_scored.csv", rows)
+    from run_ledgerdial_batch import _extract_all_turns
+    from stateledger.replay import CacheReplay
+
     report, turns = {}, []
     for split, dialogues in ds.items():
         cfg = json.loads((ROOT / f"results/ledgerdial_{split}/config.json").read_text())

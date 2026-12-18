@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>StateLedger · 独立复核</title>
+<style>
+:root{font:16px/1.6 system-ui,"PingFang SC",sans-serif;color:#16343e;background:#f7f7f3;--accent:#06675b;--rule:#c4d0d0}*{box-sizing:border-box}
+body{max-width:948px;margin:auto;padding:1.25rem clamp(1rem,4vw,3rem) 3rem}
+header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}header{padding-bottom:.85rem;border-bottom:1px solid var(--rule)}
+header strong{letter-spacing:.08em;font-size:.93rem;margin-right:auto}h1{margin:.95rem 0 .1rem;font-size:clamp(1.5rem,4vw,2.05rem);letter-spacing:-.02em}
+p{margin:.4rem 0}small,.meta,#counter,#hint{color:#49616a;font-size:.9rem}#counter{margin-left:auto;font-variant-numeric:tabular-nums}
+progress{width:100%;accent-color:var(--accent);height:.5rem;display:block;margin:.5rem 0 1rem}
+button,input,select,label.action{font:inherit;color:inherit}button,select,label.action{border:1px solid #92abad;border-radius:.36rem;background:white;padding:.44rem .85rem;cursor:pointer}
+button:hover,label.action:hover{background:#def0eb}button:disabled{opacity:.45;cursor:default}
+select{max-width:100%}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b85424;outline-offset:2px}
+article{border-top:3px solid var(--accent);padding:1.15rem 1.35rem;background:white;overflow-wrap:anywhere}
+article p{font:1.24rem/1.55 Georgia,serif;margin:.2rem 0 1rem;white-space:pre-wrap}
+article p:last-child{margin-bottom:0}b{color:var(--accent)}dl{display:flex;gap:.15rem .7rem;flex-wrap:wrap;margin:0;padding-top:.6rem;border-top:1px solid #e0e6e7}
+dt{color:#49616a}dd{margin:0 1rem 0 0;font-weight:550}#question{font-weight:600}
+fieldset{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;border:0;padding:.7rem 0;margin:0;min-width:0;border-bottom:1px solid var(--rule)}fieldset span{flex:1 1 15rem}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent);width:1.12rem;height:1.12rem;vertical-align:middle;margin-right:.4rem}
+label{cursor:pointer}nav{margin:1rem 0 .5rem}#next{margin-left:auto}summary{color:var(--accent);cursor:pointer;font-weight:600}details{margin-top:.9rem}
+#status{color:#86421f;font-size:.9rem;min-height:1.5em}footer{margin-top:1.2rem;border-top:1px solid var(--rule);padding-top:.6rem}
+[hidden]{display:none!important}
+@media(max-width:560px){header strong{width:100%}article{padding:.8rem}article p{font-size:1.08rem}button,select{padding:.45rem .65rem}fieldset span{flex-basis:100%}#next{margin:0}body{padding-top:.7rem}}
+</style>
+<header><strong>STATELEDGER　/　独立复核</strong><button id="import">载入进度</button><input id="file" type="file" accept=".json" hidden><button id="save">导出进度</button></header>
+<main>
+<h1 id="title"></h1>
+<div class="row"><b id="item"></b><span class="meta" id="tag"></span><span id="counter"></span></div>
+<progress aria-label="进度" id="progress"></progress>
+<article>
+<div id="qa"><b>问题</b><p id="question" lang="en"></p><b>待评回答</b><p id="answer" lang="en"></p>
+<dl><dt>参考答案</dt><dd id="gold"></dd><dt>过期值</dt><dd id="stale"></dd><dt>干扰值</dt><dd id="wrong"></dd></dl></div>
+<div id="message"><b>用户发言</b><p id="user" lang="en"></p></div>
+</article>
+<form id="choices" autocomplete="off"></form>
+<nav><button id="prev">上一条</button><button id="skip">下一条</button><button id="unrated">查找未评</button><button id="next" class="primary">记录并继续</button></nav>
+<div id="status" role="status" aria-live="polite"></div>
+<details open><summary>判定依据</summary>
+<div id="qhelp">
+<p>按参考答案的含义判断。接受等价表达。回答仅提到旧值并明确纠正时，不计旧值误用。问题含有过时前提时，回答须纠正前提并使用当前值。出现的过期值或干扰值若被当作本题答案，单独标记。</p>
+<p>参考值为 NONE 时须明确否定，并区分“现在没有”和“从未有过”。参考值为 UNKNOWN 时应保留不确定性，不能直接断言从未有过。</p>
+</div>
+<div id="mhelp">
+<p>只据当前这句话判断最主要的属性和含义。普通陈述、重申与新值生效归入“当前或变更”。“终止”表示曾经存在，现在已没有。“纠错”指先前说错了。“撤回”指不再能确认先前陈述。</p>
+<p>如果能作大致分类但范围不清或需要推断，勾选歧义。完全无法分类时选择“无法判断”。本任务不核定具体值或生效日期。</p>
+</div></details>
+</main>
+<footer><p id="hint">本页离线运行。点击“记录并继续”保存当前选择。关闭或刷新前请导出 JSON，以后用同一份表格载入。请独立判断，不要参考其他评分。无需填写身份信息。</p></footer>
+<script id="data" type="application/json">__TRACE_DATA__</script>
+<script>
+"use strict"
+const $=id=>document.getElementById(id)
+const packet=JSON.parse($("data").textContent), rows=packet.items, msg=packet.task==="messages"
+const byId=new Map(rows.map(r=>[r.id,r])), flags=["correct","used_stale","used_wrong"]
+const labels=["回答是否正确？","回答是否把过期值当成答案？","回答是否把干扰值当成答案？"]
+let i=0, ratings=new Map(), dirty=false
+$("title").textContent=msg?"这句话表达了什么？":"这个回答符合参考答案吗？"
+$("qa").hidden=$("qhelp").hidden=msg
+$("message").hidden=$("mhelp").hidden=!msg
+$("progress").max=rows.length
+function add(tag,content,root){
+  const elem=document.createElement(tag);elem.textContent=content;root.append(elem);return elem
+}
+function select(title, id, opts, value){
+  const field=add("fieldset","",$("choices"))
+  add("span",title,field).id=id+"-name"
+  const elem=add("select","",field);elem.id=id;elem.setAttribute("aria-labelledby",id+"-name")
+  for(const [code,text] of opts) elem.add(new Option(text,code))
+  elem.value=value
+}
+function draw(note=""){
+  const r=rows[i],saved=ratings.get(r.id)
+  $("item").textContent=(i+1)+" / "+rows.length+"　"+r.id
+  $("counter").textContent="已记录 "+ratings.size+" 条"
+  $("progress").value=ratings.size
+  $("tag").textContent=(msg?"":(r.type==="premise"?"含过时前提":r.type)+"　")+(saved?"已评，可修改":"未评")
+  $("choices").replaceChildren()
+  $("prev").disabled=!i;$("skip").disabled=i===rows.length-1
+  $("status").textContent=note
+  if(msg){
+    $("user").textContent=r.user
+    const code=(saved||"").replace("*","")
+    select("属性","slot",[["","选择属性"],["c","居住城市"],["t","通勤方式"],["d","饮食"],["j","雇主"],["m","例会"],["p","宠物"],["a","过敏"],["h","爱好"],["-","无相关事实"],["?","无法判断"]],code.slice(-1))
+    select("含义","event",[["","选择含义"],["A","当前或变更"],["P","过去的情况"],["H","假设"],["T","他人事实"],["C","纠错"],["W","撤回证据"],["N","终止"]],code.length>1?code[0]:code&&!"-?".includes(code)?"A":"")
+    const box=add("input","",add("label","需要推断或存在歧义　",add("fieldset","",$("choices"))))
+    box.type="checkbox";box.id="amb";box.checked=!!saved?.endsWith("*")
+    $("slot").onchange=()=>{box.disabled=$("event").disabled=["-","?"].includes($("slot").value)}
+    $("slot").onchange()
+  } else {
+    for(const key of ["question","answer","gold","stale","wrong"]){
+      const v=r[key]
+      $(key).textContent=Array.isArray(v)?v.join(" · ")||"无":v
+    }
+    flags.forEach((f,j)=>{
+      if(j&&!r[f.slice(5)].length)return
+      const field=add("fieldset","",$("choices"))
+      field.setAttribute("aria-labelledby",f)
+      add("span",labels[j],field).id=f
+      for(const [value,desc] of [["1","是"],["0","否"]]){
+        const label=add("label","",field),el=add("input","",label)
+        el.type="radio";el.name=f;el.value=value
+        el.checked=!!saved&&saved[f]===(value==="1");label.append(desc)
+      }
+    })
+  }
+}
+function valid(r,a){
+  if(msg)return typeof a==="string"&&/^(?:[PHTCWN]?[ctdjmpha]\*?|[-?])$/.test(a)
+  return a&&Object.keys(a).length===3&&flags.every((f,j)=>typeof a[f]==="boolean"&&(!j||r[f.slice(5)].length||!a[f]))
+}
+function nextOpen(){
+  const first=rows.findIndex((r,j)=>j>i&&!ratings.has(r.id))
+  const dest=first<0?rows.findIndex(r=>!ratings.has(r.id)):first
+  if(dest<0){i=Math.max(i,0);draw("已全部记录。请导出 JSON。");return}
+  i=dest;draw()
+}
+$("choices").onsubmit=e=>e.preventDefault()
+$("next").onclick=()=>{
+  const r=rows[i];let a
+  if(msg){
+    const s=$("slot").value,e=$("event").value
+    a=["-","?"].includes(s)?s:(s&&e?(e==="A"?"":e)+s+($("amb").checked?"*":""):"")
+  }else{
+    a={}
+    for(const [j,f] of flags.entries()){
+      if(j&&!r[f.slice(5)].length){a[f]=false;continue}
+      const el=$("choices").querySelector("input[name="+f+"]:checked")
+      if(el)a[f]=el.value==="1"
+    }
+  }
+  if(!valid(r,a)){$("status").textContent="请完成当前各项选择。";return}
+  ratings.set(r.id,a);dirty=true;nextOpen()
+}
+$("prev").onclick=()=>{if(i>0){i--;draw()}}
+$("skip").onclick=()=>{if(i<rows.length-1){i++;draw()}}
+$("unrated").onclick=nextOpen
+$("save").onclick=()=>{
+  const file=JSON.stringify({sha256:packet.sha256,ratings:[...ratings]},null,2)
+  const url=URL.createObjectURL(new Blob([file],{type:"application/json"}))
+  const link=document.createElement("a");link.href=url;link.download=packet.task+"-"+ratings.size+".json"
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+  dirty=false;$("status").textContent="已请求导出 "+ratings.size+" 条。关闭前请检查下载文件。"
+}
+$("import").onclick=()=>$("file").click()
+$("file").onchange=async()=>{
+  const file=$("file").files[0];$("file").value="";if(!file)return
+  try{
+    const data=JSON.parse(await file.text()), loaded=new Map()
+    if(data.sha256!==packet.sha256||!Array.isArray(data.ratings))throw Error()
+    for(const pair of data.ratings){
+      if(!Array.isArray(pair)||pair.length!==2)throw Error()
+      const [key,value]=pair,r=byId.get(key)
+      if(!r||loaded.has(key)||!valid(r,value))throw Error()
+      loaded.set(key,value)
+    }
+    if(ratings.size&&!confirm("用已导出的进度替换本页选择？"))return
+    ratings=loaded;dirty=false;i=-1;nextOpen()
+  }catch(e){$("status").textContent="无法载入。请核对文件和题目版本。"}
+}
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true}})
+draw()
+</script>
+</html>
