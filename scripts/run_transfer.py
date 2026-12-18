@@ -16,6 +16,8 @@ BASELINE = (ROOT / "prompts/baseline_answer.txt").read_text()
 METHODS = ("rag", "stateledger_open", "hybrid")
 HISTORY_CONTROLS = ("all_active", "all_versions")
 DIMS = ("dim1", "dim2", "dim3")
+ANSWER_LIMIT = {"lme": 160, "stale": 2048}
+EXTRACTION_LIMIT = {"lme": 512, "stale": 1024}
 
 
 def visible_data(item: dict, dataset: str) -> dict:
@@ -107,19 +109,23 @@ def dump(path: Path, obj) -> None:
     llm._atomic_write(path, json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
 
 
-def extract(items: list, engine: MLXBatchEngine, out: Path) -> list:
+def extract(items: list, engine: MLXBatchEngine, out: Path, limit: int) -> list:
     ledgers = []
     # Bound the pending prompt list and checkpoint the per-item diagnostics.
     for i, item in enumerate(items):
         dt = item["dates"]
         requests = [ol.extract_message(s, si, dt[si]) for si, s in enumerate(item["sessions"])]
         start = time.perf_counter()
-        output = engine.chat_json_batch(requests, max_tokens=512)
+        output = engine.chat_json_batch(requests, max_tokens=limit)
+        if len(output) != len(requests):
+            raise ValueError(f"Incomplete extraction for {item['uid']}")
         ledger, attempts, audit = {}, [], Counter()
         for si, (data, records) in enumerate(output):
             attempts.extend(records)
             audit["sessions"] += 1
             audit["retries"] += len(records) - 1
+            audit["attempts_at_limit"] += sum(rec["usage"]["completion_tokens"] >= limit for rec in records)
+            audit["final_at_limit"] += int(records[-1]["usage"]["completion_tokens"] >= limit)
             audit["invalid_schema"] += int(not isinstance(data.get("events"), list))
             audit["empty_sessions"] += int(not data.get("events"))
             audit["truncated_sessions"] += int(len("\n".join(
@@ -208,8 +214,10 @@ def generate(out: Path, config: dict, types: dict, engine: MLXBatchEngine,
         cost["generation"] = llm.sum_usage(output)
         cost["write"] = aggregate([cost["extraction"], cost["indexing"]])
         cost["read"] = aggregate([cost["query"], cost["generation"]])
-        summary = dict(method=method, model=MODEL, usage=cost, max_length_outputs=sum(
-            rec["usage"]["completion_tokens"] >= config["answer_max_tokens"] for rec in output))
+        capped = [dict(uid=uid, dim=dim) for (uid, dim), rec in zip(coords, output, strict=True)
+                  if rec["usage"]["completion_tokens"] >= config["answer_max_tokens"]]
+        summary = dict(method=method, model=MODEL, usage=cost, max_length_outputs=len(capped), capped=capped,
+                       answer_max_tokens=config["answer_max_tokens"], extract_max_tokens=config["extract_max_tokens"])
         summary.update(elapsed_s=round(time.perf_counter() - start, 3), batch_size=actual_batch,
                        max_input_tokens=max(rec["usage"]["prompt_tokens"] for rec in output))
         if config["dataset"] == "stale":
@@ -250,17 +258,25 @@ def main():
         methods += ("all_user",)
     config = dict(dataset=args.dataset, phase=args.phase, model=MODEL, embed=EMBED, data_sha256=raw_hash,
                   n=len(items), batch_size=args.batch_size, untruncated_batch=min(args.batch_size, 2),
-                  methods=methods + (("untruncated", "all_user") if controls else ()),
-                  answer_max_tokens=160 if args.dataset == "lme" else 384, extract_max_tokens=512,
+                  methods=list(methods) + (["untruncated", "all_user"] if controls else []),
+                  answer_max_tokens=ANSWER_LIMIT[args.dataset], extract_max_tokens=EXTRACTION_LIMIT[args.dataset],
                   active_limit=10, raw_limit=5, uids=[r["uid"] for r in items], temperature=0)
-    dump(out / "config.json", config)
+    config_path = out / "config.json"
+    if config_path.exists():
+        previous = json.loads(config_path.read_text())
+        for key in set(config) - {"batch_size", "untruncated_batch"}:
+            if config[key] != previous.get(key):
+                raise ValueError(f"Existing transfer settings differ for {key}. Retain the earlier run separately.")
+    dump(config_path, config)
     if args.phase == "replay":
         from stateledger.replay import CacheReplay
         engine = CacheReplay(MODEL)
     else:
+        import mlx.core as mx
+        mx.set_cache_limit(512 * 1024**2)
         engine = MLXBatchEngine(MODEL, batch_size=args.batch_size)
     loaded = time.perf_counter()
-    ledgers = extract(items, engine, out)
+    ledgers = extract(items, engine, out, config["extract_max_tokens"])
     extracted = time.perf_counter()
     coords, prompts, usage = contexts(items, ledgers, args.dataset, methods, out)
     if controls:

@@ -75,6 +75,12 @@ def audit_store(folder: Path, path: Path) -> dict:
     detail = {m: load(folder / m / "answers.json")["summary"] for m in config["methods"]}
     if not all(x["model"] == config["model"] for x in detail.values()):
         raise ValueError("Model mismatch")
+    if config["phase"] == "main":
+        for name, meta in detail.items():
+            if (meta["method"] != name or meta["answer_max_tokens"] != config["answer_max_tokens"]
+                    or meta["extract_max_tokens"] != config["extract_max_tokens"]
+                    or meta["max_length_outputs"] != len(meta["capped"])):
+                raise ValueError(f"Budget mismatch for {name}")
     return dict(config=config, extraction=totals, methods=detail)
 
 

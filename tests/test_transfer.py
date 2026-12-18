@@ -166,3 +166,49 @@ def test_external_overlap_counts_each_dimension_and_rejects_duplicate_answers():
     assert cells["neither"] == {"n": 1, "hybrid": 1, "all_user": 0}
     with pytest.raises(ValueError, match="Repeated"):
         overlap(rows + [rows[0]])
+
+
+def test_stale_budget_and_final_attempt_audit(tmp_path):
+    from scripts.run_transfer import ANSWER_LIMIT, EXTRACTION_LIMIT, extract
+    from scripts.check_input_budget import budget
+
+    assert ANSWER_LIMIT == {"stale": 2048, "lme": 160}
+    assert EXTRACTION_LIMIT == {"stale": 1024, "lme": 512}
+    assert budget([3, 4, 7], 4) == dict(items=3, minimum=3, maximum=7, limit=4,
+                                        capped=1, discarded=3, retained=11)
+    for lengths in ([], [0]):
+        with pytest.raises(ValueError):
+            budget(lengths, 5)
+
+    item = dict(uid="abc", dates=["2026-01-01"], sessions=[[dict(role="user", content="Hi")]])
+
+    class Engine:
+        def chat_json_batch(self, requests, max_tokens):
+            assert len(requests) == 1 and max_tokens == 1024
+            return [({"events": []}, [dict(usage=dict(prompt_tokens=13, completion_tokens=n),
+                                           latency=2.5, cached=False) for n in (1024, 15)])]
+
+    case, = extract([item], Engine(), tmp_path, 1024)
+    audit = case["audit"]
+    assert case["write"]["calls"] == 2
+    assert audit["attempts_at_limit"] == audit["retries"] == 1
+    assert audit["final_at_limit"] == 0
+
+
+def test_transfer_rejects_mismatched_generation_limits(tmp_path):
+    import hashlib
+    from scripts.analyze_transfer import audit_store
+
+    data = tmp_path / "source.json"
+    data.write_text("[]")
+    (tmp_path / "config.json").write_text(json.dumps(dict(phase="main", model="fake", uids=["a"],
+        data_sha256=hashlib.sha256(data.read_bytes()).hexdigest(), active_limit=10, methods=["rag"],
+        answer_max_tokens=2048, extract_max_tokens=1024)))
+    (tmp_path / "ledgers.json").write_text(json.dumps([dict(uid="a", audit=dict(active=0))]))
+    folder = tmp_path / "rag"
+    folder.mkdir()
+    summary = dict(method="rag", model="fake", answer_max_tokens=384, extract_max_tokens=1024,
+                   capped=[], max_length_outputs=0)
+    (folder / "answers.json").write_text(json.dumps(dict(summary=summary)))
+    with pytest.raises(ValueError, match="Budget mismatch"):
+        audit_store(tmp_path, data)
