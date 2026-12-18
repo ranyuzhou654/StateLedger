@@ -1,0 +1,41 @@
+\startsec{G}{\lang{Version analysis}{版本分析}}{\lang{Initial errors and later losses}{事实是起初就记错，还是后来才丢失？}}
+\ifCN
+FIR 反复检查同一个事实。为判断长时间未纠正的错误是否左右结论，我们回到金标版本的起点与终点。起点是程序要求写入该版本的轮次，终点是它被替代或撤销的前一轮，或者对话结束时。晚报按消息到达顺序计算。明确否定也算一个版本。这里判断当时存储的值是否正确，不要求追溯到同一条来源。
+\else
+FIR can count a long-lived error repeatedly. We identify the first and last turn of every active reference version. The first is the turn on which it should be written, even for delayed reports. The last is the turn before replacement or retraction, or the final turn. Explicit negatives count as versions. We check the active value at each turn without requiring source agreement.
+\fi
+
+\tcap{G1}{\lang{Error counts by checkpoint and by version}{按检查点与按版本两种方式计错}}
+\input{generated/versions}
+\note{\lang{Each panel starts with three rows weighted by checkpoint, then counts each version once. Right to wrong and wrong to right compare the start and end of a version. The last row uses normalized string equality. Differences are Selective minus B3 in percentage points with paired 95\% intervals over dialogues.}{每组前三行按检查点计，其余各行给每个版本相同权重。从对到错和从错到对比较起点与终点，末行使用归一化后字符串相等。差值为 Selective 减 B3，单位为百分点，95\% 区间按对话配对重采样。}}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\fontsize{10.6}{12}\selectfont,inner sep=0pt]
+\fill[Cold] (22,17) rectangle (25,20);
+\node[anchor=west,text=Ink] at (27,18.5){\lang{Wrong at the start}{起点已错}};
+\fill[Warm] (80,17) rectangle (83,20);
+\node[anchor=west,text=Ink] at (85,18.5){\lang{Right at the start}{起点记对}};
+\foreach \m/\y/\a/\b/\n in {Selective/9/251/8/259,B3/0/178/333/511}{
+ \node[anchor=west,text=Ink,font=\sffamily\bfseries] at (0,\y){\m};
+ \fill[Cold] (22,\y-3.1) rectangle ({22+.23*\a},\y+3.1);
+ \fill[Warm] ({22+.23*\a},\y-3.1) rectangle ({22+.23*\n},\y+3.1);
+ \node[text=white,font=\sffamily\bfseries] at ({22+.115*\a},\y){\a};
+ \node[anchor=west,text=Ink,font=\sffamily\bfseries] at (144,\y){\n};
+}
+\node[text=white,font=\sffamily\bfseries] at (101,0){333};
+\draw[Warm] (81.1,9)--(85.5,9);
+\node[anchor=west,text=Warm,font=\sffamily\bfseries] at (87,9){8};
+\end{tikzpicture}
+\end{center}
+\fcap{G1}{\lang{All wrong checkpoints in R. Each bar uses the same scale. The number at right is the total.}{复验全部错误检查点的构成。条形长度按相同比例绘制，右侧为合计。}}
+
+\hsub{\lang{Where the 252 fewer errors in R come from}{复验少错的 252 次从何而来}}
+\ifCN
+先按各方法自己在起点的表现，将错误检查点分成两类。Selective 在起点记对、后来检查出错的有 8 次，B3 有 333 次，相差 −325 次。起点和检查时都错的分别有 251 和 178 次，相差 +73 次。两类相加正好是 −252 次。某次检查前可能发生多次变化，这个等式没有指定某个事件是唯一原因。两类都用全部检查点作分母。
+
+再给每个版本一次机会。A 的 677 个版本中有 601 个被 FIR 检查过，R 的 665 个版本中有 577 个。把遗漏的短版本也纳入，复验终点错 71 个和 155 个。收紧到字符串匹配会明显改变两种方法在起点的排序，但从对变错的次数仍为 3 和 96。保留优势对检查频率和匹配规则均较稳定。
+\else
+Within each method, split erroneous checkpoints by whether the value was correct on its opening turn. Selective has 8 errors following a correct start versus 333 for B3, a difference of −325. Errors after a wrong start number 251 and 178, a difference of +73. Together they account for all −252 errors. Both components use all checkpoints as denominator. This identity permits intervening changes and cannot identify a unique cause.
+
+Only 601 of 677 A versions and 577 of 665 R versions enter a checkpoint. Counting every version once, including short versions, yields 71 versus 155 final errors in R. Strict matching reverses the initial ranking in R, yet the counts changing from right to wrong remain far apart at 3 versus 96. The retention finding survives both checks.
+\fi

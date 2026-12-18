@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from scripts.audit_preservation import distractors, provenance
+from scripts.audit_lifetimes import collect, partition
 from scripts.check_judge import compare, sample
 from scripts.verify_report import FIELDS, paired, read_csv
 from stateledger.guarded_read import guarded_messages
@@ -68,6 +69,8 @@ def check_guard(dialogues: list, method: str, expected: dict) -> None:
 
 def check_supplement(dialogues: list, source: dict, split: str, folder: Path) -> None:
     expected = json.loads((folder / f"{split}-diagnostics.json").read_text(encoding="utf-8"))
+    if partition(collect(dialogues, source)) != expected["versions"]:
+        raise ValueError(f"Changed version counts in {split}")
     originals = {(m, p["id"]): answer for d in dialogues for p in d["questions"]
                  for m, answer in p["answers"].items()}
     for changes in (False, True):

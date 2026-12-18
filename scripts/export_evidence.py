@@ -36,6 +36,7 @@ def export_diagnostics(split: str, dest: Path) -> None:
         checks["review"+suffix] = {k: v for k, v in reviews.items() if k != "audit"}
     folder = ROOT / f"results/ledgerdial_{split}_guard"
     checks["guard"] = json.loads((folder / "summary.json").read_text())
+    checks["versions"] = json.loads((ANALYSIS / f"{split}_versions.json").read_text())
     (dest / f"{split}-diagnostics.json").write_text(json.dumps(checks, indent=2) + "\n")
     if dest.resolve() != EVIDENCE.resolve():
         for name in ("primary-trace.jsonl.xz", "stale-use-audit.csv", f"{split}-names-audit.csv",

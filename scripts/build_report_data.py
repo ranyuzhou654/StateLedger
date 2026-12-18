@@ -505,6 +505,35 @@ def histories(studies: dict) -> str:
     return table(rows, small=True)
 
 
+def versions(studies: dict) -> str:
+    rows = [[lang("Observation", "观察项"), "n", "Selective", "B3", r"$\Delta$", r"95\% CI"]]
+    for split, d in studies.items():
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        v = load(split+"-diagnostics")["versions"]
+        for m, col in ((SL, "a"), (B3, "b")):
+            totals = d["all"]["methods"][m]["totals"]
+            if (v["wrong"][col] != totals["false_invalidations"] or
+                    v["from_hit"][col] + v["from_miss"][col] != v["wrong"][col] or
+                    v["lost"][col] + v["both_wrong"][col] != v["end_miss"][col]):
+                raise ValueError(f"Unmatched errors in {split}/{m}")
+        for key, en, cn in [
+            ("from_hit", "Check wrong, started right", "检查时错，起初对"),
+            ("from_miss", "Check wrong, started wrong", "检查时错，起初错"),
+            ("wrong", "All checkpoint errors", "全部检查点错误"),
+            ("start_miss", "Version wrong at start", "版本起点错"),
+            ("lost", "Right to wrong", "版本从对到错"),
+            ("recovered", "Wrong to right", "版本从错到对"),
+            ("end_miss", "Version wrong at end", "版本终点错"),
+            ("lost_strict", "Right to wrong, strict", "从对到错，严格匹配"),
+        ]:
+            c = v[key]
+            line = [LABEL[split]+r"\quad "+lang(en, cn), f"{c['den']:,}", str(c["a"]), str(c["b"]),
+                    display(float(c["pp"]), 2, True), interval({"ci": list(map(float, [c["lo"], c["hi"]]))}, 2)]
+            rows.append([hi(x) for x in line] if key in ("wrong", "end_miss") else line)
+    return table(rows, small=True)
+
+
 def intensity(studies: dict, folder: Path) -> str:
     rows = [[lang("Method", "方法"), lang("Read saved", "读节约"), lang("Total change", "总增幅"),
              r"95\% CI", lang("Crossing", "交点"), r"95\% CI", lang("Cheaper", "节省段数")]]
@@ -528,7 +557,7 @@ def intensity(studies: dict, folder: Path) -> str:
 def generate(studies: dict, dest: Path, partial: bool = False) -> None:
     dest.mkdir(exist_ok=True, parents=True)
     outputs = {f"answers-{s}": answers(d) for s, d in studies.items()}
-    for fn in (endpoints, effects, typed, subsets, costs, policies, policy_pairs, ledger, drop_fields, histories):
+    for fn in (endpoints, effects, typed, subsets, costs, policies, policy_pairs, ledger, drop_fields, histories, versions):
         outputs[fn.__name__] = fn(studies)
     if all("review" in load(s+"_names-scores") for s in studies):
         outputs["names"] = name_scores(studies)
