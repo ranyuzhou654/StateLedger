@@ -1,4 +1,19 @@
+import pytest
+
 from stateledger import stale, stale_eval
+
+
+@pytest.fixture
+def words(monkeypatch):
+    # Test trimming independently of the o200k_base vocabulary download.
+    class Tokenizer:
+        encode = staticmethod(str.split)
+
+    def load(name):
+        assert name == "o200k_base"
+        return Tokenizer()
+
+    monkeypatch.setattr(stale.tiktoken, "get_encoding", load)
 
 
 def make_item(n_sessions=10, old=3, new=6):
@@ -10,20 +25,41 @@ def make_item(n_sessions=10, old=3, new=6):
     }
 
 
-def test_trim_keeps_evidence_and_respects_budget():
+def test_trim_keeps_evidence_and_respects_budget(words):
     item = make_item()
     full, _ = stale.trim_haystack(item, max_tokens=10**9)
     assert full == list(range(10))
     kept, tokens = stale.trim_haystack(item, max_tokens=400)
-    assert 3 in kept and 6 in kept
-    assert tokens <= 400 or [i for i in kept if 3 < i < 6] == []
+    assert kept == [2, 3, 4, 5, 6, 7]
+    assert tokens <= 400
+    assert tokens == sum(len(stale.format_session(i, item["haystack_session"][i],
+                                                  item["timestamps"][i]).split()) for i in kept)
 
 
-def test_trim_order_head_then_tail_then_middle():
+def test_trim_order_head_then_tail_then_middle(words):
     item = make_item()
     per_session = stale.trim_haystack(item, 10**9)[1] // 10
-    kept, _ = stale.trim_haystack(item, max_tokens=per_session * 9)
-    assert 0 not in kept and len(kept) == 9
+    for size in range(9, 3, -1):
+        kept, tokens = stale.trim_haystack(item, max_tokens=per_session * size)
+        assert tokens == per_session * size
+        assert {3, 6} <= set(kept)
+        assert kept == sorted(kept)
+        if size >= 6:
+            assert set(range(10)) - set(kept) == set([0, 1, 9, 8][:10-size])
+        else:
+            assert set(kept) <= set(range(2, 8))
+    assert stale.trim_haystack(item, max_tokens=0) == ([2, 3, 6, 7], per_session * 4)
+
+
+def test_trim_uses_the_seed_only_for_removable_middle_noise(words):
+    item = make_item(n_sessions=20, old=1, new=18)
+    budget = stale.trim_haystack(item, 10**9)[1] // 2
+    first = stale.trim_haystack(item, budget, seed=1234)
+    assert first == stale.trim_haystack(item, budget, seed=1234)
+    second = stale.trim_haystack(item, budget, seed=2345)
+    assert first != second
+    for kept, tokens in (first, second):
+        assert tokens == budget and kept[0] == 1 and kept[-1] == 18
 
 
 def test_format_matches_official_layout():
@@ -65,7 +101,6 @@ def test_official_failures_are_incomplete_until_all_dimensions_are_booleans():
 
 def test_judge_resume_keeps_only_complete_ids_and_checks_inputs(monkeypatch, tmp_path):
     import json
-    import pytest
     from scripts import judge_stale as judge
 
     data = [dict(uid=str(i)) for i in range(13)]
