@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>StateLedger · 逐题证据</title>
+<style>
+:root {--ink:#142e3b;--muted:#4a6370;--line:#cedbde;--white:#fff;--pale:#f3f7f7;--tint:#e5f4ef;--sea:#006d63;--rust:#a23f1e;--sky:#355f91}
+* {box-sizing:border-box}
+html {color:var(--ink);background:white;font:15px/1.57 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+body {margin:0}
+button,input,select {font:inherit;color:inherit}
+button,summary,select {cursor:pointer}
+button {background:white;border:1px solid var(--line);border-radius:5px;padding:.33em .8em}
+button:hover,summary:hover,.q:hover {background:var(--pale)}
+button:disabled {opacity:.43;cursor:default}
+:focus-visible {outline:3px solid #1679be;outline-offset:2px}
+h1,h2,h3,p {margin:0}
+header {background:var(--ink);color:white;height:66px;display:flex;align-items:center;gap:20px;padding:0 28px}
+header strong {font-size:22px;letter-spacing:-.5px}
+header strong span {color:#88e3c7}
+header .meta {color:#ccdee1;margin-left:auto}
+header button {background:transparent;border-color:#92acb7;color:white;font-size:13px}
+header button:hover {background:#35515f}
+#page {height:calc(100dvh - 66px);display:grid;grid-template-columns:minmax(255px,22%) 1fr}
+aside {display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden;min-height:0}
+#filters {display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:19px 17px 12px;background:var(--pale)}
+#filters label {display:block;min-width:0;font-size:12px;font-weight:600;color:var(--muted)}
+#filters label.wide,#filters .wide {grid-column:span 2}
+input,select {width:100%;border:1px solid #b8cace;border-radius:5px;background:white;padding:7px 6px;font-weight:400;font-size:14px;margin-top:4px;line-height:1.25;color:var(--ink)}
+#total,#topbar,.row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#total {color:var(--muted);font-size:13px;padding:10px 17px;border-bottom:1px solid var(--line)}
+#total button {border:none;padding:3px;color:var(--sea)}
+nav {overflow:auto;scrollbar-width:thin;flex:1;min-height:0}
+.q {border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 17px;text-align:left;width:100%;display:block;line-height:1.45;font-size:14px}
+.q[aria-current] {background:var(--tint);box-shadow:inset 4px 0 var(--sea)}
+.small,.meta,.section {color:var(--muted);font-size:13px}
+.q .small {font-size:12px;margin-bottom:5px}
+#view {height:100%;overflow:auto}
+main {max-width:1360px;margin:0 auto;padding:20px clamp(20px,3vw,46px) 36px}
+#topbar {color:var(--muted);font-size:14px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+#topbar button {font-size:14px}
+#detail {padding:22px 0}
+#detail,article,section,.readout,.answer {min-width:0;overflow-wrap:anywhere}
+.tag {color:var(--sea);font-weight:650;font-size:13px}
+h1 {font:600 clamp(25px,2.35vw,35px)/1.2 Georgia,serif;letter-spacing:-.35px;margin:9px 0 17px}
+h2 {font-size:19px;line-height:1.35;margin:22px 0 12px;padding-top:14px;border-top:2px solid var(--ink)}
+h3 {font-size:15px;font-weight:600}
+.readout {display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--pale);padding:15px 18px;gap:15px;border-left:3px solid var(--sea)}
+.readout b {display:block;margin:2px 0;font-size:17px}
+.inspect {display:grid;grid-template-columns:minmax(0,1.27fr) minmax(275px,1fr);gap:clamp(18px,2.7vw,45px)}
+.good {color:var(--sea)}
+.bad {color:var(--rust)}
+strong.good,strong.bad {font-size:13px;font-weight:640}
+.meta,.number,code {font-variant-numeric:tabular-nums}
+code,pre {font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0;background:var(--pale);padding:12px}
+.step {position:relative;border-left:1px solid #a8c1bf;padding:0 0 18px 17px;margin:0 0 0 5px}
+.step:last-of-type {padding-bottom:8px}
+.step:before {content:"";position:absolute;width:9px;height:9px;border-radius:9px;background:var(--sea);left:-5px;top:7px;outline:3px solid white}
+.step p,.answer p {margin:6px 0 8px}
+.step .line {color:var(--muted);font-size:13px;line-height:1.45;margin-bottom:4px}
+.step .line span {font-weight:600;color:var(--sky)}
+details {margin:7px 0}
+summary {color:var(--sea);font-size:13px}
+.answer {padding:13px 0;border-bottom:1px solid var(--line)}
+.answer.prime {border-top:none;background:var(--tint);padding:13px 15px}
+.answer.prime.fail {background:#fbf0e9}
+.answer small,.note {color:var(--muted);font-size:13px;display:block;line-height:1.58}
+.note {margin:9px 0}
+#more {font-size:13px}
+.record {border-bottom:1px solid var(--line);padding:8px 0}
+.record:last-child {border-bottom:none}
+.record b {display:inline-block}
+.record .row {align-items:baseline}
+.record .meta {margin-top:4px}
+footer {border-top:1px solid var(--line);padding:15px 0;color:var(--muted);font-size:12px}
+#empty {margin:20px 0}
+#listEmpty {font-size:14px;margin:16px}
+@media(max-width:1030px) {.inspect{display:block}#page{grid-template-columns:245px 1fr}.readout{grid-template-columns:1fr 1fr}.readout div:last-child{grid-column:span 2}}
+@media(max-width:720px) {header{height:54px;padding:0 14px;gap:11px}header strong{font-size:18px}header .meta{display:none}header button{margin-left:auto}#page{display:block;height:auto}aside{border:none}nav{display:none;max-height:260px;flex:none}nav.open{display:block}#filters{padding:10px 14px;gap:5px 8px}#filters label.wide{grid-column:span 1}input,select{font-size:13px}#view{height:auto;overflow:visible}main{padding:12px 16px}#total{padding:5px 14px}#detail{padding:15px 0}#topbar{font-size:12px}#topbar button{font-size:13px;padding:5px 7px}.readout{padding:12px}.readout b{font-size:15px}#toggle{display:inline}}
+@media(min-width:721px) {#toggle{display:none}}
+@media print {aside,header button,#topbar button,details,#filters{display:none}#page,#view,main,.inspect{display:block;overflow:visible;height:auto}main{padding:0}header,header strong span{background:white;color:var(--ink);padding:0}.answer,.step,.record{break-inside:avoid}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<header><strong>State<span>Ledger</span></strong><span id="heading"></span><span class="meta">AIMS5701　/　XJ10　/　Team 56</span><button id="lang"></button></header>
+<div id="page">
+<aside>
+  <div id="filters">
+    <label><span id="lSplit"></span><select id="split"></select></label>
+    <label><span id="lStyle"></span><select id="style"></select></label>
+    <label class="wide"><span id="lMode"></span><select id="mode"></select></label>
+    <label class="wide"><span id="lSearch"></span><input type="search" id="search" autocomplete="off"></label>
+  </div>
+  <div id="total"><span id="numbers" aria-live="polite"></span><button id="toggle" aria-controls="list" aria-expanded="false"></button><button id="reset"></button></div>
+  <nav id="list"></nav>
+</aside>
+<div id="view"><main>
+  <div id="topbar"><span id="where"></span><div class="row"><button id="prev"></button><button id="next"></button></div></div>
+  <article id="detail"></article><footer id="footer"></footer>
+</main></div>
+</div>
+<script id="data" type="application/json">__TRACE_DATA__</script>
+<script>
+"use strict"
+const $ = id => document.getElementById(id)
+const records = JSON.parse($("data").textContent)
+const all = records.flatMap(d => d.questions.map(q => ({d,q})))
+const safe = x => String(x ?? "—").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")
+let en = new URLSearchParams(location.search).get("lang") === "en"
+const l = (cn, english) => en ? english : cn
+const splits = {replication:"R",test:"A"}
+const styles = {direct:"直述",conversational:"会话",indirect:"间接"}
+const names = {stateledger:"Selective",llm_free:"B3 · Free",full_context:"B4 · Full",rag:"B2 · RAG",stateledger_never:"Never",stateledger_always:"Always",ablation_no_det:"Rewrite",summary:"B1 · Summary",window:"B0 · Window"}
+const isChanged = q => q.answers.stateledger.correct !== q.answers.llm_free.correct
+const cell = v => '<code>'+safe(v)+'</code>'
+const mini = (label,v) => '<div><div class="meta">'+safe(label)+'</div><b>'+safe(v)+'</b></div>'
+const json = obj => '<pre>'+safe(JSON.stringify(obj,null,2))+'</pre>'
+const disclosure = (title,content) => '<details><summary>'+safe(title)+'</summary>'+content+'</details>'
+const marker = correct => correct ? '<strong class="good">'+l("答对","Correct")+'</strong>' : '<strong class="bad">'+l("答错","Incorrect")+'</strong>'
+const fmtTurn = t => "T"+String(t).padStart(2,"0")
+const modeTest = {
+  "":()=>true, miss:q=>!q.answers.stateledger.correct, difference:isChanged,
+  recovery:q=>q.guard==="full_context", old:q=>q.answers.llm_free.used_stale,
+  correction:q=>q.type.includes("correction"), withdrawal:q=>q.type.includes("withdrawal"),
+  asof:q=>q.type==="as_of", distractor:q=>q.type.includes("_robust"), premise:q=>q.type==="premise"
+}
+let matches=[], current=location.hash.slice(1)
+function options(id,values){
+  const select=$(id), old=select.value
+  select.replaceChildren(...Object.entries(values).map(([value,name])=>new Option(name,value)))
+  if(Object.hasOwn(values,old)) select.value=old
+}
+function labels(){
+  document.documentElement.lang=en?"en":"zh-CN"
+  document.title=l("StateLedger · 逐题证据","StateLedger · Trace explorer")
+  const labels={
+    heading:l("逐题证据","Trace explorer"),lang:l("English","中文"),lSplit:l("数据","Sample"),
+    lStyle:l("表述","Style"),lMode:l("筛选问题","Show questions"),lSearch:l("题号、属性、问题或答案","ID, slot, question or answer"),
+    reset:l("重置","Reset"),prev:l("← 上一题","← Previous"),next:l("下一题 →","Next →"),
+    toggle:l("问题列表","Questions"),
+    footer:l("LedgerDial 合成数据 · Qwen3-4B-Instruct-2507 四位量化 · Gemini 3.1 Flash-Lite 判分。轮次从零起算。此页离线读取已保存的实验结果。参考事件与标准答案仅用于事后核验。","Synthetic LedgerDial data · 4-bit Qwen3-4B-Instruct-2507 · Gemini 3.1 Flash-Lite judge. Turns start at zero. This offline viewer displays stored results. Reference events and labels are shown only for inspection after prediction.")
+  }
+  for(const [id,name] of Object.entries(labels)) $(id).textContent=name
+  $("search").placeholder=l("例如 pet、UNKNOWN","e.g. pet, UNKNOWN")
+  $("list").setAttribute("aria-label",l("问题列表","Questions"))
+  const sets={"":l("全部","All")}
+  for(const s of new Set(records.map(r=>r.split))) sets[s]=s==="test"?l("A 原评测","A Original"):l("R 复验","R Replication")
+  options("split",sets)
+  options("style",{"":l("全部","All"),direct:l("直述","Direct"),conversational:l("会话","Conversational"),indirect:l("间接","Indirect")})
+  options("mode",{"":l("全部问题","All questions"),miss:l("Selective 答错","Selective errors"),difference:l("与 B3 的正误不同","Disagreement with B3"),
+    recovery:l("回读策略切换至原文","Guard routed to transcript"),old:l("B3 误用旧值","Stale value used by B3"),
+    correction:l("纠错","Correction"),withdrawal:l("撤回证据","Withdrawal"),asof:l("指定日期","As of date"),distractor:l("过去、假设或他人","Non-updating mentions"),premise:l("含错误前提","False premise")})
+}
+function key({d,q}){
+  return splits[d.split]+" · "+d.id.split("-").pop()+" / "+q.id.split("-").pop().toUpperCase()
+}
+function refresh(){
+  const text=$("search").value.toLowerCase().trim()
+  matches=all.filter(({d,q})=>{
+    if($("style").value && $("style").value!==d.style) return false
+    if($("split").value && $("split").value!==d.split) return false
+    if(!modeTest[$("mode").value](q)) return false
+    return !text || [q.id,q.question,q.slot,q.gold,q.type,...Object.values(q.answers).map(r=>r.answer)].join(" ").toLowerCase().includes(text)
+  })
+  $("numbers").textContent=matches.length.toLocaleString()+" / "+all.length.toLocaleString()+l(" 题"," questions")
+  $("list").innerHTML=matches.map((r,i)=>'<button class="q" data-index="'+i+'"><span class="row small">'+safe(key(r))+marker(r.q.answers.stateledger.correct)+'</span>'+safe(r.q.question)+'</button>').join("") ||
+    '<p id="listEmpty">'+l("没有符合条件的问题","No results")+'</p>'
+  show(Math.max(0,matches.findIndex(({q})=>q.id===current)))
+}
+function renderStep(t,q){
+  const ev=t.reference
+  const labels=ev.type+" · "+(ev.slot||l("其他","Other"))
+  const support=q.evidence.supporting_record?.source_turn===t.turn
+  const line=(label,text)=>'<div class="line"><span>'+safe(label)+'</span>　'+safe(text)+'</div>'
+  let html='<div class="step"><div class="row"><h3>'+fmtTurn(t.turn)+'　'+safe(t.time)+'</h3><span class="tag">'+(support?l("引用来源","Cited source"):"")+'</span></div><p>'+safe(t.user)+'</p>'
+  const short=c=>[c.entity,c.slot,c.utterance_type,c.value].filter(x=>x!=null).join(" · ")
+  html+=line(l("参考事件","Reference"),labels)
+  if(ev.type==="late_update") html+=line(l("标注生效日","Annotated effective date"),ev.valid_from)
+  if(t.uncertain) html+='<div class="line bad">'+l("文本复核提示　需要额外推断，或陈述范围存在歧义。","Text review flagged an inference or ambiguity in this utterance.")+'</div>'
+  html+=line(l("M1 抽取","M1 extract"),t.candidates.map(short).join(" / ")||l("无候选","No candidate"))
+  for(const {candidate,decision} of t.reviews){
+    const value=decision.should_apply===false?l("放弃写入","Vetoed"):short(decision.event||candidate)
+    html+=line(l("M4 裁决","M4 review"),value)
+  }
+  html+=disclosure(l("本轮原始记录","Turn details"),json(t))+"</div>"
+  return html
+}
+function answer(m,r,prime=false){
+  let flags=[]
+  if(r.used_stale) flags.push(l("误用过期值","Used stale value"))
+  if(r.used_wrong) flags.push(l("采用干扰值","Used distractor"))
+  return '<div class="answer '+(prime?"prime ":"")+(r.correct?"":"fail")+'"><div class="row"><h3>'+safe(m)+'</h3>'+marker(r.correct)+'</div><p>'+safe(r.answer)+'</p>'+
+    (flags.length?'<strong class="bad">'+flags.join(" · ")+'</strong>':"")+
+    disclosure(l("判分理由","Judge rationale"),'<small>'+safe(r.reason||l("未记录","No rationale"))+'</small>')+'</div>'
+}
+function view({d,q}){
+  const ev=q.evidence, vs=d.records[q.slot]||[], source=ev.supporting_record?.source_turn
+  const shown=d.steps.filter(t=>t.reference.slot===q.slot || t.candidates.some(c=>c.slot===q.slot) ||
+    vs.some(v=>v.source_turn===t.turn||v.closed_turn===t.turn||v.confirmed_turns?.includes(t.turn)))
+  const intro='<div class="tag">'+safe(q.id)+'　/　'+safe(q.slot)+'　/　'+safe(q.type)+'</div><h1>'+safe(q.question)+'</h1>'+
+    '<div class="readout">'+mini(l("标准答案","Reference"),q.gold)+mini(l("M3 解析值","M3 resolved"),ev.resolved_value)+
+    mini(l("引用轮次","Source turn"),source==null?l("无引用","No citation"):fmtTurn(source))+'</div>'
+  const detail='<section><h2>'+l("01　相关用户发言","01　Relevant user turns")+'</h2>'+
+    shown.map(t=>renderStep(t,q)).join("")+
+    disclosure(l("查看完整对话","Full conversation")+" · "+d.steps.length,d.steps.map(t=>'<p><b>'+fmtTurn(t.turn)+'　'+safe(t.time)+'</b></p><p>'+safe(t.user)+'</p><p class="note">'+safe(t.assistant)+'</p>').join("<hr>"))+
+    '<h2>'+l("02　用户事实账本","02　User fact history")+'</h2>'+
+    (vs.map(v=>'<div class="record"><div class="row"><b>'+safe(v.value)+'</b>'+cell(v.status)+'</div><div class="meta">'+
+      l("写入 ","Recorded ")+fmtTurn(v.source_turn)+"　"+safe(v.recorded_date)+
+      (v.closed_turn==null?"":"　"+l("关闭 ","Closed ")+fmtTurn(v.closed_turn))+
+      '</div><div class="meta">'+(v.status==="retracted"?l("已撤销，不参与查询","Retracted and excluded"):v.status==="needs_review"?l("待复核，未采用","Pending review"):
+      l("有效期 ","Validity ")+"["+safe(v.valid_from)+", "+safe(v.valid_to||"∞")+")")+'</div></div>').join("")||
+      '<p class="note">'+l("该用户属性没有任何版本。","The ledger holds no version of this attribute.")+'</p>')+
+    disclosure(l("账本原始字段","Version fields"),json(vs))+
+    '<h2>'+l("03　提交给回答器的证据","03　Evidence sent to the reader")+'</h2>'+json(ev)+'</section>'
+  const right='<section><h2>'+l("回答与判分","Answers and judgments")+'</h2>'+
+    answer(names.stateledger,q.answers.stateledger,true)+
+    '<div class="answer"><h3>'+l("补充策略 · 有条件回读","Supplement · Guarded reading")+'</h3><p class="note">'+
+    (q.guard==="full_context"?l("该属性没有历史版本，改用下方 B4 的完整对话回答。","No version exists. Use the full transcript answer from B4 below."):
+      l("保留 Selective 的回答。","Keep the Selective answer."))+'</p>'+marker(q.answers[q.guard].correct)+'</div>'+
+    ["llm_free","full_context","rag"].map(m=>answer(names[m],q.answers[m])).join("")+
+    disclosure(l("另外五种方法","Five more methods"),Object.keys(names).slice(4).map(m=>answer(names[m],q.answers[m])).join(""))+
+    '<h2>'+l("判分所用的参考值","Scoring references")+'</h2><p class="note">'+l("过期值　","Stale　")+safe(q.stale.join(", ")||"—")+
+    '</p><p class="note">'+l("干扰值　","Distractors　")+safe(q.wrong.join(", ")||"—")+'</p>'+
+    '<p class="note">'+l("NONE 表示明确没有，UNKNOWN 表示没有足够证据。这里只显示自动判分，保留所有判分分歧。","NONE means explicit absence. UNKNOWN means insufficient evidence. Scores are the original automated judgments, including disputed cases.")+'</p>'+
+    (d.flagged?'<p class="bad">'+l("这一段对话含生成核验告警。","This dialogue contains a generation warning.")+'</p>':"")+'</section>'
+  return intro+'<div class="inspect">'+detail+right+'</div>'
+}
+function show(index){
+  const r=matches[index],old=$("list").querySelector("[aria-current]")
+  if(old) old.removeAttribute("aria-current")
+  $("prev").disabled=!r || index===0
+  $("next").disabled=!r || index===matches.length-1
+  if(!r){
+    $("detail").innerHTML='<p id="empty">'+l("未找到匹配的问题。请调整筛选或重置。","No questions match. Adjust or reset the filters.")+'</p>'
+    $("where").textContent="0 / 0"
+    return
+  }
+  const node=$("list").children[index]
+  node.setAttribute("aria-current","true")
+  if(node.offsetTop < $("list").offsetTop + $("list").scrollTop ||
+     node.offsetTop+node.clientHeight > $("list").offsetTop + $("list").scrollTop + $("list").clientHeight)
+    $("list").scrollTop=node.offsetTop-$("list").offsetTop
+  current=r.q.id
+  $("where").textContent=(index+1)+" / "+matches.length+"　·　"+splits[r.d.split]+"　·　"+l(styles[r.d.style],r.d.style)
+  $("detail").innerHTML=view(r)
+  $("view").scrollTop=0
+  if(location.hash.slice(1)!==current) history.replaceState(null,"","#"+current)
+}
+function go(step){
+  const index=matches.findIndex(r=>r.q.id===current)+step
+  if(matches[index]) show(index)
+}
+function closeList(){
+  $("list").classList.remove("open")
+  $("toggle").setAttribute("aria-expanded","false")
+}
+for(const id of ["style","split","mode","search"]) $(id).addEventListener("input",refresh)
+$("list").onclick=event=>{
+  const b=event.target.closest("button")
+  if(!b) return
+  show(Number(b.dataset.index))
+  closeList()
+}
+$("prev").onclick=()=>go(-1)
+$("next").onclick=()=>go(1)
+$("lang").onclick=()=>{en=!en;labels();refresh()}
+$("toggle").onclick=()=>$("toggle").setAttribute("aria-expanded",String($("list").classList.toggle("open")))
+function reset(){
+  for(const id of ["style","split","mode","search"]) $(id).value=""
+  closeList()
+  refresh()
+}
+$("reset").onclick=reset
+window.onhashchange=()=>{current=location.hash.slice(1);reset()}
+document.addEventListener("keydown",event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||event.target.matches("input,select")) return
+  if(event.key==="ArrowLeft") go(-1)
+  if(event.key==="ArrowRight") go(1)
+})
+labels()
+refresh()
+</script>
+</body>
+</html>
