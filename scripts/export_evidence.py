@@ -1,0 +1,104 @@
+"""Export compact score counts and source fingerprints without model weights or transcripts."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+from verify_report import EVIDENCE, FIELDS, read_csv, verify, verify_grouped
+
+ROOT = Path(__file__).resolve().parents[1]
+ANALYSIS = ROOT / "results/final_analysis"
+COSTS = tuple(f"{side}_{field}" for side in ("write", "read") for field in
+              ("calls", "prompt_tokens", "completion_tokens", "cached_calls"))
+COUNTS = list(dict.fromkeys(k for v in FIELDS.values() for k in v)) + [
+    "source_checks", "before_ok", "lost", "already_bad", "time_ok", "time_n", "late_ok", "late_n",
+    "adjudicator_calls", "adjudicator_triggers", *COSTS]
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_csv(path: Path, rows: list) -> None:
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        out = csv.DictWriter(stream, list(rows[0]), lineterminator="\n")
+        out.writeheader()
+        out.writerows(rows)
+
+
+def export(split: str, dest: Path) -> None:
+    summary = json.loads((ANALYSIS / f"{split}.json").read_text())
+    cfg = summary["config"]
+    fingerprints = {cfg["data"]: cfg["data_sha256"], **summary["files"]}
+    for path, expected in fingerprints.items():
+        if digest(ROOT / path) != expected:
+            raise ValueError(f"Input changed after scoring: {path}")
+    (dest / f"{split}-sources.sha256").write_text(
+        "".join(f"{sha}  {path}\n" for path, sha in sorted(fingerprints.items())))
+    review = json.loads((ANALYSIS / "event_audit.json").read_text())
+    flags = set(review[split]["text"]["flagged_dialogues"])
+    data = read_csv(ANALYSIS / f"{split}.csv")
+    rows = []
+    for r in data:
+        row = {k: r[k] for k in ("dialogue", "style", "pilot", "flagged", "method")}
+        row["review_flag"] = int(r["dialogue"] in flags)
+        row.update({k: int(r.get(k) or 0) for k in COUNTS})
+        rows.append(row)
+    methods = summary["all"]["methods"]
+    if {r["method"] for r in rows} != set(methods):
+        raise ValueError("Method mismatch")
+    for method, stats in methods.items():
+        subset = [r for r in rows if r["method"] == method]
+        if any(sum(r[k] for r in subset) != stats["totals"].get(k, 0) for k in COUNTS):
+            raise ValueError(f"Counts disagree for {method}")
+    write_csv(dest / f"{split}-counts.csv", rows)
+    pairs = []
+    for key, val in summary["all"]["paired"].items():
+        methods_key, metric = key.split("/")
+        left, right = methods_key.split("-")
+        num, den = FIELDS[metric]
+        a, b = (methods[m]["totals"].get(num, 0) for m in (left, right))
+        if a - b != val["num"] or methods[left]["totals"][den] != val["den"]:
+            raise ValueError(f"Mismatch for {key}")
+        pairs.append(dict(left=left, right=right, metric=metric, clusters=cfg["n_dialogues"],
+                          a=a, b=b, den=val["den"], pp=f"{val['pct']:.3f}", lo=f"{val['ci'][0]:.3f}",
+                          hi=f"{val['ci'][1]:.3f}", p=f"{val['p_flip']:.10g}",
+                          nonzero=val["wins"] + val["losses"]))
+    write_csv(dest / f"{split}-contrasts.csv", pairs)
+    by_type = [dict(method=m, type=pt, ok=v["ok"], n=v["n"])
+               for m, scores in summary["by_type"].items() for pt, v in scores.items()]
+    write_csv(dest / f"{split}-types.csv", by_type)
+    verify(dest, split)
+
+
+def export_grouped(tag: str, dest: Path) -> None:
+    results = json.loads((ANALYSIS / f"{tag}.json").read_text())
+    keys = ("all", "answerable", "active_control", "version_control", "truncation_control",
+            "against_user_text", "pairs", "official")
+    selected = {k: results[k] for k in keys if k in results}
+    if tag == "contrast":
+        selected["existence"] = results["by_set"]["existence"]
+    (dest / f"{tag}-scores.json").write_text(json.dumps(selected, indent=2) + "\n")
+    (dest / f"{tag}.csv").write_bytes((ANALYSIS / f"{tag}.csv").read_bytes())
+    verify_grouped(dest, tag)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dest", type=Path, default=EVIDENCE)
+    all_sets = ("test", "replication", "contrast", "lme", "stale", "stale_historical")
+    parser.add_argument("--splits", nargs="+", choices=(*all_sets, "lme_replay"), default=all_sets)
+    args = parser.parse_args()
+    args.dest.mkdir(parents=True, exist_ok=True)
+    for split in args.splits:
+        if split in ("test", "replication"):
+            export(split, args.dest)
+        else:
+            export_grouped(split, args.dest)
+    paths = sorted(p for p in args.dest.iterdir() if p.suffix in (".csv", ".sha256", ".json"))
+    (args.dest / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in paths))
+
+
+if __name__ == "__main__":
+    main()
