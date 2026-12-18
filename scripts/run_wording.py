@@ -163,6 +163,7 @@ def routing_check() -> tuple:
     original_pair = [dict(d, probes=[dict(id=p["id"], question=replacements[p["id"]]["original"])
                                      for p in d["probes"] if p["id"] in replacements]) for d in ds]
     results = {}
+    checks = []
     for label, src, method in (("original", original, "stateledger"), ("rephrased", ds, "stateledger"),
                                ("assisted", ds, "assisted")):
         _, negative = inputs(src, method, nearest_forms["normal"])
@@ -174,9 +175,17 @@ def routing_check() -> tuple:
             stats["outdated"] += int(a)
             stats["supported"] += int(b)
             stats["both"] += int(a and b)
-        stats["routes"] = sum((v["slot"], v["intent"], v.get("query_date")) == parse_query(q)[:3]
-                              for q, v in zip(index(original).values(), negative.values(), strict=True))
+        stats["routes"] = 0
+        for qid, question in index(original).items():
+            value = negative[qid]
+            routed = (value["slot"], value["intent"], value.get("query_date")) == parse_query(question)[:3]
+            stats["routes"] += int(routed)
+            has_pair = qid in replacements
+            checks.append(dict(probe=qid, reader=label, routed=int(routed), paired=int(has_pair),
+                               outdated=int(has_pair and value.get("premise_verdict") == "OUTDATED"),
+                               supported=int(has_pair and affirmative[qid].get("premise_verdict") == "SUPPORTED")))
         results[label] = stats
+    write(OUT / "route_checks.jsonl", checks)
     write(OUT / "premise_check.json", results)
     print(results)
     return cfg, original, ds, info, routing, nearest_forms

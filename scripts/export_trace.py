@@ -30,6 +30,7 @@ class Capture(CacheReplay):
 
 def export(split: str) -> list:
     from analyze_ledgerdial import BASE, digest, index_rows, read_method
+    from audit_stale_use import LABELS, METHODS, masked
     from check_names import attach_review, blinded, collect
     from run_ledgerdial_batch import _extract_all_turns, run_stateledger_variant
 
@@ -56,6 +57,8 @@ def export(split: str) -> list:
         named = {r["probe"]: {m: dict(review=bool(r[m+"_review"]), code=blind[keys[r["probe"], m]])
                              for m in BASE} for r in rows}
     guard = index_rows(run.with_name(run.name + "_guard") / "judged_stateledger_guard.jsonl", "probe")
+    with LABELS.open() as stream:
+        risk = {r["sha256"]: (int(r["blind"]), r["label"]) for r in csv.DictReader(stream)}
     rendered = []
     for i, (uid, d) in enumerate(ds.items()):
         engine.reviews.clear()
@@ -83,6 +86,10 @@ def export(split: str) -> list:
             answers = {m: {k: votes[qid][k] for k in fields} for m, votes in judgments.items()}
             for m, review in named.get(qid, {}).items():
                 answers[m].update(review)
+            if p["stale"]:
+                for m in METHODS:
+                    key, _ = masked(p, answers[m]["answer"])
+                    answers[m]["risk_id"], answers[m]["risk"] = risk[key]
             snapshots = [evidence_at(records, p["question"], t)["resolved_value"] for t in range(len(steps))]
             evidence = ledger.read_evidence(p["question"])
             if snapshots[-1] != evidence["resolved_value"]:

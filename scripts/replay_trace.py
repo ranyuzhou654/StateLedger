@@ -58,7 +58,7 @@ def same_fields(a: dict, b: dict) -> bool:
     return all(k in b and b[k] == v for k, v in a.items())
 
 
-def check_dialogue(d: dict, src: dict, table: dict, labels: dict) -> Counter:
+def check_dialogue(d: dict, src: dict, table: dict, labels: dict, risk: dict) -> Counter:
     uid = d["id"]
     if (d["style"] != src["style"] or set(d["others"]) != STRUCTURED or set(d["usage"]) != METHODS
             or len(d["questions"]) != len(src["probes"]) or len(d["steps"]) != len(src["turns"])):
@@ -88,6 +88,15 @@ def check_dialogue(d: dict, src: dict, table: dict, labels: dict) -> Counter:
             raise ValueError(f"Question, packet or guard mismatch in {q['id']}")
         for m, r in q["answers"].items():
             totals[m].update(recount(q, r))
+            if q["stale"] and m in ("stateledger", "llm_free"):
+                item = {k: q[k] for k in ("question", "type", "gold", "stale", "wrong")}
+                item["answer"] = r["answer"]
+                sha = hashlib.sha256(json.dumps(item, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                if risk.get(sha) != (r.get("risk_id"), r.get("risk")):
+                    raise ValueError(f"Risk review mismatch for {m} in {q['id']}")
+                result["risk_reviews"] += 1
+            elif "risk" in r or "risk_id" in r:
+                raise ValueError(f"Ineligible review for {m} in {q['id']}")
             if q["slot"] in ("residence.city", "job.employer") and q["type"] != "premise":
                 item = dict(question=q["question"], gold=q["gold"], answer=r["answer"])
                 sha = hashlib.sha256(json.dumps(item, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -146,6 +155,8 @@ def main():
         parser.error("--through requires --probe")
     if not data:
         raise ValueError("No dialogues")
+    with (args.evidence / "stale-use-audit.csv").open() as file:
+        risk = {r["sha256"]: (int(r["blind"]), r["label"]) for r in csv.DictReader(file)}
     for split in sorted({d["split"] for d in data}):
         if split not in {"test", "replication"}:
             raise ValueError("Unknown sample")
@@ -160,7 +171,7 @@ def main():
             marks = {r["sha256"]: (int(r["blind"]), bool(int(r["ok"]))) for r in csv.DictReader(file)}
         report = Counter()
         for d in sample:
-            report.update(check_dialogue(d, src[d["id"]], table, marks))
+            report.update(check_dialogue(d, src[d["id"]], table, marks, risk))
         print(split, dict(report))
 
 

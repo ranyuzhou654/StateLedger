@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from verify_report import EVIDENCE, FIELDS, read_csv, verify, verify_grouped
+from verify_report import EVIDENCE, FIELDS, read_csv, verify, verify_gate, verify_grouped
 
 ROOT = Path(__file__).resolve().parents[1]
 ANALYSIS = ROOT / "results/final_analysis"
@@ -13,7 +13,7 @@ COSTS = tuple(f"{side}_{field}" for side in ("write", "read") for field in
               ("calls", "prompt_tokens", "completion_tokens", "cached_calls"))
 COUNTS = list(dict.fromkeys(k for v in FIELDS.values() for k in v)) + [
     "source_checks", "before_ok", "lost", "already_bad", "time_ok", "time_n", "late_ok", "late_n",
-    "adjudicator_calls", "adjudicator_triggers", *COSTS]
+    "adjudicator_calls", "adjudicator_triggers", "known_n", "failed_unknown", "unexpected_unknown", *COSTS]
 
 
 def digest(path: Path) -> str:
@@ -66,6 +66,8 @@ def export(split: str, dest: Path) -> None:
                           hi=f"{val['ci'][1]:.3f}", p=f"{val['p_flip']:.10g}",
                           nonzero=val["wins"] + val["losses"]))
     write_csv(dest / f"{split}-contrasts.csv", pairs)
+    if "crossed" in summary["all"]:
+        (dest / f"{split}-crossed.json").write_text(json.dumps(summary["all"]["crossed"], indent=2) + "\n")
     by_type = [dict(method=m, type=pt, ok=v["ok"], n=v["n"])
                for m, scores in summary["by_type"].items() for pt, v in scores.items()]
     write_csv(dest / f"{split}-types.csv", by_type)
@@ -81,21 +83,43 @@ def export_grouped(tag: str, dest: Path) -> None:
     selected = {k: results[k] for k in keys if k in results}
     if tag == "contrast":
         selected["existence"] = results["by_set"]["existence"]
+    if tag.endswith("_names"):
+        selected.update({k: results[k] for k in ("unique", "grade", "review")})
+    if tag.endswith("_misuse"):
+        selected = results
+        source = EVIDENCE / "stale-use-audit.csv"
+        if dest.resolve() != EVIDENCE.resolve():
+            (dest / source.name).write_bytes(source.read_bytes())
+    if tag == "wording":
+        selected = results
+        checks = ROOT / "results/ledgerdial_wording/route_checks.jsonl"
+        write_csv(dest / "wording-routes.csv", list(map(json.loads, checks.read_text().splitlines())))
     (dest / f"{tag}-scores.json").write_text(json.dumps(selected, indent=2) + "\n")
     (dest / f"{tag}.csv").write_bytes((ANALYSIS / f"{tag}.csv").read_bytes())
     verify_grouped(dest, tag)
 
 
+def export_gate(split: str, dest: Path) -> None:
+    results = json.loads((ANALYSIS / f"{split}_gate.json").read_text())
+    stats = {k: results[k] for k in ("totals", "random")}
+    (dest / f"{split}-gate.json").write_text(json.dumps(stats, indent=2) + "\n")
+    (dest / f"{split}-gate.csv").write_bytes((ANALYSIS / f"{split}_gate.csv").read_bytes())
+    verify_gate(dest, split)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dest", type=Path, default=EVIDENCE)
-    all_sets = ("test", "replication", "contrast", "lme", "stale", "stale_historical")
+    all_sets = ("test", "replication", "test_gate", "replication_gate", "test_names", "replication_names",
+                "test_misuse", "replication_misuse", "wording", "contrast", "lme", "stale", "stale_historical")
     parser.add_argument("--splits", nargs="+", choices=(*all_sets, "lme_replay"), default=all_sets)
     args = parser.parse_args()
     args.dest.mkdir(parents=True, exist_ok=True)
     for split in args.splits:
         if split in ("test", "replication"):
             export(split, args.dest)
+        elif split.endswith("_gate"):
+            export_gate(split.removesuffix("_gate"), args.dest)
         else:
             export_grouped(split, args.dest)
     paths = sorted(p for p in args.dest.iterdir() if p.suffix in (".csv", ".sha256", ".json"))

@@ -5,7 +5,10 @@ import hashlib
 import json
 import random
 from collections import Counter, defaultdict
+from itertools import product
+from math import comb
 from pathlib import Path
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/report/evidence"
@@ -46,6 +49,13 @@ def paired(x: list, y: list, n: list, draws: list) -> dict:
     if any(not 0 <= a <= d or not 0 <= b <= d for a, b, d in zip(x, y, n)):
         raise ValueError("Illegal event counts")
     change = [a - b for a, b in zip(x, y)]
+    lo, hi = limits(change, n, draws)
+    return dict(clusters=len(n), a=sum(x), b=sum(y), den=sum(n), pp=f"{100 * sum(change) / sum(n):.3f}",
+                lo=f"{lo:.3f}", hi=f"{hi:.3f}", p=f"{exact_tail(change):.10g}",
+                nonzero=sum(v != 0 for v in change))
+
+
+def limits(change: list, n: list, draws: list) -> list:
     samples = []
     for idx in draws:
         den = sum(map(n.__getitem__, idx))
@@ -54,10 +64,34 @@ def paired(x: list, y: list, n: list, draws: list) -> dict:
     samples.sort()
     if not samples:
         raise ValueError("No nonempty resamples")
-    fmt = lambda v: f"{v:.3f}"
-    return dict(clusters=len(n), a=sum(x), b=sum(y), den=sum(n), pp=fmt(100 * sum(change) / sum(n)),
-                lo=fmt(samples[int(len(samples) * .025)]), hi=fmt(samples[int(len(samples) * .975)]),
-                p=f"{exact_tail(change):.10g}", nonzero=sum(v != 0 for v in change))
+    return [round(samples[int(len(samples) * q)], 3) for q in (.025, .975)]
+
+
+def factorial(rows: list) -> dict:
+    index = {(r["dialogue"], r["method"]): r for r in rows}
+    ids = sorted({r["dialogue"] for r in rows})
+    if not ids or len(index) != len(rows):
+        raise ValueError("Repeated or empty crossed cells")
+    contrasts = {k: [] for k in ("writer", "reader", "interaction")}
+    sizes = []
+    for uid in ids:
+        cells = [index[uid, m] for m in ("stateledger_never", "never_full", "rewrite_m3", "ablation_no_det")]
+        n = int(cells[0]["n"])
+        if n <= 0 or any(int(r["n"]) != n or not 0 <= int(r["ok"]) <= n for r in cells):
+            raise ValueError(f"Invalid crossed cells for {uid}")
+        sizes.append(n)
+        a, b, c, d = [int(r["ok"]) for r in cells]
+        contrasts["writer"].append((a - c) + (b - d))
+        contrasts["reader"].append((a - b) + (c - d))
+        contrasts["interaction"].append((a - b) - (c - d))
+    rng = random.Random(0)
+    boot = [rng.choices(range(len(ids)), k=len(ids)) for _ in range(10_000)]
+    result = {}
+    for name, change in contrasts.items():
+        n = sizes if name == "interaction" else [2*k for k in sizes]
+        result[name] = dict(num=sum(change), den=sum(n), pct=round(100 * sum(change) / sum(n), 3),
+                            ci=limits(change, n, boot))
+    return result
 
 
 def verify_counts(rows: list, pairs: list, draws: int = 10_000) -> int:
@@ -98,6 +132,9 @@ def verify(directory: Path, split: str) -> None:
     rows = read_csv(directory / f"{split}-counts.csv")
     pairs = read_csv(directory / f"{split}-contrasts.csv")
     n = verify_counts(rows, pairs)
+    if any(r["method"] == "never_full" for r in rows):
+        if factorial(rows) != json.loads((directory / f"{split}-crossed.json").read_text()):
+            raise ValueError(f"Crossed estimates disagree in {split}")
     retention = read_csv(directory / f"{split}-retention.csv")
     methods = ("stateledger", "llm_free")
     for row in rows:
@@ -126,12 +163,21 @@ def verify(directory: Path, split: str) -> None:
                   f"{c['pp']} pp [{c['lo']}, {c['hi']}], p={c['p']}")
 
 
-def check_hashes(directory: Path) -> None:
-    for line in (directory / "SHA256SUMS").read_text().splitlines():
+def check_hashes(directory: Path, manifest: Optional[Path] = None) -> None:
+    entries = set()
+    for line in (manifest or directory / "SHA256SUMS").read_text().splitlines():
         sha, name = line.split("  ", 1)
         path = (directory / name).resolve()
-        if not path.is_relative_to(directory.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+        if (name in entries or not path.is_relative_to(directory.resolve()) or not path.is_file()
+                or hashlib.sha256(path.read_bytes()).hexdigest() != sha):
             raise ValueError(f"Evidence checksum mismatch: {name}")
+        entries.add(name)
+    if not entries:
+        raise ValueError("Empty checksum list")
+    if manifest is None:
+        expected = {p.name for p in directory.iterdir() if p.suffix in (".csv", ".json", ".sha256")}
+        if entries != expected:
+            raise ValueError("Unlisted evidence")
 
 
 def collapse_sets(rows: list, methods: list, existence: bool) -> list:
@@ -160,10 +206,126 @@ def stale_macro(rows: list, method: str) -> dict:
     return table
 
 
+def verify_routes(checks: list, probes: set, premises: set, scores: dict) -> None:
+    if set(scores) != {r["reader"] for r in checks} or not premises <= probes:
+        raise ValueError("Inconsistent readers or probes")
+    for reader, expected in scores.items():
+        subset = [r for r in checks if r["reader"] == reader]
+        paired_ids = {r["probe"] for r in subset if int(r["paired"])}
+        if len(subset) != len(probes) or {r["probe"] for r in subset} != probes or paired_ids != premises:
+            raise ValueError("Wrong or repeated routing IDs")
+        for r in subset:
+            a, b, t, route = (int(r[k]) for k in ("outdated", "supported", "paired", "routed"))
+            if not (0 <= min(a, b) <= max(a, b) <= t <= 1 and route in (0, 1)):
+                raise ValueError("Invalid routing flag")
+        counts = {k: sum(int(r[k]) for r in subset) for k in ("outdated", "supported")}
+        counts["both"] = sum(int(r["outdated"]) * int(r["supported"]) for r in subset)
+        counts.update(total=len(premises), routes=sum(int(r["routed"]) for r in subset))
+        if counts != expected:
+            raise ValueError(f"Premise counts changed for {reader}")
+
+
+def allocation_mass(rows: list) -> Counter:
+    """Enumerate only outcome-sensitive masks. Count the rest as interchangeable slots."""
+    changing = []
+    base = budget = free = 0
+    for row in rows:
+        k, chosen, outcomes = int(row["k"]), int(row["chosen"]), row["outcomes"]
+        if (len(outcomes) != 2 ** k or set(outcomes) - {"0", "1"} or not 0 <= chosen < len(outcomes)
+                or bin(chosen).count("1") != int(row["reviewed"])):
+            raise ValueError("Invalid local gate mask")
+        budget += bin(chosen).count("1")
+        if len(set(outcomes)) == 1:
+            free += k
+            base += int(outcomes[0])
+        else:
+            changing.append([(bin(m).count("1"), int(v)) for m, v in enumerate(outcomes)])
+    mass = Counter()
+    for options in product(*changing):
+        remaining = budget - sum(x for x, _ in options)
+        if 0 <= remaining <= free:
+            mass[base + sum(v for _, v in options)] += comb(free, remaining)
+    if sum(mass.values()) != comb(sum(int(r["k"]) for r in rows), budget):
+        raise ValueError("Invalid reference distribution")
+    return mass
+
+
+def verify_gate(directory: Path, split: str) -> None:
+    rows = read_csv(directory / f"{split}-gate.csv")
+    ref = json.loads((directory / f"{split}-gate.json").read_text())
+    clusters = defaultdict(list)
+    totals = Counter()
+    for r in rows:
+        clusters[r["dialogue"]].append(r)
+        no, selected, full = (int(r["outcomes"][int(i)]) for i in (0, r["chosen"], -1))
+        count, need = int(r["reviewed"]), int(r["required"])
+        active = count > 0
+        viable = not no and "1" in r["outcomes"]
+        totals.update(turns=1, candidates=int(r["k"]), reviewed=count, triggered_turns=active,
+                      required=need, required_triggered=need * active, no_review=no,
+                      selective=selected, all_review=full, fixed=selected > no, broken=selected < no,
+                      any_fix=viable, fixable_skipped=viable and not active, triggered_on_wrong=active and not no,
+                      no_candidate_errors=int(r["k"]) == 0 and not no)
+    if dict(totals) != ref["totals"]:
+        raise ValueError(f"Gate recount mismatch for {split}")
+    distribution = {0: 1}
+    for cluster in clusters.values():
+        if len({r["turn"] for r in cluster}) != len(cluster):
+            raise ValueError("Duplicate turn in review trial")
+        add = allocation_mass(cluster)
+        result = Counter()
+        for i, v in distribution.items():
+            for j, w in add.items():
+                result[i+j] += v * w
+        distribution = result
+    total = sum(distribution.values())
+    def cutoff(q):
+        return min(t for t in distribution if 40 * sum(v for k, v in distribution.items() if k <= t) >= q * total)
+    stats = dict(allocations=str(total), expected=sum(x * w for x, w in distribution.items()) / total,
+                 interval=[cutoff(1), cutoff(39)],
+                 at_least_gated=sum(w for x, w in distribution.items() if x >= totals["selective"]) / total)
+    if stats != ref["random"]:
+        raise ValueError(f"Reference distribution mismatch for {split}")
+    print(f"{split}/gate: {len(rows)} turns and equal-budget distribution verified")
+
+
+def check_misuse(rows: list, labels: list) -> None:
+    masked = {r["blind"]: r["label"] for r in labels}
+    if len(labels) != len(masked) or len({r["probe"] for r in rows}) != len(rows):
+        raise ValueError("Repeated masked decision or risk probe")
+    for r in rows:
+        known = int(r["known"])
+        if known != int(r["type"] != "evidence_withdrawal"):
+            raise ValueError("Unexpected uncertainty reference")
+        for method in ("stateledger", "llm_free"):
+            code = r[method+"_label"]
+            if (masked.get(r[method+"_blind"]) != code or code not in {"C", "S", "O", "U"}
+                    or (code == "C" and not known)):
+                raise ValueError(f"Wrong masked decision at {r['probe']}/{method}")
+            bits = tuple(int(r[method+k]) for k in ("", "_correct", "_abstain"))
+            if bits != (code == "S", code == "C" or (code == "U" and not known), code == "U" and known):
+                raise ValueError(f"Inconsistent flags at {r['probe']}/{method}")
+
+
 def verify_grouped(directory: Path, tag: str) -> None:
     rows = read_csv(directory / f"{tag}.csv")
     spec = json.loads((directory / f"{tag}-scores.json").read_text())
+    if tag.endswith("_misuse"):
+        check_misuse(rows, read_csv(directory / "stale-use-audit.csv"))
+        if set(spec) != {"all", "original", "abstain", "correct", "excluding_dates", "post", "post_full"}:
+            raise ValueError("Incomplete risk review")
+    if tag.endswith("_names"):
+        for r in rows:
+            for m in spec["all"]["methods"]:
+                if (int(r[m+"_omitted"]) != int(r[m+"_grade"]) * (1 - int(r[m]))
+                        or int(r[m+"_unique"]) > int(r[m]) or int(r[m+"_no_name"]) + int(r[m]) > 1
+                        or int(r[m+"_accepted_uncertainty"]) != int(r[m+"_uncertainty"]) * int(r[m+"_grade"])):
+                    raise ValueError(f"Inconsistent name flags at {r['probe']}/{m}")
     for key, table in spec.items():
+        if key == "premises":
+            verify_routes(read_csv(directory / "wording-routes.csv"), {r["probe"] for r in rows},
+                          {r["probe"] for r in rows if r["type"] == "premise"}, table)
+            continue
         if key == "official":
             for m, score in table.items():
                 if stale_macro(rows, m) != score:
@@ -171,16 +333,39 @@ def verify_grouped(directory: Path, tag: str) -> None:
             continue
         methods = list(table["methods"])
         subset = rows
+        if tag.endswith("_misuse"):
+            if key == "excluding_dates":
+                subset = [r for r in rows if r["type"] != "as_of"]
+            if key in ("post", "post_full"):
+                subset = [r for r in rows if r["type"] in ("correction", "ever_after_correction", "evidence_withdrawal")]
+            if key == "abstain":
+                subset = [r for r in rows if int(r["known"])]
         if key in ("pairs", "existence"):
             subset = collapse_sets(rows, methods, key == "existence")
         if key == "answerable":
             subset = [r for r in rows if not int(r["abstention"])]
+        if tag == "wording":
+            if key == "fresh":
+                subset = [r for r in rows if int(r["fresh"])]
+            if key == "clear":
+                subset = [r for r in rows if not r["concern"]]
+            if key == "current":
+                current = {"current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
+                           "historical_robust", "distractor_robust", "reaffirmed", "stable"}
+                subset = [r for r in rows if r["type"] in current]
+            if key in ("smr", "pro"):
+                retract = {"correction", "ever_after_correction", "evidence_withdrawal"}
+                subset = [r for r in rows if int(r["stale"]) and (key == "smr" or r["type"] in retract)]
         grouped = defaultdict(list)
+        if tag.endswith("_misuse") and key == "post_full":
+            grouped.update({r["group"]: [] for r in rows})
         for row in subset:
             grouped[row["group"]].append(row)
         ids = sorted(grouped)
         if table["n"] != len(subset) or table["groups"] != len(ids):
             raise ValueError(f"Wrong denominator: {tag}/{key}")
+        if any(int(r[m]) not in (0, 1) for r in subset for m in methods):
+            raise ValueError(f"Nonbinary event in {tag}/{key}")
         values = {m: [sum(int(r[m]) for r in grouped[i]) for i in ids] for m in methods}
         den = [len(grouped[i]) for i in ids]
         rng = random.Random(0)
@@ -202,11 +387,18 @@ def verify_grouped(directory: Path, tag: str) -> None:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, default=EVIDENCE)
+    parser.add_argument("--check-runs", action="store_true", help="Also verify the locally stored predictions and traces")
     args = parser.parse_args()
     check_hashes(args.evidence)
     for split in ("test", "replication"):
+        if args.check_runs:
+            check_hashes(ROOT, args.evidence / f"{split}-sources.sha256")
+            print(f"{split}: run artifacts match their recorded byte digests")
         verify(args.evidence, split)
-    for tag in ("contrast", "lme", "stale", "stale_historical"):
+        verify_gate(args.evidence, split)
+        verify_grouped(args.evidence, split+"_names")
+        verify_grouped(args.evidence, split+"_misuse")
+    for tag in ("wording", "contrast", "lme", "stale", "stale_historical"):
         verify_grouped(args.evidence, tag)
 
 

@@ -34,8 +34,13 @@ def estimate(num: list, den: list, idx: np.ndarray) -> dict:
                 ci=[round(float(values[int(len(values) * q)]), 3) for q in (.025, .975)])
 
 
-def comparisons(rows: list, methods: list, base: str) -> dict:
+def comparisons(rows: list, methods: list, base: str, population: set = None) -> dict:
     scores = defaultdict(Counter)
+    # A conditional endpoint can have zero eligible probes in some sampled histories.
+    if population is not None:
+        if any(row["group"] not in population for row in rows):
+            raise ValueError("Group outside the sampling frame")
+        scores.update({g: Counter() for g in population})
     for row in rows:
         g = scores[row["group"]]
         g["n"] += 1

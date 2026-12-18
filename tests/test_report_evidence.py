@@ -3,7 +3,18 @@ import itertools
 
 import pytest
 
-from scripts.verify_report import check_hashes, collapse_sets, exact_tail, paired, stale_macro
+from scripts.verify_report import check_hashes, check_misuse, collapse_sets, exact_tail, factorial, paired, stale_macro
+
+
+def test_recount_handles_claims_withdrawn_and_caught_mislabels():
+    labels = [dict(blind="1", label="U"), dict(blind="2", label="O")]
+    row = dict(probe="p", known="0", type="evidence_withdrawal", stateledger_blind="1", stateledger_label="U",
+               stateledger="0", stateledger_correct="1", stateledger_abstain="0", llm_free_blind="2",
+               llm_free_label="O", llm_free="0", llm_free_correct="0", llm_free_abstain="0")
+    check_misuse([row], labels)
+    for change in [dict(stateledger_abstain="1"), dict(llm_free_label="U"), dict(known="1")]:
+        with pytest.raises(ValueError):
+            check_misuse([dict(row, **change)], labels)
 
 
 def test_unsigned_subset_enumeration_matches_direct_randomization():
@@ -22,6 +33,18 @@ def test_independent_check_uses_ratio_of_sums_and_skips_empty_draws():
         paired([2], [1], [1], [[0]])
     with pytest.raises(ValueError, match="nonempty"):
         paired([0], [0], [0], [[0]])
+
+
+def test_crossed_effects_with_different_writer_and_reader_gains():
+    methods = ("stateledger_never", "never_full", "rewrite_m3", "ablation_no_det")
+    rows = [dict(dialogue="x", method=m, ok=x, n=3) for m, x in zip(methods, [3, 2, 1, 1])]
+    effects = factorial(list(reversed(rows)))
+    assert effects["writer"]["pct"] == 50
+    assert effects["reader"]["pct"] == 16.667
+    assert effects["interaction"]["ci"] == [33.333, 33.333]
+    rows[0]["n"] = 4
+    with pytest.raises(ValueError, match="Invalid crossed"):
+        factorial(rows)
 
 
 def test_continuation_sets_and_macro_are_not_question_means():
@@ -43,4 +66,45 @@ def test_binary_drift_is_detectable_without_a_model(tmp_path):
     check_hashes(tmp_path)
     (tmp_path / "file.csv").write_bytes(b"evidence\r\n")
     with pytest.raises(ValueError, match="checksum"):
+        check_hashes(tmp_path)
+
+
+def test_mask_counting_includes_inert_candidates():
+    from scripts.verify_report import allocation_mass
+
+    turns = [dict(k=2, outcomes="0110", chosen=1, reviewed=1),
+             dict(k=2, outcomes="0000", chosen=3, reviewed=2),
+             dict(k=1, outcomes="10", chosen=0, reviewed=0)]
+    from collections import Counter
+    scores = Counter()
+    for subset in itertools.combinations(range(5), 3):
+        scores[int((0 in subset) != (1 in subset)) + int(4 not in subset)] += 1
+    assert allocation_mass(turns) == scores
+    with pytest.raises(ValueError, match="mask"):
+        allocation_mass([dict(turns[0], chosen=0)])
+
+
+def test_reproduction_of_route_pairs_requires_both_in_the_same_question():
+    from scripts.verify_report import verify_routes
+
+    checks = [dict(reader="a", probe=i, paired=1, routed=1, outdated=i, supported=1-i) for i in (0, 1)]
+    stats = dict(a=dict(total=2, routes=2, outdated=1, supported=1, both=0))
+    verify_routes(checks, {0, 1}, {0, 1}, stats)
+    with pytest.raises(ValueError, match="counts"):
+        verify_routes(checks, {0, 1}, {0, 1}, dict(a=dict(stats["a"], both=1)))
+    with pytest.raises(ValueError, match="IDs"):
+        verify_routes(checks[:1], {0, 1}, {0, 1}, stats)
+
+
+def test_reproduction_rejects_missing_or_unlisted_evidence(tmp_path):
+    mark = tmp_path / "SHA256SUMS"
+    mark.write_text("")
+    with pytest.raises(ValueError, match="Empty"):
+        check_hashes(tmp_path)
+    mark.write_text(f"{hashlib.sha256(b'').hexdigest()}  one.csv\n")
+    with pytest.raises(ValueError, match="checksum"):
+        check_hashes(tmp_path)
+    (tmp_path / "one.csv").write_bytes(b"")
+    (tmp_path / "two.csv").write_bytes(b"")
+    with pytest.raises(ValueError, match="Unlisted"):
         check_hashes(tmp_path)

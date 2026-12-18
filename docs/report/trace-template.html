@@ -138,6 +138,9 @@ const modeTest = {
   "":()=>true, miss:q=>!q.answers.stateledger.correct, difference:isChanged,
   names:q=>"review" in q.answers.stateledger,
   disputes:q=>Object.values(q.answers).some(r=>"review" in r && r.correct!==r.review),
+  risk:q=>!!q.answers.stateledger.risk,
+  riskdiff:q=>Object.values(q.answers).some(r=>r.risk && r.used_stale !== (r.risk==="S")),
+  abstain:q=>q.answers.stateledger.risk==="U" && q.gold!=="UNKNOWN",
   recovery:q=>q.guard==="full_context", old:q=>q.answers.llm_free.used_stale,
   correction:q=>q.type.includes("correction"), withdrawal:q=>q.type.includes("withdrawal"),
   asof:q=>q.type==="as_of", distractor:q=>q.type.includes("_robust"), premise:q=>q.type==="premise"
@@ -167,6 +170,8 @@ function labels(){
   options("style",{"":l("全部","All"),direct:l("直述","Direct"),conversational:l("会话","Conversational"),indirect:l("间接","Indirect")})
   options("mode",{"":l("全部问题","All questions"),miss:l("Selective 答错","Selective errors"),difference:l("与 B3 的正误不同","Disagreement with B3"),
     names:l("城市和雇主复核","Name checks"),disputes:l("专名复核与原判有分歧","Disputed name judgments"),
+    risk:l("旧值风险题复核","Stale-risk reviews"),riskdiff:l("旧值误用判决有分歧","Disputed stale use"),
+    abstain:l("有答案时 Selective 弃答","Selective abstains despite a known answer"),
     recovery:l("回读策略切换至原文","Guard routed to transcript"),old:l("B3 误用旧值","Stale value used by B3"),
     correction:l("纠错","Correction"),withdrawal:l("撤回证据","Withdrawal"),asof:l("指定日期","As of date"),distractor:l("过去、假设或他人","Non-updating mentions"),premise:l("含错误前提","False premise")})
 }
@@ -206,12 +211,16 @@ function renderStep(t,q){
 }
 function answer(m,r,prime=false){
   let flags=[]
+  const decision={C:l("答对","Correct"),S:l("采用无效值","Used invalid value"),
+    U:l("表示无法确定","Uncertain"),O:l("其他错误","Other failure")}
   if(r.used_stale) flags.push(l("误用过期值","Used stale value"))
   if(r.used_wrong) flags.push(l("采用干扰值","Used distractor"))
   return '<div class="answer '+(prime?"prime ":"")+(r.correct?"":"fail")+'"><div class="row"><h3>'+safe(m)+'</h3>'+marker(r.correct)+'</div><p>'+safe(r.answer)+'</p>'+
     (flags.length?'<strong class="bad">'+flags.join(" · ")+'</strong>':"")+
     ("review" in r?'<div class="meta">'+l("专名复核 · Codex","Name check · Codex")+' #'+safe(r.code)+'　'+marker(r.review)+
        (r.correct!==r.review?'　'+l("与原判不同","Differs from initial grade"):"")+'</div>':"")+
+    (r.risk?'<div class="meta">'+l("旧值复核 · Codex","Stale-use check · Codex")+' #'+safe(r.risk_id)+'　'+decision[r.risk]+
+       (r.used_stale !== (r.risk==="S")?'　'+l("误用判定与原判不同","Stale-use label differs"):"")+'</div>':"")+
     disclosure(l("判分理由","Judge rationale"),'<small>'+safe(r.reason||l("未记录","No rationale"))+'</small>')+'</div>'
 }
 function costs(usage){
@@ -249,6 +258,7 @@ function view({d,q}){
       Object.entries(d.others).map(([m,slots])=>'<h3>'+safe(names[m])+'</h3>'+json(slots[q.slot]||[])).join(""))+
     '<h2>'+l("03　提交给回答器的证据","03　Evidence sent to the reader")+'</h2>'+json(ev)+'</section>'
   const right='<section><h2>'+l("回答与判分","Answers and judgments")+'</h2>'+
+    (q.answers.stateledger.risk?'<p class="note">'+l("旧值复核仅比较 Selective 与 B3。只有标准答案为 UNKNOWN 时，表示无法确定才算答对。","Stale-use review covers Selective and B3. Uncertainty is correct only for an UNKNOWN reference.")+'</p>':"")+
     ("review" in q.answers.stateledger?'<p class="note">'+l("标题行显示 Gemini 原判。专名复核只看能否明确给出所问时间的城市或雇主。两项均由 AI 完成。","The heading shows the Gemini grade. A second AI checks for an explicit city or employer at the requested time.")+'</p>':"")+
     answer(names.stateledger,q.answers.stateledger,true)+
     '<div class="answer"><h3>'+l("补充策略 · 有条件回读","Supplement · Guarded reading")+'</h3><p class="note">'+

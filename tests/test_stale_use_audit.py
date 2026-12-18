@@ -26,3 +26,13 @@ def test_malformed_or_reordered_review_refused():
     for changed in [[], [dict(row, sha256="b")], [dict(row, label="C")], [dict(row, label="")]]:
         with pytest.raises(ValueError):
             decisions([task], changed)
+
+def test_zero_denominator_histories_can_remain_in_the_sampling_frame():
+    from stateledger.paired_stats import comparisons
+
+    rows = [dict(group="a", x=0, y=1)]
+    result = comparisons(rows, ["x", "y"], "y", {"a", "b"})
+    assert result["n"] == 1 and result["groups"] == 2
+    assert result["deltas"]["x"]["ci"] == [-100, -100]
+    with pytest.raises(ValueError, match="sampling frame"):
+        comparisons(rows, ["x", "y"], "y", {"b"})

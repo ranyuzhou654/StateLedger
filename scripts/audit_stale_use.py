@@ -93,14 +93,16 @@ def score(split: str, rows: list, reviews: dict) -> dict:
             row[m+"_original"] = int(grade["used_stale"])
             row[m+"_graded"] = int(grade["correct"])
     out = {}
+    population = {r["group"] for r in rows}
     for name, suffix, subset in (
         ("all", "", rows), ("correct", "_correct", rows), ("original", "_original", rows),
         ("abstain", "_abstain", [r for r in rows if r["known"]]),
         ("excluding_dates", "", [r for r in rows if r["type"] != "as_of"]),
         ("post", "", [r for r in rows if r["type"] in POST]),
+        ("post_full", "", [r for r in rows if r["type"] in POST]),
     ):
         keys = [m + suffix for m in METHODS]
-        out[name] = comparisons(subset, keys, keys[1])
+        out[name] = comparisons(subset, keys, keys[1], population if name == "post_full" else None)
         print(split, name, [t["num"] for t in out[name]["methods"].values()], out[name]["deltas"][keys[0]])
     return out
 
