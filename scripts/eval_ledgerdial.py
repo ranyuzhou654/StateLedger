@@ -8,6 +8,7 @@ Example:
       --workers 20
 """
 import argparse
+import hashlib
 import json
 import random
 from collections import Counter, defaultdict
@@ -20,6 +21,7 @@ from stateledger import llm
 
 ROOT = Path(__file__).resolve().parents[1]
 JUDGE_PROMPT = (ROOT / "prompts" / "ledgerdial_judge.txt").read_text(encoding="utf-8")
+FROZEN_PROMPT_SHA = "730a4a0c402a2aedb1d652bedb55fedfcde727d491a702f46e8fc2f45f1f452b"
 
 CURRENT_TYPES = {
     "current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
@@ -29,11 +31,26 @@ NON_UPDATING_TYPES = {"historical_robust", "distractor_robust", "reaffirmed"}
 RETRACTION_TYPES = {"correction", "ever_after_correction", "evidence_withdrawal"}
 
 
-def judge_batch(items: list[tuple[str, dict, str]], judge_ep: dict) -> tuple[dict, list]:
+def valid_grade(v: dict) -> bool:
+    # A nonempty string such as "false" is truthy in Python.
+    return (isinstance(v, dict) and v.get("reason") != "judge_missing"
+            and all(type(v.get(field)) is bool for field in ("correct", "used_stale", "used_wrong")))
+
+
+def item_cache_key(judge_model: str, p: dict, ans: str) -> str:
+    fields = [judge_model, p["question"], p["type"], p["gold"], p["stale"], p["wrong"], ans]
+    digest = hashlib.sha256(JUDGE_PROMPT.encode()).hexdigest()
+    # Only the original rubric may reuse historical per-item verdicts.
+    if digest != FROZEN_PROMPT_SHA:
+        fields.append(digest)
+    return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode()).hexdigest()
+
+
+def judge_batch(items: list[tuple[str, dict, str]], judge_ep: dict, retry: bool = False) -> tuple[dict, list]:
     """Grade a batch of independent (item_id, probe, answer) tuples in one LLM call."""
     payload = [
         {
-            "id": iid,
+            "id": "retry_" + iid if retry else iid,
             "question": p["question"],
             "probe_type": p["type"],
             "gold": p["gold"],
@@ -48,28 +65,31 @@ def judge_batch(items: list[tuple[str, dict, str]], judge_ep: dict) -> tuple[dic
          {"role": "user", "content": json.dumps({"items": payload}, ensure_ascii=False)}],
         judge_ep, temperature=0.0, max_tokens=2048,
     )
-    by_id = {str(v.get("id")): v for v in (data.get("verdicts") or []) if isinstance(v, dict)}
+    by_id = defaultdict(list)
+    rows = data.get("verdicts") if isinstance(data, dict) else None
+    for row in rows if isinstance(rows, list) else []:
+        if isinstance(row, dict) and isinstance(row.get("id"), str):
+            by_id[row["id"]].append(row)
     out = {}
     missing = []
     for iid, p, ans in items:
-        v = by_id.get(iid)
-        if v is None:
+        matches = by_id["retry_" + iid if retry else iid]
+        if len(matches) != 1 or not valid_grade(matches[0]):
             missing.append((iid, p, ans))
         else:
+            v = matches[0]
             out[iid] = {
-                "correct": bool(v.get("correct", False)),
-                "used_stale": bool(v.get("used_stale", False)) if p["stale"] else False,
-                "used_wrong": bool(v.get("used_wrong", False)) if p["wrong"] else False,
+                "correct": v["correct"],
+                "used_stale": v["used_stale"] if p["stale"] else False,
+                "used_wrong": v["used_wrong"] if p["wrong"] else False,
                 "reason": str(v.get("reason") or ""),
             }
-    if missing and len(items) > 1:
-        for single in missing:
-            sub_out, sub_recs = judge_batch([single], judge_ep)
-            out.update(sub_out)
-            recs.extend(sub_recs)
-    elif missing:
-        for iid, _, _ in missing:
-            out[iid] = {"correct": False, "used_stale": False, "used_wrong": False, "reason": "judge_missing"}
+    if missing and retry:
+        raise ValueError(f"Invalid or missing verdict for {missing[0][0]} after retry")
+    for single in missing:
+        sub_out, sub_recs = judge_batch([single], judge_ep, retry=True)
+        out.update(sub_out)
+        recs.extend(sub_recs)
     return out, recs
 
 
@@ -144,13 +164,11 @@ def main():
             if jk not in unique_jobs:
                 unique_jobs[jk] = probes_by_key[pk]
 
-    import hashlib
     judge_cache_dir = ROOT / ".cache" / "judge"
     judge_cache_dir.mkdir(parents=True, exist_ok=True)
 
     def _item_cache_path(judge_model: str, p: dict, ans: str) -> Path:
-        blob = json.dumps([judge_model, p["question"], p["type"], p["gold"], p["stale"], p["wrong"], ans], ensure_ascii=False)
-        return judge_cache_dir / f"{hashlib.sha256(blob.encode()).hexdigest()}.json"
+        return judge_cache_dir / f"{item_cache_key(judge_model, p, ans)}.json"
 
     verdicts = {}
     uncached_keys = []
@@ -158,8 +176,10 @@ def main():
         cp = _item_cache_path(judge_ep["model"], p, jk[1])
         if cp.exists():
             try:
-                verdicts[jk] = json.loads(cp.read_text(encoding="utf-8"))
-                continue
+                grade = json.loads(cp.read_text(encoding="utf-8"))
+                if valid_grade(grade):
+                    verdicts[jk] = grade
+                    continue
             except json.JSONDecodeError:
                 pass
         uncached_keys.append(jk)

@@ -18,6 +18,7 @@ from stateledger.mlx_batch import MLXBatchEngine
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "prompts"
+FROZEN_PROMPT_SHA = "021031c752ddbda5eebddd71202c24b6ac20a0bb7d9b8e72a664890120e86d5a"
 
 
 def _fmt_session(idx: int, date_str: str, session: list) -> str:
@@ -31,12 +32,13 @@ def _fmt_session(idx: int, date_str: str, session: list) -> str:
 def judge_lme(items: list[dict], preds: dict[str, list[str]], judge_ep: dict,
               batch_size: int = 24, require_cached: bool = False) -> dict:
     judge_prompt = (PROMPTS / "longmemeval_judge.txt").read_text(encoding="utf-8")
+    digest = hashlib.sha256(judge_prompt.encode()).hexdigest()
     cdir = ROOT / ".cache" / "judge_lme"
     cdir.mkdir(parents=True, exist_ok=True)
 
     unique_jobs = {}
     for m, ans_list in preds.items():
-        for it, ans in zip(items, ans_list):
+        for it, ans in zip(items, ans_list, strict=True):
             jk = (it["question_id"], ans)
             if jk not in unique_jobs:
                 unique_jobs[jk] = it
@@ -44,19 +46,26 @@ def judge_lme(items: list[dict], preds: dict[str, list[str]], judge_ep: dict,
     verdicts = {}
     uncached = []
     for jk, it in unique_jobs.items():
-        blob = json.dumps([judge_ep["model"], it["question"], str(it["answer"]), jk[1]], ensure_ascii=False)
+        fields = [judge_ep["model"], it["question"], str(it["answer"]), jk[1]]
+        if digest != FROZEN_PROMPT_SHA:
+            fields.append(digest)
+        blob = json.dumps(fields, ensure_ascii=False)
         cp = cdir / f"{hashlib.sha256(blob.encode()).hexdigest()}.json"
         if cp.exists():
-            verdicts[jk] = json.loads(cp.read_text(encoding="utf-8"))
-        else:
-            uncached.append((jk, it, cp))
+            try:
+                grade = json.loads(cp.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                grade = None
+            if isinstance(grade, dict) and type(grade.get("correct")) is bool and grade.get("reason") != "missing":
+                verdicts[jk] = grade
+                continue
+        uncached.append((jk, it, cp))
 
     if require_cached and uncached:
         raise FileNotFoundError(f"{len(uncached)} judge decisions missing during replay")
-    for start in tqdm(range(0, len(uncached), batch_size), desc="judge_lme"):
-        chunk = uncached[start:start + batch_size]
+    def evaluate(chunk, prefix):
         payload = [
-            {"id": f"i{j}", "question": it["question"], "gold": str(it["answer"]), "answer": jk[1]}
+            {"id": f"{prefix}{j}", "question": it["question"], "gold": str(it["answer"]), "answer": jk[1]}
             for j, (jk, it, _) in enumerate(chunk)
         ]
         data, _ = llm.chat_json(
@@ -64,13 +73,22 @@ def judge_lme(items: list[dict], preds: dict[str, list[str]], judge_ep: dict,
              {"role": "user", "content": json.dumps({"items": payload}, ensure_ascii=False)}],
             judge_ep, temperature=0.0, max_tokens=2048,
         )
-        by_id = {str(v.get("id")): v for v in (data.get("verdicts") or []) if isinstance(v, dict)}
+        rows = data.get("verdicts") if isinstance(data, dict) else None
         for j, (jk, _, cp) in enumerate(chunk):
-            v = by_id.get(f"i{j}") or {"correct": False, "reason": "missing"}
-            clean = {"correct": bool(v.get("correct", False)), "reason": str(v.get("reason") or "")}
+            matches = [r for r in rows if isinstance(r, dict) and r.get("id") == f"{prefix}{j}"] if isinstance(rows, list) else []
+            if (len(matches) != 1 or type(matches[0].get("correct")) is not bool
+                    or matches[0].get("reason") == "missing"):
+                if prefix == "retry_":
+                    raise ValueError(f"Invalid or missing LongMemEval verdict for {jk[0]}")
+                evaluate([chunk[j]], "retry_")
+                continue
+            v = matches[0]
+            clean = {"correct": v["correct"], "reason": str(v.get("reason") or "")}
             llm._atomic_write(cp, json.dumps(clean, ensure_ascii=False))
             verdicts[jk] = clean
 
+    for start in tqdm(range(0, len(uncached), batch_size), desc="judge_lme"):
+        evaluate(uncached[start:start + batch_size], "i")
     return verdicts
 
 
