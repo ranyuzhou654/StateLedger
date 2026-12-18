@@ -119,3 +119,24 @@ def test_open_review_maps_active_and_global_indices_separately():
             locate(ledger, [1], category, refs)
     with pytest.raises(ValueError):
         locate(ledger, [2], "direct", [2])
+
+
+def test_stale_user_transcript_keeps_all_turns_with_no_ledger_or_embedding_cost(tmp_path, monkeypatch):
+    from scripts import run_transfer as r
+
+    def fake_embed(texts, **kwargs):
+        return {"vectors": [[1, 0]] * len(texts), "usage": {"prompt_tokens": len(texts)}}
+
+    monkeypatch.setattr(r.llm, "embed", fake_embed)
+    item = dict(uid="s", sessions=[[dict(role="user", content=f"fact{i}")] for i in range(8)],
+                dates=[str(i) for i in range(8)], today=None, queries={k: f"q{k}" for k in r.DIMS})
+    ledger = dict(uid="s", ledger={"key": [dict(status="active", session=1, date="d", value="private")]},
+                  write=r.llm.sum_usage([]))
+    coords, prompts, usage = r.contexts([item], [ledger], "stale", ("all_user", "rag"), tmp_path)
+    assert len(coords) == 3
+    for i in range(3):
+        text = prompts["all_user"][i][1]["content"]
+        assert all(f"fact{j}" in text for j in range(8))
+        assert "private" not in text
+        assert "fact7" not in prompts["rag"][i][1]["content"]
+    assert not any(usage["all_user"].values()) and usage["rag"]["query"]

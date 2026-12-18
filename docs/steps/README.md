@@ -33,3 +33,4 @@
 | 26 | [固定成对续写与三种存在结局的对照](26-paired-continuations.md) | 2026-12-18 |
 | 27 | [复核生成文本、角色归属与逐轮操作](27-text-and-operation-audit.md) | 2026-12-18 |
 | 28 | [从问题回溯原话、候选、版本和回答](28-trace-explorer.md) | 2026-12-18 |
+| 29 | [为 STALE 增加同模型的完整用户历史对照](29-stale-control.md) | 2026-12-18 |

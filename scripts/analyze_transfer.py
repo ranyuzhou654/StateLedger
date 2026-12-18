@@ -125,7 +125,7 @@ def stale_analysis(historical: bool) -> tuple:
     items = mapped(stale.load(uids=subset), "uid")
     out = RESULTS / "transfer_stale"
     paths = ({"full_context": RESULTS / "stale50_full_context", "cupmem": RESULTS / "stale50_cupmem"}
-             if historical else {m: out / m for m in ("rag", "stateledger_open", "hybrid")})
+             if historical else {m: out / m for m in ("rag", "stateledger_open", "hybrid", "all_user")})
     summary, passed, coverage, details = {}, {}, {}, {}
     for m, folder in paths.items():
         summary[m] = load(folder / "summary.json")
@@ -172,6 +172,7 @@ def stale_analysis(historical: bool) -> tuple:
                            for m in methods}
     if not historical:
         metrics["run"] = audit_store(out, stale.RAW_PATH)
+        metrics["against_user_text"] = comparisons(rows, methods, "all_user")
         metrics["evidence_sessions"] = {k: sum(r[k] for r in rows)
                                         for k in ("raw_old", "raw_new", "facts_old", "facts_new")}
     return metrics, rows

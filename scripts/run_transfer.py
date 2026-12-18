@@ -62,11 +62,11 @@ def messages(dataset: str, method: str, raw: list, facts: list, dim: str, questi
     active = "\n".join(f"- {f['text']}" for f in facts) or "(No active facts extracted)"
     header = f" (question date: {today})" if today else ""
     blocks = []
-    if method != "rag":
+    if method not in ("rag", "all_user"):
         blocks.append(f"Active user facts from StateLedger{header}:\n{active}")
     if method == "all_versions" and older:
         blocks.append("Inactive records from StateLedger:\n" + "\n".join("- " + r["text"] for r in older))
-    if method in ("rag", "hybrid"):
+    if method in ("rag", "hybrid", "all_user"):
         blocks.append(f"Retrieved user turns{header}:\n{turns}")
     context = "\n\n".join(blocks)
     if dataset == "stale":
@@ -149,6 +149,8 @@ def contexts(items: list, ledgers: list, dataset: str, methods: tuple, out: Path
         f_rec = llm.embed([f["text"] for f in facts], model=EMBED) if len(facts) > 10 else None
         for method in methods:
             u = usage[method]
+            if method == "all_user":
+                continue
             if method != "rag":
                 u["extraction"].append(state["write"])
                 if f_rec:
@@ -166,7 +168,9 @@ def contexts(items: list, ledgers: list, dataset: str, methods: tuple, out: Path
                               facts=[f["session"] for f in active],
                               fact_indices=[facts.index(f) for f in active]))
             for m in methods:
-                if m in HISTORY_CONTROLS:
+                if m == "all_user":
+                    prompt = messages(dataset, m, turns, [], dim, question, item["today"])
+                elif m in HISTORY_CONTROLS:
                     full, older = history_context(state["ledger"], active)
                     prompt = messages(dataset, m, [], full, dim, question, item["today"], older)
                 else:
@@ -190,6 +194,9 @@ def generate(out: Path, config: dict, types: dict, engine: MLXBatchEngine,
         # Full transcripts can exceed ten thousand tokens before padding.
         if method == "untruncated":
             engine.batch_size = min(batch, 2)
+        elif method == "all_user" and config["dataset"] == "stale":
+            engine.batch_size = 1
+        actual_batch = engine.batch_size
         output = engine.chat_batch(requests, max_tokens=config["answer_max_tokens"], json_mode=False)
         engine.batch_size = batch
         responses = {}
@@ -203,6 +210,8 @@ def generate(out: Path, config: dict, types: dict, engine: MLXBatchEngine,
         cost["read"] = aggregate([cost["query"], cost["generation"]])
         summary = dict(method=method, model=MODEL, usage=cost, max_length_outputs=sum(
             rec["usage"]["completion_tokens"] >= config["answer_max_tokens"] for rec in output))
+        summary.update(elapsed_s=round(time.perf_counter() - start, 3), batch_size=actual_batch,
+                       max_input_tokens=max(rec["usage"]["prompt_tokens"] for rec in output))
         if config["dataset"] == "stale":
             rows = [dict(uid=uid, type=types[uid], target_model=MODEL,
                          target_model_responses={f"{dim}_response": data[dim] for dim in DIMS})
@@ -237,6 +246,8 @@ def main():
     controls = args.dataset == "lme" and args.phase != "replay"
     if controls:
         methods += HISTORY_CONTROLS
+    if args.dataset == "stale":
+        methods += ("all_user",)
     config = dict(dataset=args.dataset, phase=args.phase, model=MODEL, embed=EMBED, data_sha256=raw_hash,
                   n=len(items), batch_size=args.batch_size, untruncated_batch=min(args.batch_size, 2),
                   methods=methods + (("untruncated", "all_user") if controls else ()),
@@ -248,15 +259,22 @@ def main():
         engine = CacheReplay(MODEL)
     else:
         engine = MLXBatchEngine(MODEL, batch_size=args.batch_size)
+    loaded = time.perf_counter()
     ledgers = extract(items, engine, out)
+    extracted = time.perf_counter()
     coords, prompts, usage = contexts(items, ledgers, args.dataset, methods, out)
     if controls:
         extra = lme_controls(json.loads((ROOT / "data/raw/longmemeval/longmemeval_oracle.json").read_text()), items)
         prompts.update(extra)
         for m in extra:
             usage[m] = {k: [] for k in ("extraction", "indexing", "query")}
+    prepared = time.perf_counter()
     generate(out, config, types, engine, coords, prompts, usage)
-    print(f"Finished in {time.perf_counter()-start:.1f}s", flush=True)
+    finished = time.perf_counter()
+    dump(out / "timing.json", dict(setup_s=loaded-start, extraction_s=extracted-loaded,
+                                   context_s=prepared-extracted, generation_s=finished-prepared,
+                                   total_s=finished-start))
+    print(f"Finished in {finished-start:.1f}s", flush=True)
 
 
 if __name__ == "__main__":
