@@ -1,0 +1,192 @@
+{
+  "test": {
+    "all": {
+      "valid_before": 165,
+      "valid_on": 174,
+      "recorded_before": 166,
+      "recorded_on": 173,
+      "partial_week": 10,
+      "pair": {
+        "clusters": 60,
+        "a": 159,
+        "b": 159,
+        "den": 187,
+        "pp": "0.000",
+        "lo": "-1.571",
+        "hi": "1.596",
+        "p": "1",
+        "nonzero": 2
+      },
+      "strict": {
+        "clusters": 60,
+        "a": 153,
+        "b": 153,
+        "den": 187,
+        "pp": "0.000",
+        "lo": "-1.571",
+        "hi": "1.596",
+        "p": "1",
+        "nonzero": 2
+      },
+      "won": 1,
+      "lost": 1
+    },
+    "same_day": {
+      "valid_before": 159,
+      "valid_on": 173,
+      "recorded_before": 160,
+      "recorded_on": 173,
+      "partial_week": 0,
+      "pair": {
+        "clusters": 60,
+        "a": 158,
+        "b": 159,
+        "den": 176,
+        "pp": "-0.568",
+        "lo": "-1.744",
+        "hi": "0.000",
+        "p": "1",
+        "nonzero": 1
+      },
+      "strict": {
+        "clusters": 60,
+        "a": 152,
+        "b": 153,
+        "den": 176,
+        "pp": "-0.568",
+        "lo": "-1.744",
+        "hi": "0.000",
+        "p": "1",
+        "nonzero": 1
+      },
+      "won": 0,
+      "lost": 1
+    },
+    "delayed": {
+      "valid_before": 6,
+      "valid_on": 1,
+      "recorded_before": 6,
+      "recorded_on": 0,
+      "partial_week": 10,
+      "pair": {
+        "clusters": 11,
+        "a": 1,
+        "b": 0,
+        "den": 11,
+        "pp": "9.091",
+        "lo": "0.000",
+        "hi": "27.273",
+        "p": "1",
+        "nonzero": 1
+      },
+      "strict": {
+        "clusters": 11,
+        "a": 1,
+        "b": 0,
+        "den": 11,
+        "pp": "9.091",
+        "lo": "0.000",
+        "hi": "27.273",
+        "p": "1",
+        "nonzero": 1
+      },
+      "won": 1,
+      "lost": 0
+    }
+  },
+  "replication": {
+    "all": {
+      "valid_before": 164,
+      "valid_on": 167,
+      "recorded_before": 165,
+      "recorded_on": 165,
+      "partial_week": 11,
+      "pair": {
+        "clusters": 60,
+        "a": 155,
+        "b": 154,
+        "den": 183,
+        "pp": "0.546",
+        "lo": "-1.149",
+        "hi": "2.513",
+        "p": "1",
+        "nonzero": 3
+      },
+      "strict": {
+        "clusters": 60,
+        "a": 154,
+        "b": 153,
+        "den": 183,
+        "pp": "0.546",
+        "lo": "-1.149",
+        "hi": "2.513",
+        "p": "1",
+        "nonzero": 3
+      },
+      "won": 2,
+      "lost": 1
+    },
+    "same_day": {
+      "valid_before": 155,
+      "valid_on": 165,
+      "recorded_before": 156,
+      "recorded_on": 165,
+      "partial_week": 0,
+      "pair": {
+        "clusters": 60,
+        "a": 153,
+        "b": 154,
+        "den": 171,
+        "pp": "-0.585",
+        "lo": "-1.829",
+        "hi": "0.000",
+        "p": "1",
+        "nonzero": 1
+      },
+      "strict": {
+        "clusters": 60,
+        "a": 152,
+        "b": 153,
+        "den": 171,
+        "pp": "-0.585",
+        "lo": "-1.829",
+        "hi": "0.000",
+        "p": "1",
+        "nonzero": 1
+      },
+      "won": 0,
+      "lost": 1
+    },
+    "delayed": {
+      "valid_before": 9,
+      "valid_on": 2,
+      "recorded_before": 9,
+      "recorded_on": 0,
+      "partial_week": 11,
+      "pair": {
+        "clusters": 12,
+        "a": 2,
+        "b": 0,
+        "den": 12,
+        "pp": "16.667",
+        "lo": "0.000",
+        "hi": "41.667",
+        "p": "0.5",
+        "nonzero": 2
+      },
+      "strict": {
+        "clusters": 12,
+        "a": 2,
+        "b": 0,
+        "den": 12,
+        "pp": "16.667",
+        "lo": "0.000",
+        "hi": "41.667",
+        "p": "0.5",
+        "nonzero": 2
+      },
+      "won": 2,
+      "lost": 0
+    }
+  }
+}
