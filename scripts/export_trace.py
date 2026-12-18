@@ -30,6 +30,7 @@ class Capture(CacheReplay):
 
 def export(split: str) -> list:
     from analyze_ledgerdial import BASE, digest, index_rows, read_method
+    from check_names import attach_review, blinded, collect
     from run_ledgerdial_batch import _extract_all_turns, run_stateledger_variant
 
     run = ROOT / f"results/ledgerdial_{split}"
@@ -45,6 +46,15 @@ def export(split: str) -> list:
     judgments, stores = {}, {}
     for m in BASE:
         judgments[m], stores[m] = read_method(run, m, ds)
+    marked = ROOT / f"docs/report/evidence/{split}-names-audit.csv"
+    named = {}
+    if marked.exists():
+        rows = collect(ds, judgments)
+        tasks, keys = blinded(ds, judgments, rows)
+        attach_review(rows, tasks, keys, judgments, marked)
+        blind = {item["sha256"]: item["blind"] for item in tasks}
+        named = {r["probe"]: {m: dict(review=bool(r[m+"_review"]), code=blind[keys[r["probe"], m]])
+                             for m in BASE} for r in rows}
     guard = index_rows(run.with_name(run.name + "_guard") / "judged_stateledger_guard.jsonl", "probe")
     rendered = []
     for i, (uid, d) in enumerate(ds.items()):
@@ -71,6 +81,8 @@ def export(split: str) -> list:
             if guard[qid]["route"] != route or any(guard[qid][k] != judgments[source][qid][k] for k in fields):
                 raise ValueError(f"Guarded output drifted at {qid}")
             answers = {m: {k: votes[qid][k] for k in fields} for m, votes in judgments.items()}
+            for m, review in named.get(qid, {}).items():
+                answers[m].update(review)
             snapshots = [evidence_at(records, p["question"], t)["resolved_value"] for t in range(len(steps))]
             evidence = ledger.read_evidence(p["question"])
             if snapshots[-1] != evidence["resolved_value"]:
