@@ -5,3 +5,7 @@ requires-python = ">=3.11"
 
 [tool.setuptools]
 packages = ["stateledger", "stateledger.ledgerdial"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

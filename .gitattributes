@@ -1,2 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Frozen inputs, prompts, and evidence are checked by byte digest.
+data/**/*.jsonl text eol=lf
+data/*.json text eol=lf
+data/**/*.json text eol=lf
+prompts/*.txt text eol=lf
+docs/report/evidence/*.csv text eol=lf
+docs/report/evidence/*.json text eol=lf
+docs/report/generated/*.tex text eol=lf

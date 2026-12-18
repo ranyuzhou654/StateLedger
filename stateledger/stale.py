@@ -9,8 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW_PATH = ROOT / "data/raw/stale/T1_T2_400_FULL.json"
 DIMS = ["dim1", "dim2", "dim3"]
 
-_enc = tiktoken.get_encoding("o200k_base")
-
 
 def load(path=RAW_PATH, uids=None) -> list:
     items = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -51,7 +49,9 @@ def trim_haystack(item: dict, max_tokens: int, seed: int = 0):
     Returns (kept_indices, history_tokens).
     """
     sessions, stamps = item["haystack_session"], item["timestamps"]
-    cost = {i: len(_enc.encode(format_session(i, s, stamps[i]))) for i, s in enumerate(sessions)}
+    # Loading or sampling the dataset should not fetch tokenizer weights.
+    enc = tiktoken.get_encoding("o200k_base")
+    cost = {i: len(enc.encode(format_session(i, s, stamps[i]))) for i, s in enumerate(sessions)}
     kept = list(range(len(sessions)))
     old, new = item["relevant_session_index"]
     total = lambda: sum(cost[i] for i in kept)

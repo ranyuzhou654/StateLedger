@@ -48,7 +48,7 @@ def main():
         raise ValueError("Unexpected pilot subset")
     report["pilot"] = dict(dialogues=len(pilot), probes=sum(len(d["probes"]) for d in pilot))
     out = ROOT / "results/final_analysis"
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     (out / "splits.json").write_text(json.dumps(report, indent=2) + "\n")
     for split in SPLITS:
         print(split, {k: report[split][k] for k in ("dialogues", "turns", "probes", "cells", "flags")})

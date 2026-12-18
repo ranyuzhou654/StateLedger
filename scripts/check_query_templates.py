@@ -126,7 +126,7 @@ def main():
     parser.add_argument("--repeat", action="store_true", help="Use a second paraphrase draw at temperature 0.85")
     args = parser.parse_args()
     out = ROOT / "results/final_analysis"
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     path = TEMPLATES.with_stem("query_variants_repeat") if args.repeat else TEMPLATES
     if args.generate:
         render(out, path, args.repeat)

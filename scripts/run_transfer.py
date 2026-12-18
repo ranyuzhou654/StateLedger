@@ -241,7 +241,7 @@ def main():
     items, types, raw_hash = load_inputs(args.dataset, args.phase == "pilot")
     suffix = "" if args.phase == "main" else "_" + args.phase
     out = ROOT / f"results/transfer_{args.dataset}{suffix}"
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     methods = METHODS[:2] if args.phase == "replay" else METHODS
     controls = args.dataset == "lme" and args.phase != "replay"
     if controls:
