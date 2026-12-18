@@ -1,6 +1,6 @@
 """Paired cluster resampling and exact label exchanges on matched count data."""
 import random
-from collections import Counter
+from collections import Counter, defaultdict
 
 import numpy as np
 
@@ -32,3 +32,24 @@ def estimate(num: list, den: list, idx: np.ndarray) -> dict:
     values = np.sort(n[d > 0] * 100.0 / d[d > 0])
     return dict(num=sum(num), den=sum(den), pct=round(100 * sum(num) / sum(den), 3),
                 ci=[round(float(values[int(len(values) * q)]), 3) for q in (.025, .975)])
+
+
+def comparisons(rows: list, methods: list, base: str) -> dict:
+    scores = defaultdict(Counter)
+    for row in rows:
+        g = scores[row["group"]]
+        g["n"] += 1
+        for m in methods:
+            g[m] += int(row[m])
+    clusters = [scores[k] for k in sorted(scores)]
+    idx = resamples(len(clusters))
+    d = [g["n"] for g in clusters]
+    out = dict(n=len(rows), groups=len(clusters), methods={}, against=base, deltas={})
+    for m in methods:
+        out["methods"][m] = estimate([g[m] for g in clusters], d, idx)
+        if m != base:
+            delta = [g[m] - g[base] for g in clusters]
+            out["deltas"][m] = dict(**estimate(delta, d, idx), p_flip=exact_flip(delta),
+                                     gained=sum(r[m] > r[base] for r in rows),
+                                     lost=sum(r[m] < r[base] for r in rows))
+    return out

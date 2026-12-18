@@ -3,11 +3,11 @@ import argparse
 import csv
 import hashlib
 import json
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 from stateledger import stale_eval
-from stateledger.paired_stats import estimate, exact_flip, resamples
+from stateledger.paired_stats import comparisons
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -37,27 +37,6 @@ def history_groups(items: dict) -> dict:
             if a != b:
                 groups = {k: min(a, b) if v in (a, b) else v for k, v in groups.items()}
     return groups
-
-
-def comparisons(rows: list, methods: list, base: str) -> dict:
-    scores = defaultdict(Counter)
-    for row in rows:
-        g = scores[row["group"]]
-        g["n"] += 1
-        for m in methods:
-            g[m] += int(row[m])
-    clusters = [scores[k] for k in sorted(scores)]
-    idx = resamples(len(clusters))
-    d = [g["n"] for g in clusters]
-    out = dict(n=len(rows), groups=len(clusters), methods={}, against=base, deltas={})
-    for m in methods:
-        out["methods"][m] = estimate([g[m] for g in clusters], d, idx)
-        if m != base:
-            delta = [g[m] - g[base] for g in clusters]
-            out["deltas"][m] = dict(**estimate(delta, d, idx), p_flip=exact_flip(delta),
-                                     gained=sum(r[m] > r[base] for r in rows),
-                                     lost=sum(r[m] < r[base] for r in rows))
-    return out
 
 
 def audit_store(folder: Path, path: Path) -> dict:
