@@ -8,12 +8,10 @@ All systems share the exact same interface:
 """
 import json
 import math
-from pathlib import Path
 
 from stateledger import llm
 from stateledger.ledger import FactLedger, TRACKED_SLOTS, normalize_value, values_match
-
-PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
+from stateledger.paths import PROMPTS
 
 
 def _prompt(name: str) -> str:

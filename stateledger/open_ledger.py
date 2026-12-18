@@ -1,9 +1,10 @@
 """Session-level open-schema adapter used in the external transfer experiments."""
 import math
 import re
-from pathlib import Path
 
-PROMPT = (Path(__file__).resolve().parents[1] / "prompts/open_ledger_extract.txt").read_text()
+from stateledger.paths import PROMPTS
+
+PROMPT = (PROMPTS / "open_ledger_extract.txt").read_text(encoding="utf-8")
 
 
 def cosine(a: list, b: list) -> float:

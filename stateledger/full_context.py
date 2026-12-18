@@ -2,11 +2,10 @@
 
 Prompts follow STALE/Evaluation/run_target_model.py so numbers are comparable with the paper.
 """
-from pathlib import Path
 
 from stateledger import llm, stale
+from stateledger.paths import PROMPTS
 
-PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 SYSTEM = {
     "question": (PROMPTS / "stale_target_question.txt").read_text(encoding="utf-8"),
     "task": (PROMPTS / "stale_target_task.txt").read_text(encoding="utf-8"),

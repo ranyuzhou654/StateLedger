@@ -5,7 +5,8 @@ from pathlib import Path
 
 import tiktoken
 
-ROOT = Path(__file__).resolve().parents[1]
+from stateledger.paths import ROOT
+
 RAW_PATH = ROOT / "data/raw/stale/T1_T2_400_FULL.json"
 DIMS = ["dim1", "dim2", "dim3"]
 

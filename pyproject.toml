@@ -1,10 +1,22 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "stateledger"
 version = "0.0.1"
 requires-python = ">=3.11"
+description = "Bitemporal fact memory and diagnostics for conversational agents"
+dependencies = ["openai>=1.40", "python-dotenv", "numpy>=1.26", "tiktoken"]
 
 [tool.setuptools]
-packages = ["stateledger", "stateledger.ledgerdial"]
+packages = ["stateledger", "stateledger.ledgerdial", "stateledger.prompts"]
+
+[tool.setuptools.package-dir]
+"stateledger.prompts" = "prompts"
+
+[tool.setuptools.package-data]
+"stateledger.prompts" = ["*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

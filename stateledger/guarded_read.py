@@ -1,10 +1,8 @@
 """Use the original transcript only when a known attribute has no recorded user version."""
 import json
-from pathlib import Path
 
 from stateledger.ledger import FactLedger, UNKNOWN
-
-PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
+from stateledger.paths import PROMPTS
 
 
 def guarded_messages(ledger: FactLedger, question: str, turns: list) -> tuple:

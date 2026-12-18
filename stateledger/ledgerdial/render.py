@@ -10,13 +10,12 @@ Turns that fail are re-rendered one at a time.
 import json
 import re
 from datetime import date
-from pathlib import Path
 
 from stateledger import llm
 from stateledger.ledgerdial import ontology as O
 from stateledger.ledgerdial.gold import NONE
+from stateledger.paths import PROMPTS
 
-PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
 RENDER_PROMPT = (PROMPTS / "ledgerdial_render.txt").read_text(encoding="utf-8")
 VERIFY_PROMPT = (PROMPTS / "ledgerdial_verify.txt").read_text(encoding="utf-8")
 

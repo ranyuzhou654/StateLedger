@@ -10,7 +10,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
-ROOT = Path(__file__).resolve().parents[1]
+from stateledger.paths import ROOT
+
 CACHE_DIR = ROOT / ".cache" / "llm"
 EMBED_CACHE_DIR = ROOT / ".cache" / "embed"
 
