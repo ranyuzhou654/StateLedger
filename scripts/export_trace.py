@@ -7,6 +7,7 @@ from pathlib import Path
 from stateledger.guarded_read import guarded_messages
 from stateledger.history import evidence_at
 from stateledger.ledger import FactLedger
+from stateledger.ledgerdial.explorer import archive_trace, as_html
 from stateledger.replay import CacheReplay
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,24 +104,19 @@ def export(split: str) -> list:
     return rendered
 
 
-def as_html(data: list, template: str) -> str:
-    if template.count("__TRACE_DATA__") != 1:
-        raise ValueError("Expected a single JSON payload")
-    # Escaping '<' keeps even an adversarial answer inside its JSON script element.
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return template.replace("__TRACE_DATA__", payload)
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--splits", choices=("test", "replication"), nargs="+", default=["replication", "test"])
     parser.add_argument("--out", type=Path, default=DEFAULT)
+    parser.add_argument("--archive", type=Path, help="Also store the primary results as compressed JSONL")
     args = parser.parse_args()
     data = [d for split in args.splits for d in export(split)]
     if len(data) != len({d["id"] for d in data}):
         raise ValueError("Duplicate dialogues")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(as_html(data, TEMPLATE.read_text()))
+    args.out.write_text(as_html(data, TEMPLATE.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+    if args.archive:
+        archive_trace(data, args.archive)
     print(args.out, len(data), "dialogues,", sum(len(d["questions"]) for d in data), "questions")
 
 

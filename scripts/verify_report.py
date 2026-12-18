@@ -233,7 +233,7 @@ def check_hashes(directory: Path, manifest: Optional[Path] = None) -> None:
     if not entries:
         raise ValueError("Empty checksum list")
     if manifest is None:
-        expected = {p.name for p in directory.iterdir() if p.suffix in (".csv", ".json", ".sha256")}
+        expected = {p.name for p in directory.iterdir() if p.suffix in (".csv", ".json", ".sha256", ".xz")}
         if entries != expected:
             raise ValueError("Unlisted evidence")
 

@@ -10,6 +10,7 @@ from stateledger.guarded_read import guarded_messages
 from stateledger.history import records_at
 from stateledger.ledger import FactLedger, audit_ledger_dialogue
 from stateledger.ledgerdial.diagnostics import active_at
+from stateledger.ledgerdial.explorer import as_html, load_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = {"current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
@@ -17,14 +18,6 @@ CURRENT = {"current_after_update", "correction", "evidence_withdrawal", "tempora
 RETRACTION = {"correction", "ever_after_correction", "evidence_withdrawal"}
 STRUCTURED = {"llm_free", "ablation_no_det", "stateledger_never", "stateledger_always"}
 METHODS = STRUCTURED | {"stateledger", "full_context", "window", "summary", "rag"}
-
-
-def load_trace(file: Path) -> list:
-    html = file.read_text(encoding="utf-8")
-    start = '<script id="data" type="application/json">'
-    if html.count(start) != 1:
-        raise ValueError("Expected one embedded trace")
-    return json.loads(html.split(start)[1].split("</script>", 1)[0])
 
 
 def replay_turn(ledger: FactLedger, step: dict) -> None:
@@ -142,19 +135,28 @@ def inspect(data: list, probe: str, through: int | None) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trace", type=Path, default=ROOT / "results/delivery/StateLedger-Trace.html")
+    parser.add_argument("--trace", type=Path, help="Read a .jsonl.xz archive or an existing HTML explorer")
+    parser.add_argument("--html", type=Path, nargs="?", const=ROOT / "results/delivery/StateLedger-Trace.html",
+                        help="Write the explorer after validating the complete trace")
     parser.add_argument("--evidence", type=Path, default=ROOT / "docs/report/evidence")
     parser.add_argument("--probe")
     parser.add_argument("--through", type=int)
     args = parser.parse_args()
-    data = load_trace(args.trace)
+    source = args.trace or args.evidence / "primary-trace.jsonl.xz"
+    if not args.trace and not source.exists():
+        source = ROOT / "results/delivery/StateLedger-Trace.html"
+    data = load_trace(source)
     if args.probe:
+        if args.html:
+            parser.error("--html needs the full replay, omit --probe")
         inspect(data, args.probe, args.through)
         return
     if args.through is not None:
         parser.error("--through requires --probe")
     if not data:
         raise ValueError("No dialogues")
+    if args.trace is None and {d["split"] for d in data} != {"test", "replication"}:
+        raise ValueError("The release must include both samples")
     with (args.evidence / "stale-use-audit.csv").open() as file:
         risk = {r["sha256"]: (int(r["blind"]), r["label"]) for r in csv.DictReader(file)}
     for split in sorted({d["split"] for d in data}):
@@ -173,6 +175,13 @@ def main():
         for d in sample:
             report.update(check_dialogue(d, src[d["id"]], table, marks, risk))
         print(split, dict(report))
+    if args.html:
+        if args.html.suffix.lower() != ".html":
+            parser.error("The explorer destination must end in .html")
+        template = (ROOT / "docs/report/trace-template.html").read_text(encoding="utf-8")
+        args.html.parent.mkdir(parents=True, exist_ok=True)
+        args.html.write_text(as_html(data, template), encoding="utf-8", newline="\n")
+        print(args.html)
 
 
 if __name__ == "__main__":

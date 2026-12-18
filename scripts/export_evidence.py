@@ -123,7 +123,7 @@ def main():
             export_gate(split.removesuffix("_gate"), args.dest)
         else:
             export_grouped(split, args.dest)
-    paths = sorted(p for p in args.dest.iterdir() if p.suffix in (".csv", ".sha256", ".json"))
+    paths = sorted(p for p in args.dest.iterdir() if p.suffix in (".csv", ".sha256", ".json", ".xz"))
     (args.dest / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in paths))
 
 

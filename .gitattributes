@@ -10,3 +10,5 @@ docs/report/evidence/*.json text eol=lf
 docs/report/generated/*.tex text eol=lf
 docs/report/evidence/*.sha256 text eol=lf
 docs/report/evidence/SHA256SUMS text eol=lf
+docs/report/evidence/*.xz binary
+docs/report/trace-template.html text eol=lf
