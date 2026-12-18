@@ -248,6 +248,20 @@ def judge_consistency(ds: dict, judged: dict) -> dict:
     return result
 
 
+def crossed_effects(scores: dict, ids: list, idx: np.ndarray) -> dict:
+    """Average over the two readers or writers, preserving the four paired cells on each draw."""
+    cells = [NEVER, "never_full", "rewrite_m3", REWRITE]
+    den = [scores[NEVER][uid]["n"] for uid in ids]
+    if any([scores[m][uid]["n"] for uid in ids] != den for m in cells):
+        raise ValueError("Crossed cells have different denominators")
+    rows = [[scores[m][uid]["ok"] for m in cells] for uid in ids]
+    return {
+        "writer": estimate([a + b - c - d for a, b, c, d in rows], [2*n for n in den], idx),
+        "reader": estimate([a - b + c - d for a, b, c, d in rows], [2*n for n in den], idx),
+        "interaction": estimate([(a - c) - (b - d) for a, b, c, d in rows], den, idx),
+    }
+
+
 def summarize(scores: dict, ids: list, full: bool) -> dict:
     ids = sorted(ids)
     idx = resamples(len(ids))
@@ -270,6 +284,8 @@ def summarize(scores: dict, ids: list, full: bool) -> dict:
                                                     "all_turns", "no_change")]
     comparisons += [(NEVER, REWRITE, "resolved"), (SL, B3, "resolved")]
     if "rewrite_m3" in scores:
+        if full:
+            summary["crossed"] = crossed_effects(scores, ids, idx)
         comparisons += [(x, y, "overall") for x, y in [
             (NEVER, "rewrite_m3"), ("never_full", REWRITE), (NEVER, "never_full"),
             ("rewrite_m3", REWRITE), (SL, "free_m3"), ("free_m3", B3)]]

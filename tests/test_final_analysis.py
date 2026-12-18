@@ -160,3 +160,20 @@ def test_cli_passes_both_matched_controls(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "argv", ["analyze_ledgerdial.py", "test", "--cross", "--operations"])
     mod.main()
     assert calls == [("test", True, True)]
+
+
+def test_crossed_effects_keep_the_four_cells_and_probe_weights_aligned():
+    from scripts.analyze_ledgerdial import crossed_effects
+
+    cells = ["stateledger_never", "never_full", "rewrite_m3", "ablation_no_det"]
+    counts = [(3, 1), (1, 1), (2, 0), (0, 1)]
+    scores = {m: {"a": dict(ok=a, n=3), "b": dict(ok=b, n=1)}
+              for m, (a, b) in zip(cells, counts)}
+    effects = crossed_effects(scores, ["a", "b"], resamples(2, 1000))
+    assert effects["writer"]["pct"] == 37.5
+    assert effects["reader"]["pct"] == 37.5
+    assert effects["interaction"]["pct"] == 25
+    assert effects["interaction"]["ci"] == [0, 100]
+    scores[cells[-1]]["b"]["n"] = 2
+    with pytest.raises(ValueError, match="denominators"):
+        crossed_effects(scores, ["a", "b"], resamples(2, 100))
