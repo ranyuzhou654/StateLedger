@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from stateledger import llm
+from stateledger.assisted_read import combine
 from stateledger.ledger import parse_query
 from stateledger.ledgerdial.ontology import SLOTS
 
@@ -38,7 +39,7 @@ def validate(questions: dict, variants: list) -> dict:
     return out
 
 
-def render(out: Path, path: Path, repeat: bool) -> None:
+def render(out: Path, path: Path, repeat: bool, challenge: bool = False) -> None:
     if path.exists():
         raise FileExistsError("Re-use the saved alternatives by omitting --generate")
     prompt = (ROOT / "prompts/paraphrase_questions.txt").read_text()
@@ -47,11 +48,13 @@ def render(out: Path, path: Path, repeat: bool) -> None:
     ep = llm.endpoint("GENERATOR")
     msgs = [{"role": "system", "content": prompt},
             {"role": "user", "content": json.dumps({"items": items}, ensure_ascii=False)}]
-    temperature = 0.85 if repeat else 0.0
+    temperature = 0.70 if challenge else (0.85 if repeat else 0.0)
     result, usage = llm.chat_json(msgs, ep, temperature=temperature, max_tokens=6144)
     config = dict(model=ep["model"], temperature=temperature, input=items,
                   prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(), usage=llm.sum_usage(usage))
     name = "query_generation_repeat.json" if repeat else "query_generation.json"
+    if challenge:
+        name = "query_generation_challenge.json"
     (out / name).write_text(json.dumps(config, indent=2) + "\n")
     rows = validate(questions, result["items"])
     path.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n")
@@ -83,15 +86,6 @@ def nearest(templates: dict) -> tuple:
         date = parse_query(question)[2] if item["intent"] == "as_of" else None
         predictions[question] = (item["slot"], item["intent"], date, None)
     return predictions, dict(model=model, anchors=anchors, write=llm.sum_usage([store]), read=llm.sum_usage([query]))
-
-
-def combine(question: str, retrieved: tuple) -> tuple:
-    """Keep explicit rule cues. Fill a missing slot and refine the default present intent."""
-    slot, kind, day, claim = parse_query(question)
-    slot = slot or retrieved[0]
-    if kind == "current" and slot == retrieved[0] and retrieved[1] != "as_of":
-        kind = retrieved[1]
-    return slot, kind, day, claim
 
 
 def evaluate(templates: dict, predictions: dict = None, seen: set = None) -> dict:
