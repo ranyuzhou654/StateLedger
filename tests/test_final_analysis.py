@@ -1,0 +1,92 @@
+import json
+from collections import Counter
+
+import pytest
+
+from scripts.analyze_ledgerdial import distractor_state, exact_flip, index_rows, late_group, paired, resamples
+from scripts.cross_ledger_readers import message
+
+
+def test_exact_flip_uses_dialogues_and_ties():
+    assert exact_flip([0] * 20) == 1
+    assert exact_flip([1, 1, 1, 1, 1] + [0] * 55) == 0.0625
+    assert exact_flip([2, -2, 1]) == 1
+
+
+def test_paired_rate_is_probe_weighted():
+    a = [Counter(ok=2, n=3), Counter(ok=0, n=1)]
+    b = [Counter(ok=1, n=3), Counter(ok=1, n=1)]
+    idx = resamples(2, 100)
+    assert paired(a, b, "overall", idx)["pct"] == 0
+    with pytest.raises(ValueError, match="denominator"):
+        paired(a, list(reversed(b)), "overall", idx)
+
+
+def test_reject_duplicate_rows(tmp_path):
+    path = tmp_path / "rows.jsonl"
+    path.write_text('{"key": "a"}\n' * 2)
+    with pytest.raises(ValueError, match="Duplicate"):
+        index_rows(path, "key")
+
+
+def test_loss_is_conditioned_on_a_correct_preceding_value():
+    d = {"events": [{"type": "historical", "turn": 2, "slot": "diet"}],
+         "ledger": {"user|diet": [{"value": "vegan", "status": "active", "source_turn": 0}]}}
+    old = dict(value="vegan", source_turn=0, closed_turn=2, status="superseded")
+    assert distractor_state(d, {})[2] == (False, False)
+    assert distractor_state(d, {"diet": [old]})[2] == (True, False)
+    assert distractor_state(d, {"diet": [dict(old, closed_turn=None, status="active")]})[2] == (True, True)
+
+
+def test_late_report_buckets():
+    event = dict(turn=0, slot="job.employer", type="late_update", time="2026-01-15", valid_from="2026-01-02")
+    question = dict(slot="job.employer", type="as_of")
+    d = {"events": [event], "turns": [{"user": "I forgot to tell you."}]}
+    assert late_group(d, question) == "untimed"
+    d["turns"][0]["user"] = "I switched jobs two weeks ago."
+    assert late_group(d, question) == "timed"
+    event["valid_from"] = event["time"]
+    assert late_group(d, question) == "same_day"
+
+
+def test_reader_cross_keeps_writer_evidence_and_filters_metadata():
+    version = dict(value="vegan", status="active", valid_from="2026-01-01", valid_to=None,
+                   source_turn=1, closed_turn=None, evidence="writer-specific evidence")
+    records = {"diet": [version]}
+    question = "What diet does the user currently follow?"
+    minimal = json.loads(message(records, question, "m3")[1]["content"])
+    assert minimal["ledger_evidence"]["resolved_value"] == "vegan"
+    full = message(records, question, "full")[1]["content"]
+    assert "writer-specific" not in full and '"source_turn": 1' in full
+
+
+def test_strict_and_dangling_slot_counts():
+    from stateledger.ledgerdial.diagnostics import dense_checkpoints
+
+    d = dict(events=[dict(turn=0, type="assertion")],
+             transitions={"0": [dict(entity="user", op="open", slot="pet", value="a dog named Pepper")]})
+    v = dict(value="Pepper", status="active", source_turn=0, closed_turn=None)
+    result = dense_checkpoints(d, {"pet": [v], "diet": [dict(v, value="keto")]})
+    assert result["expected_live"] == 1 and result["strict_miss"] == 1 and result["loose_miss"] == 0
+    assert result["expected_empty"] == 7 and result["spurious_live"] == 1
+
+
+def test_gate_does_not_conflate_trigger_and_repair():
+    from stateledger.ledgerdial.diagnostics import gate_outcomes
+
+    d = dict(events=[dict(turn=0, type="hypothetical")], transitions={"0": []})
+    bad = {"diet": [dict(source_turn=0, closed_turn=None, status="active", value="keto")]}
+    stores = {"always": {}, "never": bad, "selective": bad}
+    result = gate_outcomes(d, stores, set())
+    assert result["always_improved"] == 1 and result["always_improved_on_reviewed"] == 0
+    assert result["selective_improved"] == 0 and result["required"] == 0
+
+
+def test_ablation_masks_types_without_altering_candidates():
+    from stateledger.ledgerdial.diagnostics import assertion_only
+
+    turn = dict(turn=0, time="2026-01-01", user="Imagine trying a keto diet.")
+    event = dict(utterance_type="hypothetical", slot="diet", value="keto", entity="user")
+    records = assertion_only([turn], [[event]])
+    assert records["diet"][0]["value"] == "keto"
+    assert event["utterance_type"] == "hypothetical"

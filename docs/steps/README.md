@@ -22,3 +22,4 @@
 | 15 | [60 段冻结独立测试集全 9 方法评测、LongMemEval 迁移检查与终版海报刷新](15-frozen-test60-longmemeval-and-final-posters.md) | 2026-12-02 |
 | 16 | [核对冻结历史并预先锁定复验方案](16-replication-protocol.md) | 2026-12-18 |
 | 17 | [生成并审计第二批 60 段对话](17-replication-data.md) | 2026-12-18 |
+| 18 | [重放账本，分开检查事实丢失、来源与裁决收益](18-trace-audit.md) | 2026-12-18 |

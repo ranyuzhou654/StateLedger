@@ -4,6 +4,8 @@ tiktoken
 tqdm
 huggingface_hub
 pytest
+numpy>=1.26
+mlx-lm==0.32.2; sys_platform == "darwin" and platform_machine == "arm64"
 # CUPMem baseline (external/STALE/cup_mem) needs these for its local embedding model
 httpx
 torch
