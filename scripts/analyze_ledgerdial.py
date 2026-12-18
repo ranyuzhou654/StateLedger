@@ -3,7 +3,6 @@ import argparse
 import csv
 import hashlib
 import json
-import random
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -13,6 +12,7 @@ import numpy as np
 from stateledger.ledger import FactLedger, audit_ledger_dialogue, values_match
 from stateledger.ledgerdial.diagnostics import active_at, dense_checkpoints
 from stateledger.ledgerdial.validate import check_data
+from stateledger.paired_stats import estimate, exact_flip, resamples
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = {"current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
@@ -190,35 +190,6 @@ def count_losses(d: dict, traces: dict, scores: dict) -> None:
             if m in (SL, B3) and pairs[B3][t][0] and pairs[SL][t][0]:
                 counts["matched_at_risk"] += 1
                 counts["matched_lost"] += int(not after)
-
-
-def exact_flip(deltas: list) -> float:
-    """Two-sided test under exchangeability of paired method labels within each dialogue."""
-    mass = Counter({0: 1})
-    for x in deltas:
-        if x:
-            new = Counter()
-            for current, ways in mass.items():
-                new[current + x] += ways
-                new[current - x] += ways
-            mass = new
-    observed = abs(sum(deltas))
-    return sum(n for k, n in mass.items() if abs(k) >= observed) / sum(mass.values())
-
-
-def resamples(n: int, draws: int = 10000) -> np.ndarray:
-    rng = random.Random(0)
-    return np.array([rng.choices(range(n), k=n) for _ in range(draws)])
-
-
-def estimate(num: list, den: list, idx: np.ndarray) -> dict:
-    if len(num) != len(den) or not sum(den):
-        raise ValueError("Metric needs an aligned, nonempty denominator")
-    n = np.asarray(num)[idx].sum(axis=1)
-    d = np.asarray(den)[idx].sum(axis=1)
-    values = np.sort(n[d > 0] * 100.0 / d[d > 0])
-    return dict(num=sum(num), den=sum(den), pct=round(100 * sum(num) / sum(den), 3),
-                ci=[round(float(values[int(len(values) * q)]), 3) for q in (.025, .975)])
 
 
 def paired(a: list, b: list, metric: str, idx: np.ndarray) -> dict:

@@ -1,0 +1,86 @@
+import json
+
+import pytest
+
+from scripts.run_transfer import messages, visible_data
+from stateledger.open_ledger import active_facts, apply_session, extract_message, retrieve, topic_match, user_turns
+from stateledger.replay import CacheReplay
+
+
+def test_only_input_text_reaches_predictions():
+    hidden = "DO_NOT_SHOW"
+    example = dict(question_id="u1", question="Where?", answer=hidden, question_date="2026-03-01",
+                   answer_session_ids=[hidden], haystack_dates=["2026-01-01"],
+                   haystack_sessions=[[dict(role="assistant", content=hidden),
+                                       dict(role="user", content="I live in Oslo.", has_answer=hidden)]])
+    item = visible_data(example, "lme")
+    assert hidden not in json.dumps(item)
+    public = user_turns(item["sessions"], item["dates"])
+    assert public[0]["turn"] == 1
+    msg = extract_message(item["sessions"][0], 0, item["dates"][0])
+    assert msg[1]["content"] == "Session 1 (Date: 2026-01-01):\n- I live in Oslo."
+    stale = dict(uid="u2", M_old=hidden, M_new=hidden, explanation=hidden, relevant_session_index=[0, 1],
+                 timestamps=item["dates"], haystack_session=example["haystack_sessions"],
+                 probing_queries={f"dim{i}_query": f"Q{i}" for i in range(1, 4)})
+    assert hidden not in json.dumps(visible_data(stale, "stale"))
+    assert "relevant_session_index" not in visible_data(stale, "stale")
+
+
+def test_open_topic_rules_and_corrections():
+    assert topic_match("best_5k_time", "personal_best_time")
+    assert not topic_match("city", "car")
+    ledger = {}
+    def write(kind, value, i):
+        apply_session(ledger, {"events": [dict(utterance_type=kind, topic="Home City", value=value)]}, i, str(i))
+    write("assertion", "Oslo", 0)
+    write("historical", "New York", 1)
+    write("hypothetical", "Milan", 2)
+    write("reaffirmation", "Oslo", 3)
+    write("third_party", "Cairo", 4)
+    write("correction", "Berlin", 5)
+    assert [v["status"] for v in ledger["home_city"]] == ["retracted", "superseded", "active"]
+    assert active_facts(ledger) == [{"session": 5, "text": "home_city: Berlin (updated 5)"}]
+
+
+def test_retrieval_order_and_hybrid_context():
+    turns = [dict(text="first"), dict(text="second"), dict(text="third")]
+    vectors = [[0.7, 0.3], [0, 1], [1, 0]]
+    assert retrieve(turns, vectors, [1, 0], 2, True) == [turns[0], turns[2]]
+    assert retrieve(turns, vectors, [1, 0], 2, False) == [turns[2], turns[0]]
+    with pytest.raises(ValueError):
+        retrieve(turns, vectors[:2], [1, 0], 2, False)
+    facts = [dict(text="active")]
+    def content(method):
+        return messages("lme", method, turns, facts, "qa", "What?", "2026")[1]["content"]
+    assert "active" not in content("rag") and "third" not in content("stateledger_open")
+    assert content("hybrid").count("active") == 1 and content("hybrid").count("third") == 1
+
+
+def test_cache_replay_must_stop_on_missing_model_output():
+    with pytest.raises(FileNotFoundError, match="cache"):
+        CacheReplay("unit-test-never-loaded").chat_batch([[{"role": "user", "content": "test"}]])
+
+
+def test_untruncated_control_includes_assistant_without_annotations():
+    from scripts.run_transfer import lme_controls
+
+    row = dict(question_id="x", question="When?", answer="hidden",
+               question_date="2026-01-06", haystack_dates=["2026-01-01"],
+               haystack_sessions=[[dict(role="assistant", content="opening" + "a" * 15000),
+                                   dict(role="user", content="Hello", has_answer="hidden")]])
+    result = lme_controls([row], [visible_data(row, "lme")])
+    assert "opening" in result["untruncated"][0][1]["content"]
+    assert "opening" not in result["all_user"][0][1]["content"]
+    assert "hidden" not in json.dumps(result)
+
+
+def test_history_grouping_is_transitive_and_deltas_are_question_weighted():
+    from scripts.analyze_transfer import comparisons, history_groups
+
+    cases = {q: {"haystack_session_ids": ss}
+             for q, ss in [("a", ["1"]), ("b", ["2"]), ("a_abs", ["3"]), ("c", ["2", "3"]), ("d", ["4"])]}
+    groups = history_groups(cases)
+    assert groups["a"] == groups["c"] == groups["b"] == groups["a_abs"] != groups["d"]
+    rows = [{"group": g, "one": int(uid != "d"), "two": int(uid == "d")} for uid, g in groups.items()]
+    result = comparisons(rows, ["one", "two"], "two")
+    assert result["groups"] == 2 and result["deltas"]["one"]["pct"] == 60

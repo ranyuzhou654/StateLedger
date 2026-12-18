@@ -1,48 +1,23 @@
 """External transfer check on LongMemEval knowledge-update (all 78 items, oracle sessions).
 
 Compares 3 controlled systems on the exact same Qwen3-4B-Instruct-2507 backbone & BAAI/bge-m3 embedding:
-  - full_context: full multi-session transcript
-  - rag: turn-level BAAI/bge-m3 top-4 retrieval
+  - full_context: last 14,000 characters of the multi-session transcript
+  - rag: user-turn BAAI/bge-m3 top-5 retrieval
   - stateledger_open: session-level open-schema typed event extraction + deterministic versioned ledger
 """
 import argparse
 import hashlib
 import json
-import math
-import re
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from tqdm import tqdm
 
-from stateledger import llm
+from stateledger import llm, open_ledger as ol
 from stateledger.mlx_batch import MLXBatchEngine
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "prompts"
-
-
-def _cosine(a: list, b: list) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    return dot / (na * nb) if na and nb else 0.0
-
-
-def _norm_topic(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", str(s or "").lower()).strip("_")
-
-
-def _topic_match(t1: str, t2: str) -> bool:
-    if t1 == t2:
-        return True
-    s1 = {w for w in t1.split("_") if len(w) > 2}
-    s2 = {w for w in t2.split("_") if len(w) > 2}
-    if not s1 or not s2:
-        return False
-    inter = len(s1 & s2)
-    return inter / min(len(s1), len(s2)) >= 0.67
 
 
 def _fmt_session(idx: int, date_str: str, session: list) -> str:
@@ -53,16 +28,8 @@ def _fmt_session(idx: int, date_str: str, session: list) -> str:
     return "\n".join(lines)
 
 
-def _user_turns(sessions: list, dates: list) -> list[dict]:
-    out = []
-    for si, (sess, dt) in enumerate(zip(sessions, dates)):
-        for ti, m in enumerate(sess):
-            if m["role"] == "user":
-                out.append({"session": si, "date": dt, "text": f"[Session {si+1} | {dt}] User: {m['content']}"})
-    return out
-
-
-def judge_lme(items: list[dict], preds: dict[str, list[str]], judge_ep: dict, batch_size: int = 24) -> dict:
+def judge_lme(items: list[dict], preds: dict[str, list[str]], judge_ep: dict,
+              batch_size: int = 24, require_cached: bool = False) -> dict:
     judge_prompt = (PROMPTS / "longmemeval_judge.txt").read_text(encoding="utf-8")
     cdir = ROOT / ".cache" / "judge_lme"
     cdir.mkdir(parents=True, exist_ok=True)
@@ -84,6 +51,8 @@ def judge_lme(items: list[dict], preds: dict[str, list[str]], judge_ep: dict, ba
         else:
             uncached.append((jk, it, cp))
 
+    if require_cached and uncached:
+        raise FileNotFoundError(f"{len(uncached)} judge decisions missing during replay")
     for start in tqdm(range(0, len(uncached), batch_size), desc="judge_lme"):
         chunk = uncached[start:start + batch_size]
         payload = [
@@ -112,7 +81,8 @@ def main():
     ap.add_argument("--backbone", default="mlx-community/Qwen3-4B-Instruct-2507-4bit")
     ap.add_argument("--embed", default="BAAI/bge-m3")
     ap.add_argument("--judge", default="gemini-3.1-flash-lite")
-    ap.add_argument("--batch-size", type=int, default=26)
+    ap.add_argument("--batch-size", type=int, default=6)
+    ap.add_argument("--replay", action="store_true", help="Require cached generation and judge outputs")
     args = ap.parse_args()
 
     raw = json.loads(args.data.read_text(encoding="utf-8"))
@@ -120,11 +90,16 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     print(f"Loaded {len(items)} LongMemEval knowledge-update items.")
 
-    engine = MLXBatchEngine(args.backbone, batch_size=args.batch_size)
+    if args.replay:
+        from stateledger.replay import CacheReplay
+        if args.out.resolve() == (ROOT / "results/longmemeval_ku").resolve():
+            ap.error("Recount into a separate --out directory to retain the original usage record")
+        engine = CacheReplay(args.backbone)
+    else:
+        engine = MLXBatchEngine(args.backbone, batch_size=args.batch_size)
     ans_prompt = (PROMPTS / "baseline_answer.txt").read_text(encoding="utf-8")
-    ext_prompt = (PROMPTS / "open_ledger_extract.txt").read_text(encoding="utf-8")
 
-    # 1. Full Context
+    # Keep the original tail control for historical comparability.
     t0 = time.perf_counter()
     fc_msgs = []
     for it in items:
@@ -132,7 +107,6 @@ def main():
             _fmt_session(si, dt, s)
             for si, (s, dt) in enumerate(zip(it["haystack_sessions"], it["haystack_dates"]))
         )
-        # Truncate extreme single sessions safely to ~12k chars (~3k tokens) preserving chronological order
         if len(ctx) > 14000:
             ctx = ctx[-14000:]
         fc_msgs.append([
@@ -148,17 +122,14 @@ def main():
     rag_msgs = []
     rag_w_recs, rag_r_recs = [], []
     for it in items:
-        turns = _user_turns(it["haystack_sessions"], it["haystack_dates"])
+        turns = ol.user_turns(it["haystack_sessions"], it["haystack_dates"])
         t_rec = llm.embed([t["text"] for t in turns], model=args.embed)
         q_rec = llm.embed([it["question"]], model=args.embed)
         rag_w_recs.append(t_rec)
         rag_r_recs.append(q_rec)
         qv = q_rec["vectors"][0]
-        top = sorted(
-            ((_cosine(qv, v), i, t) for i, (v, t) in enumerate(zip(t_rec["vectors"], turns))),
-            key=lambda x: x[0], reverse=True,
-        )[:5]
-        ctx = "\n\n".join(t["text"] for _, _, t in sorted(top, key=lambda x: x[1]))
+        top = ol.retrieve(turns, t_rec["vectors"], qv, 5, chronological=True)
+        ctx = "\n\n".join(t["text"] for t in top)
         rag_msgs.append([
             {"role": "system", "content": ans_prompt},
             {"role": "user", "content": f"Retrieved user turns (question date: {it['question_date']}):\n{ctx}\n\nQuestion: {it['question']}"},
@@ -172,13 +143,7 @@ def main():
     ext_msgs, ext_coords = [], []
     for ii, it in enumerate(items):
         for si, (s, dt) in enumerate(zip(it["haystack_sessions"], it["haystack_dates"])):
-            user_only = "\n".join(f"- {m['content']}" for m in s if m["role"] == "user")
-            if len(user_only) > 6000:
-                user_only = user_only[:6000]
-            ext_msgs.append([
-                {"role": "system", "content": ext_prompt},
-                {"role": "user", "content": f"Session {si+1} (Date: {dt}):\n{user_only}"},
-            ])
+            ext_msgs.append(ol.extract_message(s, si, dt))
             ext_coords.append((ii, si, dt))
     ext_out = engine.chat_json_batch(ext_msgs, max_tokens=512)
 
@@ -186,47 +151,17 @@ def main():
     sl_w_recs = []
     for (ii, si, dt), (data, recs) in zip(ext_coords, ext_out):
         sl_w_recs.extend(recs)
-        for ev in data.get("events") or []:
-            if not isinstance(ev, dict):
-                continue
-            utype = str(ev.get("utterance_type") or "assertion").lower()
-            topic = _norm_topic(ev.get("topic") or "")
-            val = str(ev.get("value") or "").strip()
-            if not topic or not val or utype in ("hypothetical", "third_party"):
-                continue
-            # Match existing similar topic key to preserve deterministic superseding in open schema
-            matched_key = next((k for k in ledgers[ii] if _topic_match(k, topic)), topic)
-            vers = ledgers[ii].setdefault(matched_key, [])
-            if utype == "historical":
-                vers.append({"value": val, "status": "superseded", "date": dt, "session": si + 1})
-            elif utype == "reaffirmation":
-                if not any(r["status"] == "active" for r in vers):
-                    vers.append({"value": val, "status": "active", "date": dt, "session": si + 1})
-            elif utype == "correction":
-                for r in vers:
-                    if r["status"] == "active":
-                        r["status"] = "retracted"
-                vers.append({"value": val, "status": "active", "date": dt, "session": si + 1})
-            else:  # assertion / temporal_update
-                for r in vers:
-                    if r["status"] == "active":
-                        r["status"] = "superseded"
-                vers.append({"value": val, "status": "active", "date": dt, "session": si + 1})
+        ol.apply_session(ledgers[ii], data, si, dt)
 
-    # M3 Active-filtered retrieval: embed active facts + query to pass ONLY relevant active facts (+ top-2 turns fallback)
-    sl_msgs = []
+    sl_msgs, sl_r_recs = [], []
     for ii, it in enumerate(items):
-        active_facts = [
-            f"{k}: {r['value']} (updated {r['date']})"
-            for k, vs in ledgers[ii].items()
-            for r in vs if r["status"] == "active"
-        ]
-        # Retrieve top-8 relevant active facts via BGE-M3 if many
+        active_facts = [r["text"] for r in ol.active_facts(ledgers[ii])]
         if len(active_facts) > 10:
-            f_vec = llm.embed(active_facts, model=args.embed)["vectors"]
-            q_vec = llm.embed([it["question"]], model=args.embed)["vectors"][0]
-            scored = sorted(zip(f_vec, active_facts), key=lambda x: _cosine(q_vec, x[0]), reverse=True)[:10]
-            active_facts = [f for _, f in scored]
+            facts = llm.embed(active_facts, model=args.embed)
+            query = llm.embed([it["question"]], model=args.embed)
+            sl_w_recs.append(facts)
+            sl_r_recs.append(query)
+            active_facts = ol.retrieve(active_facts, facts["vectors"], query["vectors"][0], 10, chronological=False)
         fact_block = "\n".join(f"- {f}" for f in active_facts) or "(No active facts extracted)"
         sl_msgs.append([
             {"role": "system", "content": ans_prompt},
@@ -238,13 +173,13 @@ def main():
 
     preds = {"full_context": fc_ans, "rag": rag_ans, "stateledger_open": sl_ans}
     judge_ep = llm.endpoint("JUDGE", model_override=args.judge)
-    verdicts = judge_lme(items, preds, judge_ep)
+    verdicts = judge_lme(items, preds, judge_ep, require_cached=args.replay)
 
     summary = {"n_items": len(items), "backbone": args.backbone, "embed": args.embed, "judge": args.judge, "methods": {}}
     usage_map = {
         "full_context": {"write": llm.sum_usage([]), "read": llm.sum_usage(fc_recs)},
         "rag": {"write": llm.sum_usage(rag_w_recs), "read": llm.sum_usage(rag_r_recs + rag_ans_recs)},
-        "stateledger_open": {"write": llm.sum_usage(sl_w_recs), "read": llm.sum_usage(sl_ans_recs)},
+        "stateledger_open": {"write": llm.sum_usage(sl_w_recs), "read": llm.sum_usage(sl_r_recs + sl_ans_recs)},
     }
     for m, ans_list in preds.items():
         rows = []

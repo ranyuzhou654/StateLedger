@@ -7,22 +7,16 @@ from pathlib import Path
 from stateledger import llm
 from stateledger.ledger import FactLedger, audit_ledger_dialogue, values_match
 from stateledger.ledgerdial.diagnostics import assertion_only, gate_outcomes, value_ablation
-from stateledger.mlx_batch import MLXBatchEngine
+from stateledger.replay import CacheReplay
 from run_ledgerdial_batch import _extract_all_turns, run_stateledger_variant
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class CacheReplay(MLXBatchEngine):
-    """Reuse the runner's serialization and JSON handling, but fail closed on a cache miss."""
-
+class TraceReplay(CacheReplay):
     def __init__(self, model_id: str):
-        self.model_id = model_id
-        self.batch_size = 1
+        super().__init__(model_id)
         self.adjudications = []
-
-    def _tokenize(self, messages: list) -> list:
-        raise FileNotFoundError("Prediction is absent from the MLX cache, replay stopped")
 
     def chat_json_batch(self, batch_messages: list, max_tokens: int = 512) -> list:
         for messages in batch_messages:
@@ -81,7 +75,7 @@ def main():
         json.loads, (run / f"traces_stateledger_{m}.jsonl").read_text().splitlines())}
         for m in ("never", "always")}
     judged = {r["probe"]: r for r in map(json.loads, (run / "judged_stateledger.jsonl").read_text().splitlines())}
-    engine = CacheReplay(config["backbone"]["model"])
+    engine = TraceReplay(config["backbone"]["model"])
     events, recs = _extract_all_turns(dialogues, engine)
     # One dialogue at a time retains the identity of turns with more than one candidate.
     support, counts, oracle = defaultdict(Counter), Counter(), Counter()

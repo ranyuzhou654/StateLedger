@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from analyze_ledgerdial import (NEVER, SL, dialogue_counts, digest, index_rows, paired, read_method, resamples)
-from audit_extraction import CacheReplay
+from stateledger.replay import CacheReplay
 from stateledger import llm
 from stateledger.guarded_read import guarded_messages
 from stateledger.ledger import FactLedger
