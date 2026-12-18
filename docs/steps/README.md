@@ -69,3 +69,4 @@
 | 62 | [固定第二种模型的写入复核并用原模型验证](62-writer-backbone-protocol.md) | 2026-12-19 |
 | 63 | [检验生效前一天与生效日的两个取值](63-calendar-boundaries.md) | 2026-12-19 |
 | 64 | [固定精确和含糊时间的配对输入与日历计算规则](64-calendar-protocol.md) | 2026-12-19 |
+| 65 | [让历史证据指向实际使用的事实版本](65-cite-historical-version.md) | 2026-12-19 |

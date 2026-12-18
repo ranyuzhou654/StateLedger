@@ -53,8 +53,16 @@ def check_dialogue(d: dict, src: dict, table: dict, labels: dict, risk: dict) ->
         if records_at(d["records"], turn["turn"]) != {s: vs for s, vs in now.items() if vs}:
             raise ValueError(f"Failed to reproduce {uid} at turn {turn['turn']}")
         for q in d["questions"]:
-            if system.read_evidence(q["question"])["resolved_value"] != q["snapshots"][turn["turn"]]:
+            packet = system.read_evidence(q["question"])
+            if packet["resolved_value"] != q["snapshots"][turn["turn"]]:
                 raise ValueError(f"Snapshot mismatch in {q['id']}")
+            source = packet.get("supporting_record")
+            if source and (source["source_turn"] > turn["turn"] or source["value"] != packet["resolved_value"]):
+                raise ValueError(f"Wrong version in {q['id']}")
+            if source and packet["intent"] == "as_of":
+                day = packet["query_date"]
+                if day < source["valid_from"] or (source["valid_to"] is not None and day >= source["valid_to"]):
+                    raise ValueError(f"Cited interval excludes query date in {q['id']}")
         result.update(turns=1, readings=len(d["questions"]), reviews=len(step["reviews"]))
     if system.user_records_by_slot() != d["records"]:
         raise ValueError(f"Ledger drift in {uid}")

@@ -355,16 +355,19 @@ class FactLedger:
             return live[-1]["value"]
         return UNKNOWN
 
-    def past_value(self, slot: str, entity: str = "user") -> str:
-        """Most recent value replaced during the conversation (prefers closed_turn-ordered superseded versions)."""
+    def _past_record(self, slot: str, entity: str) -> dict | None:
         versions = self.records.get(self._key(entity, slot), [])
         superseded = [r for r in versions if r["status"] == "superseded"]
         if not superseded:
-            return UNKNOWN
-        # Prefer versions that were actually superseded by a later turn (valid_to != distant past historical).
+            return None
+        # Prefer a version replaced while active to a retrospective anecdote.
         replaced = [r for r in superseded if r["closed_turn"] != r["source_turn"]]
         pool = replaced or superseded
-        return pool[-1]["value"]
+        return pool[-1]
+
+    def past_value(self, slot: str, entity: str = "user") -> str:
+        record = self._past_record(slot, entity)
+        return record["value"] if record else UNKNOWN
 
     def ever_value(self, slot: str, entity: str = "user") -> str:
         versions = self.records.get(self._key(entity, slot), [])
@@ -375,13 +378,17 @@ class FactLedger:
             return NONE
         return UNKNOWN
 
-    def value_as_of(self, slot: str, day: str, entity: str = "user") -> str:
+    def _record_as_of(self, slot: str, day: str, entity: str) -> dict | None:
         versions = self.records.get(self._key(entity, slot), [])
         for r in reversed(versions):
             if r["status"] in ("active", "superseded"):
                 if r["valid_from"] <= day and (r["valid_to"] is None or day < r["valid_to"]):
-                    return r["value"]
-        return UNKNOWN
+                    return r
+        return None
+
+    def value_as_of(self, slot: str, day: str, entity: str = "user") -> str:
+        record = self._record_as_of(slot, day, entity)
+        return record["value"] if record else UNKNOWN
 
     def read_evidence(self, question: str) -> dict:
         """Deterministically parse query intent, retrieve minimal intent-filtered evidence, and check premises.
@@ -396,10 +403,15 @@ class FactLedger:
 
         versions = self.slot_history("user", slot)
 
+        def _support(record: dict | None) -> dict | None:
+            if record is None:
+                return None
+            return {k: record[k] for k in ("value", "valid_from", "valid_to", "source_turn")}
+
         def _cite(val: str, statuses: tuple[str, ...]) -> dict | None:
             for r in reversed(versions):
                 if r["status"] in statuses and r["value"] == val:
-                    return {k: r[k] for k in ("value", "valid_from", "valid_to", "source_turn")}
+                    return _support(r)
             return None
 
         if intent == "premise":
@@ -417,13 +429,13 @@ class FactLedger:
             }
 
         if intent == "as_of" and query_date:
-            val = self.value_as_of(slot, query_date)
-            rec = _cite(val, ("active", "superseded"))
+            rec = _support(self._record_as_of(slot, query_date, "user"))
+            val = rec["value"] if rec else UNKNOWN
             return {"slot": slot, "intent": "as_of", "query_date": query_date, "resolved_value": val, "supporting_record": rec}
 
         if intent == "past":
-            val = self.past_value(slot)
-            rec = _cite(val, ("superseded",))
+            rec = _support(self._past_record(slot, "user"))
+            val = rec["value"] if rec else UNKNOWN
             return {"slot": slot, "intent": "past", "resolved_value": val, "supporting_record": rec}
 
         if intent == "ever":

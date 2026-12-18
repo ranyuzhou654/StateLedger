@@ -38,3 +38,36 @@ def test_retraction_does_not_erase_the_original_observation():
     with pytest.raises(ValueError):
         records_at({"diet": [{"source_turn": 0}]}, 1)
     assert records_at({"diet": []}, 0) == {}
+
+
+def test_date_cites_the_earlier_occurrence_after_a_return_move():
+    ledger = FactLedger()
+    for i, city in enumerate(["Austin", "Boston", "Austin"]):
+        ledger.apply_event(dict(slot="residence.city", utterance_type="assertion", value=city), i,
+                           f"2026-0{i+1}-01")
+
+    def ask(date):
+        return ledger.read_evidence(f"Which city did the user live in on {date}?")
+
+    first, second = ask("January 5, 2026"), ask("March 1, 2026")
+    assert first["resolved_value"] == second["resolved_value"] == "Austin"
+    assert first["supporting_record"]["source_turn"] == 0
+    assert first["supporting_record"]["valid_to"] == "2026-02-01"
+    assert second["supporting_record"]["source_turn"] == 2
+    assert ask("February 1, 2026")["supporting_record"]["source_turn"] == 1
+    assert ask("December 1, 2025")["supporting_record"] is None
+    first["supporting_record"]["value"] = "Changed outside"
+    assert ledger.value_as_of("residence.city", "2026-01-05") == "Austin"
+
+
+def test_past_does_not_cite_a_later_anecdote_with_the_same_name():
+    ledger = FactLedger()
+    for i, city in enumerate(["Austin", "Boston"]):
+        ledger.apply_event(dict(slot="residence.city", utterance_type="assertion", value=city), i,
+                           f"2026-0{i+1}-01")
+    ledger.apply_event(dict(slot="residence.city", utterance_type="historical", value="Austin", year=2014),
+                       2, "2026-03-01")
+    result = ledger.read_evidence("Which city did the user live in before their most recent move?")
+    assert result["resolved_value"] == "Austin"
+    assert result["supporting_record"]["source_turn"] == 0
+    assert result["supporting_record"]["valid_from"] == "2026-01-01"
