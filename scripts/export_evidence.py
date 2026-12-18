@@ -106,6 +106,13 @@ def export_grouped(tag: str, dest: Path) -> None:
     selected = {k: results[k] for k in keys if k in results}
     if tag == "contrast":
         selected["existence"] = results["by_set"]["existence"]
+        selected.update({key: results[key] for key in ("current", "ever")})
+    if tag in ("lme", "lme_replay", "stale"):
+        usage = {m: row["usage"] for m, row in results["run"]["methods"].items()}
+        if tag.startswith("lme"):
+            usage["full_context"] = results["full_context_usage"]
+        (dest / f"{tag}-usage.json").write_text(json.dumps(usage, indent=2) + "\n")
+        (dest / f"{tag}-extraction.json").write_text(json.dumps(results["run"]["extraction"], indent=2) + "\n")
     if tag.endswith("_names"):
         selected.update({k: results[k] for k in ("unique", "grade", "review")})
     if tag.endswith("_misuse"):
@@ -145,6 +152,8 @@ def main():
             export_gate(split.removesuffix("_gate"), args.dest)
         else:
             export_grouped(split, args.dest)
+    if set(args.splits) >= set(all_sets):
+        (args.dest / "cache-timing.json").write_bytes((ROOT / "results/cache_benchmark/results.json").read_bytes())
     paths = sorted(p for p in args.dest.iterdir() if p.suffix in (".csv", ".sha256", ".json", ".xz"))
     (args.dest / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in paths))
 

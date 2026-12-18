@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import random
+import statistics
 from collections import Counter, defaultdict
 from itertools import product
 from math import comb
@@ -365,9 +366,56 @@ def check_misuse(rows: list, labels: list) -> None:
                 raise ValueError(f"Inconsistent flags at {r['probe']}/{method}")
 
 
+def check_usage(usage: dict, extraction: dict, history_count: int, questions: int) -> None:
+    """Count embedding calls once per batch, generation once per question, extraction retries as calls."""
+    metrics = ("calls", "cached_calls", "prompt_tokens", "completion_tokens")
+    for m, u in usage.items():
+        for part in u.values():
+            if any(type(part[k]) is not int or part[k] < 0 for k in metrics) or part["cached_calls"] > part["calls"]:
+                raise ValueError(f"Invalid token accounting: {m}")
+        if m == "full_context":
+            if u["write"]["calls"] != 0 or u["read"]["calls"] != questions:
+                raise ValueError("Unexpected tail baseline cost")
+            continue
+        for side, a, b in (("write", "extraction", "indexing"), ("read", "query", "generation")):
+            if any(u[side][k] != u[a][k] + u[b][k] for k in metrics):
+                raise ValueError(f"Incorrect {side} accounting for {m}")
+        uses_raw = m in ("rag", "hybrid")
+        uses_facts = m not in ("rag", "all_user", "untruncated")
+        facts = extraction["ranked_histories"] if uses_facts else 0
+        requests = dict(extraction=extraction["sessions"] + extraction["retries"] if uses_facts else 0,
+                        indexing=facts + (history_count if uses_raw else 0),
+                        query=history_count if uses_raw else facts, generation=questions)
+        if any(u[key]["calls"] != count for key, count in requests.items()):
+            raise ValueError(f"Call count mismatch for {m}")
+
+
+def check_timing(data: dict) -> None:
+    cfg = data["config"]
+    if set(cfg["methods"]) != set(data["methods"]) or len(data["methods"]) != 9 or cfg["warm_repeats"] != 3:
+        raise ValueError("Missing benchmark measurements")
+    for m, t in data["methods"].items():
+        cold, warm = t["cold"], t["warm"]
+        if (len(warm) != cfg["warm_repeats"] or t["warm_median_s"] != statistics.median(w["seconds"] for w in warm)
+                or any(w["seconds"] <= 0 or w["sha256"] != cold["sha256"] for w in [cold, *warm])):
+            raise ValueError(f"Timing or replay mismatch for {m}")
+        for side in ("write", "read", "adjudicator"):
+            for w in warm:
+                a, b = cold["usage"][side], w["usage"][side]
+                if b["cached_calls"] != b["calls"] or any(a[k] != b[k] for k in
+                                                         ("calls", "prompt_tokens", "completion_tokens")):
+                    raise ValueError(f"Cache replay changed for {m}/{side}")
+
+
 def verify_grouped(directory: Path, tag: str) -> None:
     rows = read_csv(directory / f"{tag}.csv")
     spec = json.loads((directory / f"{tag}-scores.json").read_text())
+    if tag in ("lme", "lme_replay", "stale"):
+        usage = json.loads((directory / f"{tag}-usage.json").read_text())
+        extraction = json.loads((directory / f"{tag}-extraction.json").read_text())
+        if set(usage) != set(spec["all"]["methods"]):
+            raise ValueError(f"Missing costs for {tag}")
+        check_usage(usage, extraction, len({r["id"] for r in rows}), len(rows))
     if tag.endswith("_misuse"):
         check_misuse(rows, read_csv(directory / "stale-use-audit.csv"))
         if set(spec) != {"all", "original", "abstain", "correct", "excluding_dates", "post", "post_full"}:
@@ -390,6 +438,8 @@ def verify_grouped(directory: Path, tag: str) -> None:
                     raise ValueError(f"Macro score mismatch for {tag}/{m}")
             continue
         methods = list(table["methods"])
+        if table["against"] not in methods or set(table["deltas"]) != set(methods) - {table["against"]}:
+            raise ValueError(f"Unpaired method in {tag}/{key}")
         subset = rows
         if tag.endswith("_misuse"):
             if key == "excluding_dates":
@@ -400,6 +450,8 @@ def verify_grouped(directory: Path, tag: str) -> None:
                 subset = [r for r in rows if int(r["known"])]
         if key in ("pairs", "existence"):
             subset = collapse_sets(rows, methods, key == "existence")
+        if tag == "contrast" and key in ("current", "ever"):
+            subset = [r for r in rows if r["family"] == "existence" and r["query"] == key]
         if key == "answerable":
             subset = [r for r in rows if not int(r["abstention"])]
         if tag == "wording":
@@ -430,12 +482,19 @@ def verify_grouped(directory: Path, tag: str) -> None:
         boot = [rng.choices(range(len(ids)), k=len(ids)) for _ in range(10_000)]
         base = table["against"]
         for m in methods:
-            if sum(values[m]) != table["methods"][m]["num"]:
-                raise ValueError(f"Wrong total: {tag}/{key}/{m}")
+            total = sum(values[m])
+            estimate = dict(num=total, den=len(subset), pct=round(100 * total / len(subset), 3),
+                            ci=limits(values[m], den, boot))
+            if estimate != table["methods"][m]:
+                raise ValueError(f"Wrong estimate: {tag}/{key}/{m}")
             if m == base:
                 continue
             ans = paired(values[m], values[base], den, boot)
             ref = table["deltas"][m]
+            gaps = [int(r[m]) - int(r[base]) for r in subset]
+            if (ref["gained"] != gaps.count(1) or ref["lost"] != gaps.count(-1) or
+                    ref["num"] != sum(gaps) or ref["den"] != len(subset)):
+                raise ValueError(f"Wrong discordant pairs for {tag}/{key}/{m}")
             if (float(ans["pp"]) != ref["pct"] or [float(ans["lo"]), float(ans["hi"])] != ref["ci"]
                     or ans["p"] != format(ref["p_flip"], ".10g")):
                 raise ValueError(f"Group contrast mismatch for {tag}/{key}/{m}")
@@ -448,6 +507,8 @@ def main():
     parser.add_argument("--check-runs", action="store_true", help="Also verify the locally stored predictions and traces")
     args = parser.parse_args()
     check_hashes(args.evidence)
+    check_timing(json.loads((args.evidence / "cache-timing.json").read_text()))
+    print("Timing, response hashes and cache hits verified for nine methods")
     for split in ("test", "replication"):
         if args.check_runs:
             check_hashes(ROOT, args.evidence / f"{split}-sources.sha256")

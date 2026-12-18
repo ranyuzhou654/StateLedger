@@ -134,3 +134,74 @@ def test_query_costs_pool_queries_and_include_answers_and_writes():
         query_costs([dict(rows[0], write_completion_tokens=-1)] + rows[1:], draws=5)
     bad = [dict(row, read_prompt_tokens=99) if row["method"] == "stateledger" else row for row in rows]
     assert query_costs(bad, draws=5)["stateledger"]["break_even"] == dict(value=None, ci=[None, None])
+
+
+def test_grouped_observations_check_intervals_and_paired_counts(tmp_path):
+    import json
+    from scripts.verify_report import verify_grouped
+
+    (tmp_path / "toy.csv").write_text("group,m,b\na,1,0\nb,0,1\n")
+    estimate = dict(num=1, den=2, pct=50.0, ci=[0.0, 100.0])
+    delta = dict(num=0, den=2, pct=0.0, ci=[-100.0, 100.0], p_flip=1.0, gained=1, lost=1)
+    data = {"all": dict(n=2, groups=2, methods={"m": estimate, "b": estimate}, against="b", deltas={"m": delta})}
+    target = tmp_path / "toy-scores.json"
+    target.write_text(json.dumps(data))
+    verify_grouped(tmp_path, "toy")
+    delta.update(gained=2, lost=2)
+    target.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="discordant"):
+        verify_grouped(tmp_path, "toy")
+    estimate["ci"] = [50.0, 50.0]
+    target.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="estimate"):
+        verify_grouped(tmp_path, "toy")
+
+
+def test_report_inputs_preserve_dialogue_weights_and_empty_slots():
+    from scripts.report_inputs import grouped
+    from scripts.verify_report import FIELDS
+
+    empty = {field: 0 for pair in FIELDS.values() for field in pair}
+    rows = [dict(empty, source_checks=0, dialogue=str(i), method=m, ok=a, n=n)
+            for m, values in (("stateledger", (1, 0)), ("llm_free", (0, 1)))
+            for i, (a, n) in enumerate(zip(values, [1, 9]))]
+    table = grouped(rows, [])
+    assert table["methods"]["stateledger"]["metrics"]["overall"]["pct"] == 10
+    assert "fir" not in table["methods"]["stateledger"]["metrics"]
+    diff = table["paired"]["stateledger-llm_free/overall"]
+    assert diff["pct"] == 0.0 and diff["ci"] == [-11.111, 100.0]
+    assert diff["wins"] == diff["losses"] == 1
+    with pytest.raises(ValueError, match="Unaligned"):
+        grouped(rows[:-1], [])
+    with pytest.raises(ValueError, match="interval"):
+        grouped(rows, [dict(left="stateledger", right="llm_free", metric="overall", lo=0, hi=100, pp=0)])
+
+
+def test_query_embedding_is_shared_by_both_sources():
+    from scripts.verify_report import check_usage
+
+    def row(n):
+        return dict(calls=n, cached_calls=0, prompt_tokens=3*n, completion_tokens=0)
+
+    usage = dict(extraction=row(8), indexing=row(4), query=row(3), generation=row(9),
+                 write=row(12), read=row(12))
+    extractions = dict(ranked_histories=1, sessions=6, retries=2)
+    check_usage({"hybrid": usage}, extractions, 3, 9)
+    with pytest.raises(ValueError, match="Call count"):
+        check_usage({"hybrid": dict(usage, query=row(4), read=row(13))}, extractions, 3, 9)
+    with pytest.raises(ValueError, match="accounting"):
+        check_usage({"hybrid": dict(usage, read=row(11))}, extractions, 3, 9)
+
+
+def test_cache_report_rejects_inconsistent_medians_or_unmatched_answers():
+    from scripts.verify_report import check_timing
+
+    bucket = dict(calls=1, cached_calls=1, prompt_tokens=2, completion_tokens=3)
+    run = dict(seconds=1, sha256="x", usage={side: bucket for side in ("write", "read", "adjudicator")})
+    single = dict(cold=run, warm=[dict(run, seconds=t) for t in (4, 1, 2)], warm_median_s=2)
+    report = dict(config={"methods": list(range(9)), "warm_repeats": 3}, methods={m: single for m in range(9)})
+    check_timing(report)
+    for wrong in (dict(warm_median_s=1), dict(cold=dict(run, sha256="different"))):
+        report["methods"][0] = dict(single, **wrong)
+        with pytest.raises(ValueError, match="mismatch"):
+            check_timing(report)
