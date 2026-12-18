@@ -14,6 +14,7 @@ MODEL = "mlx-community/Qwen3-4B-Instruct-2507-4bit"
 EMBED = "BAAI/bge-m3"
 BASELINE = (ROOT / "prompts/baseline_answer.txt").read_text()
 METHODS = ("rag", "stateledger_open", "hybrid")
+HISTORY_CONTROLS = ("all_active", "all_versions")
 DIMS = ("dim1", "dim2", "dim3")
 
 
@@ -55,14 +56,17 @@ def load_inputs(dataset: str, pilot: bool) -> tuple:
     return public, types, digest
 
 
-def messages(dataset: str, method: str, raw: list, facts: list, dim: str, question: str, today: str) -> list:
+def messages(dataset: str, method: str, raw: list, facts: list, dim: str, question: str, today: str,
+             older: list | None = None) -> list:
     turns = "\n\n".join(r["text"] for r in raw)
     active = "\n".join(f"- {f['text']}" for f in facts) or "(No active facts extracted)"
     header = f" (question date: {today})" if today else ""
     blocks = []
     if method != "rag":
         blocks.append(f"Active user facts from StateLedger{header}:\n{active}")
-    if method != "stateledger_open":
+    if method == "all_versions" and older:
+        blocks.append("Inactive records from StateLedger:\n" + "\n".join("- " + r["text"] for r in older))
+    if method in ("rag", "hybrid"):
         blocks.append(f"Retrieved user turns{header}:\n{turns}")
     context = "\n\n".join(blocks)
     if dataset == "stale":
@@ -70,6 +74,14 @@ def messages(dataset: str, method: str, raw: list, facts: list, dim: str, questi
         return build_messages(context, dim, question)
     return [{"role": "system", "content": BASELINE},
             {"role": "user", "content": f"{context}\n\nQuestion: {question}"}]
+
+
+def history_context(ledger: dict, selected: list) -> tuple:
+    # Keep the original prompt prefix identical, including relevance ordering.
+    active = selected + [r for r in ol.active_facts(ledger) if r not in selected]
+    old = [dict(text=f"{key}: {v['value']} ({v['status']}, recorded {v['date']})")
+           for key, versions in ledger.items() for v in versions if v["status"] != "active"]
+    return active, old
 
 
 def lme_controls(source: list, items: list) -> dict:
@@ -141,9 +153,9 @@ def contexts(items: list, ledgers: list, dataset: str, methods: tuple, out: Path
                 u["extraction"].append(state["write"])
                 if f_rec:
                     u["indexing"].append(llm.sum_usage([f_rec]))
-            if method != "stateledger_open":
+            if method in ("rag", "hybrid"):
                 u["indexing"].append(llm.sum_usage([t_rec]))
-            if f_rec or method != "stateledger_open":
+            if f_rec or method in ("rag", "hybrid"):
                 u["query"].append(llm.sum_usage([q_rec]))
         for (dim, question), qv in zip(item["queries"].items(), q_rec["vectors"], strict=True):
             raw = ol.retrieve(turns, t_rec["vectors"], qv, 5, True)
@@ -154,7 +166,12 @@ def contexts(items: list, ledgers: list, dataset: str, methods: tuple, out: Path
                               facts=[f["session"] for f in active],
                               fact_indices=[facts.index(f) for f in active]))
             for m in methods:
-                prompts[m].append(messages(dataset, m, raw, active, dim, question, item["today"]))
+                if m in HISTORY_CONTROLS:
+                    full, older = history_context(state["ledger"], active)
+                    prompt = messages(dataset, m, [], full, dim, question, item["today"], older)
+                else:
+                    prompt = messages(dataset, m, raw, active, dim, question, item["today"])
+                prompts[m].append(prompt)
     dump(out / "retrieval.json", trace)
     return coords, prompts, usage
 
@@ -218,6 +235,8 @@ def main():
     out.mkdir(exist_ok=True)
     methods = METHODS[:2] if args.phase == "replay" else METHODS
     controls = args.dataset == "lme" and args.phase != "replay"
+    if controls:
+        methods += HISTORY_CONTROLS
     config = dict(dataset=args.dataset, phase=args.phase, model=MODEL, embed=EMBED, data_sha256=raw_hash,
                   n=len(items), batch_size=args.batch_size, untruncated_batch=min(args.batch_size, 2),
                   methods=methods + (("untruncated", "all_user") if controls else ()),

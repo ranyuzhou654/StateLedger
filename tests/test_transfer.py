@@ -84,3 +84,38 @@ def test_history_grouping_is_transitive_and_deltas_are_question_weighted():
     rows = [{"group": g, "one": int(uid != "d"), "two": int(uid == "d")} for uid, g in groups.items()]
     result = comparisons(rows, ["one", "two"], "two")
     assert result["groups"] == 2 and result["deltas"]["one"]["pct"] == 60
+
+
+def test_selected_then_active_then_older_no_user_turns_added():
+    from scripts.run_transfer import history_context
+
+    ledger = {}
+    for i, name in enumerate(("Oslo", "Berlin")):
+        apply_session(ledger, {"events": [dict(topic="city", value=name)]}, i, str(i))
+    apply_session(ledger, {"events": [dict(topic="pet", value="cat")]}, 1, "1")
+    selected = active_facts(ledger)[1:]
+    full, older = history_context(ledger, selected)
+    assert full[0] == selected[0] and len(full) == 2
+    before = messages("lme", "stateledger_open", [], selected, "qa", "Q", "2026")[1]["content"]
+    after = messages("lme", "all_active", [dict(text="hidden")], full, "qa", "Q", "2026", older)[1]["content"]
+    final = messages("lme", "all_versions", [dict(text="hidden")], full, "qa", "Q", "2026", older)[1]["content"]
+    assert "Berlin" not in before and "Berlin" in after and "Oslo" not in after
+    assert "Oslo" in final and "superseded" in final and "hidden" not in after + final
+    assert final.startswith(after.split("\n\nQuestion")[0])
+    assert before == messages("lme", "all_active", [], selected, "qa", "Q", "2026")[1]["content"]
+
+
+def test_open_review_maps_active_and_global_indices_separately():
+    from scripts.audit_open_failures import locate
+
+    ledger = {"a": [{"status": "retracted"}, {"status": "active"}], "b": [{"status": "active"}]}
+    assert locate(ledger, [1], "direct", [2]) == "visible"
+    assert locate(ledger, [1], "derived", [1, 2]) == "ranked_out"
+    assert locate(ledger, [1], "derived", [0, 2]) == "inactive"
+    assert locate(ledger, [1], "absent", []) == "absent"
+    assert locate(ledger, [1], "partial", [1]) == "partial"
+    for category, refs in [("direct", []), ("absent", [1]), ("partial", [-1]), ("typo", [])]:
+        with pytest.raises(ValueError):
+            locate(ledger, [1], category, refs)
+    with pytest.raises(ValueError):
+        locate(ledger, [2], "direct", [2])

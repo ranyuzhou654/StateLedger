@@ -127,6 +127,11 @@ def lme_analysis(phase: str) -> tuple:
                    answerable=comparisons([r for r in rows if not r["abstention"]], methods, "rag"))
     independent = [dict(r, group=r["id"]) for r in rows]
     metrics["per_question"] = comparisons(independent, methods, "rag")
+    if phase == "main":
+        metrics["active_control"] = comparisons(rows, ["stateledger_open", "all_active", "all_versions", "hybrid"],
+                                                "stateledger_open")
+        metrics["version_control"] = comparisons(rows, ["all_active", "all_versions"], "all_active")
+        metrics["truncation_control"] = comparisons(rows, ["full_context", "untruncated"], "full_context")
     for k in ("abstention", "truncated", "all_hit", "latest_hit"):
         metrics[k] = {str(v): dict(n=len(sub), **{m: sum(r[m] for r in sub) for m in methods})
                       for v in (0, 1) if (sub := [r for r in rows if r[k] == v])}
