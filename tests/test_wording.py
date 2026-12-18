@@ -49,3 +49,22 @@ def test_rewording_keeps_data_and_references_and_only_changes_questions():
     assert ds == changed
     with pytest.raises(ValueError, match="source template"):
         parse_form("Unknown template.", forms)
+
+
+def test_fresh_templates_cover_all_histories_with_fixed_concern_subset():
+    import csv
+    import hashlib
+
+    path = DATA / "query_variants_challenge.json"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "a5465dd2e877791966bcae23cc3d168b5daf32d27556057ad74d74c76fd6ea8d"
+    prior = [json.loads((DATA / f"query_variants{tag}.json").read_text()) for tag in ("", "_repeat")]
+    seen = {x for forms in prior for v in forms.values() for x in [v["source"], *v["variants"]]}
+    forms = json.loads(path.read_text())
+    ds = list(map(json.loads, (DATA / "replication.jsonl").read_text().splitlines()))
+    _, mapping, _ = rephrase(ds, forms, seen)
+    with (DATA.parents[1] / "docs/report/evidence/wording-review.csv").open() as file:
+        flags = {(r["template"], int(r["style"])) for r in csv.DictReader(file)}
+    clear = [r for r in mapping if (r["template"], r["style"]) not in flags]
+    assert len(clear) == 494 and len({r["probe"].split("-p")[0] for r in clear}) == 60
+    assert len({(r["template"], r["style"]) for r in mapping}) == 69
+    assert all(r["fresh"] for r in mapping)

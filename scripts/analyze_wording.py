@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from analyze_ledgerdial import CURRENT, RETRACT, index_rows, read_method
-from run_wording import ANALYSIS, METHODS, OUT, RUN, routing_check, write
+from run_wording import ANALYSIS, METHODS, OUT, ROOT, RUN, routing_check, write
 from stateledger.paired_stats import comparisons
 
 
@@ -44,12 +44,16 @@ def main():
             row.update({m: int(records[qid]["correct"]) for m, records in paired.items()})
             row.update({m+"_smr": int(records[qid]["used_stale"]) for m, records in paired.items()})
             points.append(row)
+    with (ROOT / "docs/report/evidence/wording-review.csv").open() as stream:
+        concerns = {(r["template"], int(r["style"])): r["concern"] for r in csv.DictReader(stream)}
     for r, info in zip(points, forms, strict=True):
         if r["probe"] != info["probe"]:
             raise ValueError("Form mapping changed")
         r.update(info)
+        r["concern"] = concerns.get((r["template"], r["style"]), "")
     scores = dict(all=comparisons(points, methods, "stateledger"),
                   fresh=comparisons([r for r in points if r["fresh"]], methods, "stateledger"),
+                  clear=comparisons([r for r in points if not r["concern"]], methods, "stateledger"),
                   current=comparisons([r for r in points if r["type"] in CURRENT], methods, "stateledger"),
                   smr=comparisons([r for r in points if r["stale"]], [m+"_smr" for m in methods], "stateledger_smr"),
                   pro=comparisons([r for r in points if r["stale"] and r["type"] in RETRACT],
