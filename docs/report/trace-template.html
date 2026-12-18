@@ -53,6 +53,14 @@ h3 {font-size:15px;font-weight:600}
 .rewind .row {flex-wrap:wrap}
 .rewind output {font-size:14px;color:var(--sea);font-weight:650}
 .rewind input {accent-color:var(--sea);cursor:ew-resize;margin:8px 0 0;padding:0;width:100%}
+.compare {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:6px 0 9px;padding:9px 12px;background:var(--pale)}
+.compare b {display:block;font-size:15px}
+.compare>div+div {border-left:1px solid var(--line);padding-left:12px}
+#atMessage {margin:5px 0;font-size:14px;line-height:1.48}
+.costs {overflow-x:auto}
+.costs table {width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.costs th,.costs td {text-align:right;font-variant-numeric:tabular-nums;padding:.4em;border-bottom:1px solid var(--line)}
+.costs tr>:first-child {text-align:left}
 .rewind small {display:block;color:var(--muted);font-size:12.5px}
 .inspect {display:grid;grid-template-columns:minmax(0,1.27fr) minmax(275px,1fr);gap:clamp(18px,2.7vw,45px)}
 .good {color:var(--sea)}
@@ -206,6 +214,15 @@ function answer(m,r,prime=false){
        (r.correct!==r.review?'　'+l("与原判不同","Differs from initial grade"):"")+'</div>':"")+
     disclosure(l("判分理由","Judge rationale"),'<small>'+safe(r.reason||l("未记录","No rationale"))+'</small>')+'</div>'
 }
+function costs(usage){
+  const rows=Object.entries(names).map(([m,title])=>{
+    const cells=["write","read"].flatMap(side=>["calls","prompt_tokens","completion_tokens"].map(k=>usage[m][side][k]))
+    return '<tr><th scope="row">'+safe(title)+'</th>'+cells.map(v=>'<td>'+safe(v.toLocaleString())+'</td>').join("")+'</tr>'
+  })
+  return '<div class="costs"><table><thead><tr><th>'+l("方法","Method")+'</th><th>W</th><th>W-in</th><th>W-out</th><th>R</th><th>R-in</th><th>R-out</th></tr></thead><tbody>'+
+    rows.join("")+'</tbody></table></div><p class="note">'+
+    l("W 和 R 分别表示整段对话的写入和读取请求数，含向量批次和缓存。in 与 out 为输入和输出 token。","W and R count write and read requests across this dialogue, including embedding batches and cached calls. In and out count tokens.")+'</p>'
+}
 function view({d,q}){
   const ev=q.evidence, vs=d.records[q.slot]||[], source=ev.supporting_record?.source_turn
   const shown=d.steps.filter(t=>t.reference.slot===q.slot || t.candidates.some(c=>c.slot===q.slot) ||
@@ -214,8 +231,9 @@ function view({d,q}){
     '<div class="readout">'+mini(l("标准答案","Reference"),q.gold)+mini(l("M3 解析值","M3 resolved"),ev.resolved_value)+
     mini(l("引用轮次","Source turn"),source==null?l("无引用","No citation"):fmtTurn(source))+'</div>'
   const rewind='<div class="rewind"><div class="row"><label for="at"><b>'+l("回到某一轮，重读同一个问题","Read the same question after a given turn")+'</b></label><output id="valueAt" for="at"></output></div>'+
-    '<input type="range" id="at" min="0" max="'+(d.steps.length-1)+'" value="'+(d.steps.length-1)+'"><small>'+
-    l("拖动只改变此处的 M3 解析值。下方账本和实际回答均取自整段对话结束时。","The slider changes only the M3 value above. Records and model answers below use the completed dialogue.")+'</small></div>'
+    '<input type="range" id="at" min="0" max="'+(d.steps.length-1)+'" value="'+(d.steps.length-1)+'">'+
+    '<p id="atMessage"></p><div id="compare" class="compare"></div><small>'+
+    l("上方两列为该轮之后的当前值。M3 按问题意图另查历史。下方账本和生成回答取自对话结束时。","These two values are current immediately after this turn. M3 can also resolve historical questions. The records and answers below use the complete history.")+'</small></div>'
   const detail='<section><h2>'+l("01　相关用户发言","01　Relevant user turns")+'</h2>'+
     shown.map(t=>renderStep(t,q)).join("")+
     disclosure(l("查看完整对话","Full conversation")+" · "+d.steps.length,d.steps.map(t=>'<p><b>'+fmtTurn(t.turn)+'　'+safe(t.time)+'</b></p><p>'+safe(t.user)+'</p><p class="note">'+safe(t.assistant)+'</p>').join("<hr>"))+
@@ -227,6 +245,8 @@ function view({d,q}){
       l("有效期 ","Validity ")+"["+safe(v.valid_from)+", "+safe(v.valid_to||"∞")+")")+'</div></div>').join("")||
       '<p class="note">'+l("该用户属性没有任何版本。","The ledger holds no version of this attribute.")+'</p>')+
     disclosure(l("账本原始字段","Version fields"),json(vs))+
+    disclosure(l("同一属性的其他方法记录","Other stores for this attribute"),
+      Object.entries(d.others).map(([m,slots])=>'<h3>'+safe(names[m])+'</h3>'+json(slots[q.slot]||[])).join(""))+
     '<h2>'+l("03　提交给回答器的证据","03　Evidence sent to the reader")+'</h2>'+json(ev)+'</section>'
   const right='<section><h2>'+l("回答与判分","Answers and judgments")+'</h2>'+
     ("review" in q.answers.stateledger?'<p class="note">'+l("标题行显示 Gemini 原判。专名复核只看能否明确给出所问时间的城市或雇主。两项均由 AI 完成。","The heading shows the Gemini grade. A second AI checks for an explicit city or employer at the requested time.")+'</p>':"")+
@@ -236,6 +256,7 @@ function view({d,q}){
       l("保留 Selective 的回答。","Keep the Selective answer."))+'</p>'+marker(q.answers[q.guard].correct)+'</div>'+
     ["llm_free","full_context","rag"].map(m=>answer(names[m],q.answers[m])).join("")+
     disclosure(l("另外五种方法","Five more methods"),Object.keys(names).slice(4).map(m=>answer(names[m],q.answers[m])).join(""))+
+    disclosure(l("本段对话的调用与 token","Requests and tokens for this dialogue"),costs(d.usage))+
     '<h2>'+l("判分所用的参考值","Scoring references")+'</h2><p class="note">'+l("过期值　","Stale　")+safe(q.stale.join(", ")||"—")+
     '</p><p class="note">'+l("干扰值　","Distractors　")+safe(q.wrong.join(", ")||"—")+'</p>'+
     '<p class="note">'+l("NONE 表示明确没有，UNKNOWN 表示没有足够证据。统计沿用原判，复核不改分。","NONE means explicit absence. UNKNOWN means insufficient evidence. The reported scores retain the original judgments.")+'</p>'+
@@ -262,9 +283,14 @@ function show(index){
   $("detail").innerHTML=view(r)
   const displaySnapshot=()=>{
     const at=Number($("at").value)
-    const label=fmtTurn(at)+"　"+r.d.steps[at].time+"　→　"+r.q.snapshots[at]
+    const label=fmtTurn(at)+"　"+r.d.steps[at].time+"　→　M3　"+r.q.snapshots[at]
     $("valueAt").textContent=label
     $("at").setAttribute("aria-valuetext",label)
+    $("atMessage").textContent=r.d.steps[at].user
+    const active=store=>(store[r.q.slot]||[]).filter(v=>v.source_turn<=at &&
+      (v.closed_turn==null||at<v.closed_turn) && v.status!=="needs_review").at(-1)?.value||"UNKNOWN"
+    const caption=l(" · 当前值"," · Current")
+    $("compare").innerHTML=mini("Selective"+caption,active(r.d.records))+mini("B3"+caption,active(r.d.others.llm_free))
   }
   $("at").oninput=displaySnapshot
   displaySnapshot()

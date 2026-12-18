@@ -88,7 +88,10 @@ def export(split: str) -> list:
             if snapshots[-1] != evidence["resolved_value"]:
                 raise ValueError(f"Snapshot replay mismatch for {qid}")
             questions.append(dict(**p, answers=answers, guard=source, evidence=evidence, snapshots=snapshots))
-        rendered.append(dict(id=uid, split=split, style=d["style"], steps=steps, records=records,
+        others = {m: traces[uid]["records"] for m, traces in stores.items()
+                  if m != "stateledger" and traces[uid]["records"] is not None}
+        usage = {m: traces[uid]["usage"] for m, traces in stores.items()}
+        rendered.append(dict(id=uid, split=split, style=d["style"], steps=steps, records=records, others=others, usage=usage,
                              questions=questions, flagged=bool(d["verification"]["unresolved"])))
     return rendered
 

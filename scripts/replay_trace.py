@@ -1,0 +1,168 @@
+"""Replay the offline explorer's recorded candidates, decisions and scores without model dependencies."""
+import argparse
+import csv
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+
+from stateledger.guarded_read import guarded_messages
+from stateledger.history import records_at
+from stateledger.ledger import FactLedger, audit_ledger_dialogue
+from stateledger.ledgerdial.diagnostics import active_at
+
+ROOT = Path(__file__).resolve().parents[1]
+CURRENT = {"current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
+           "historical_robust", "distractor_robust", "reaffirmed", "stable"}
+RETRACTION = {"correction", "ever_after_correction", "evidence_withdrawal"}
+STRUCTURED = {"llm_free", "ablation_no_det", "stateledger_never", "stateledger_always"}
+METHODS = STRUCTURED | {"stateledger", "full_context", "window", "summary", "rag"}
+
+
+def load_trace(file: Path) -> list:
+    html = file.read_text(encoding="utf-8")
+    start = '<script id="data" type="application/json">'
+    if html.count(start) != 1:
+        raise ValueError("Expected one embedded trace")
+    return json.loads(html.split(start)[1].split("</script>", 1)[0])
+
+
+def replay_turn(ledger: FactLedger, step: dict) -> None:
+    direct, requested = [], []
+    for event in step["candidates"]:
+        review = ledger.needs_adjudication(event)[0]
+        (requested if review else direct).append(event)
+    if requested != [r["candidate"] for r in step["reviews"]]:
+        raise ValueError("Stored decisions do not match the gate")
+    for r in step["reviews"]:
+        v = r["decision"]
+        if v.get("should_apply", True):
+            direct.append(v["event"] if isinstance(v.get("event"), dict) else r["candidate"])
+    for ev in direct:
+        ledger.apply_event(ev, step["turn"], step["time"], step["user"])
+
+
+def recount(q: dict, grade: dict) -> Counter:
+    if any(type(grade[k]) is not bool for k in ("correct", "used_stale", "used_wrong")):
+        raise ValueError(f"Invalid verdict on {q['id']}")
+    stale, wrong = bool(q["stale"]), bool(q["wrong"])
+    current, retract = q["type"] in CURRENT, stale and q["type"] in RETRACTION
+    if (grade["used_stale"] and not stale) or (grade["used_wrong"] and not wrong):
+        raise ValueError("Reported misuse outside the eligible set")
+    return Counter(n=1, ok=grade["correct"], current_n=current, current_ok=current and grade["correct"],
+                   stale_n=stale, stale_bad=grade["used_stale"], wrong_n=wrong, wrong_bad=grade["used_wrong"],
+                   pro_n=retract, pro_bad=retract and grade["used_stale"])
+
+
+def same_fields(a: dict, b: dict) -> bool:
+    return all(k in b and b[k] == v for k, v in a.items())
+
+
+def check_dialogue(d: dict, src: dict, table: dict, labels: dict) -> Counter:
+    uid = d["id"]
+    if (d["style"] != src["style"] or set(d["others"]) != STRUCTURED or set(d["usage"]) != METHODS
+            or len(d["questions"]) != len(src["probes"]) or len(d["steps"]) != len(src["turns"])):
+        raise ValueError(f"Incomplete trace for {uid}")
+    system = FactLedger()
+    totals = {m: Counter() for m in METHODS}
+    result = Counter(dialogues=1)
+    for step, turn, event in zip(d["steps"], src["turns"], src["events"], strict=True):
+        if not same_fields(turn, step) or step["reference"] != event:
+            raise ValueError(f"Wrong reference turn in {uid}")
+        replay_turn(system, step)
+        now = system.user_records_by_slot()
+        if records_at(d["records"], turn["turn"]) != {s: vs for s, vs in now.items() if vs}:
+            raise ValueError(f"Failed to reproduce {uid} at turn {turn['turn']}")
+        for q in d["questions"]:
+            if system.read_evidence(q["question"])["resolved_value"] != q["snapshots"][turn["turn"]]:
+                raise ValueError(f"Snapshot mismatch in {q['id']}")
+        result.update(turns=1, readings=len(d["questions"]), reviews=len(step["reviews"]))
+    if system.user_records_by_slot() != d["records"]:
+        raise ValueError(f"Ledger drift in {uid}")
+    for q, original in zip(d["questions"], src["probes"], strict=True):
+        ev = system.read_evidence(q["question"])
+        route, _ = guarded_messages(system, q["question"], src["turns"])
+        guard = "stateledger" if route == "ledger" else "full_context"
+        if (not same_fields(original, q) or len(q["snapshots"]) != len(d["steps"])
+                or ev != q["evidence"] or guard != q["guard"] or set(q["answers"]) != METHODS):
+            raise ValueError(f"Question, packet or guard mismatch in {q['id']}")
+        for m, r in q["answers"].items():
+            totals[m].update(recount(q, r))
+            if q["slot"] in ("residence.city", "job.employer") and q["type"] != "premise":
+                item = dict(question=q["question"], gold=q["gold"], answer=r["answer"])
+                sha = hashlib.sha256(json.dumps(item, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                if labels.get(sha) != (r.get("code"), r.get("review")):
+                    raise ValueError(f"Name review mismatch for {m} in {q['id']}")
+                result["names"] += 1
+        result.update(probes=1, answers=len(q["answers"]))
+    for m, records in dict(stateledger=d["records"], **d["others"]).items():
+        audit = audit_ledger_dialogue(src, records)
+        for k in ("fir_checks", "false_invalidations", "required_updates", "missed_updates",
+                  "source_checks", "source_matches"):
+            totals[m][k] = audit.get(k, 0)
+    totals["stateledger"]["adjudicator_triggers"] = result["reviews"]
+    for m, counts in totals.items():
+        for side in ("write", "read"):
+            for field in ("calls", "cached_calls", "prompt_tokens", "completion_tokens"):
+                counts[f"{side}_{field}"] = d["usage"][m][side][field]
+        for k, observed in counts.items():
+            if observed != int(table[uid, m][k]):
+                raise ValueError(f"Recount failed on {uid}/{m}/{k}")
+    return result
+
+
+def inspect(data: list, probe: str, through: int | None) -> None:
+    hits = [(d, q) for d in data for q in d["questions"] if q["id"] == probe]
+    if len(hits) != 1:
+        raise ValueError(f"Expected one question named {probe}")
+    d, q = hits[0]
+    limit = len(d["steps"]) - 1 if through is None else through
+    if not 0 <= limit < len(d["steps"]):
+        raise ValueError(f"Turn must be between 0 and {len(d['steps']) - 1}")
+    system = FactLedger()
+    for step in d["steps"][:limit+1]:
+        replay_turn(system, step)
+    evidence = system.read_evidence(q["question"])
+    slot = evidence["slot"]
+    view = dict(probe=probe, through=limit, user=d["steps"][limit]["user"], question=q["question"],
+                current_values=dict(stateledger=system.current_value(slot),
+                                    llm_free=active_at(d["others"]["llm_free"], limit).get(slot, {}).get("value", "UNKNOWN")),
+                evidence=evidence)
+    print(json.dumps(view, indent=2, ensure_ascii=False))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--trace", type=Path, default=ROOT / "results/delivery/StateLedger-Trace.html")
+    parser.add_argument("--evidence", type=Path, default=ROOT / "docs/report/evidence")
+    parser.add_argument("--probe")
+    parser.add_argument("--through", type=int)
+    args = parser.parse_args()
+    data = load_trace(args.trace)
+    if args.probe:
+        inspect(data, args.probe, args.through)
+        return
+    if args.through is not None:
+        parser.error("--through requires --probe")
+    if not data:
+        raise ValueError("No dialogues")
+    for split in sorted({d["split"] for d in data}):
+        if split not in {"test", "replication"}:
+            raise ValueError("Unknown sample")
+        dataset = ROOT / f"data/ledgerdial/{split}.jsonl"
+        src = {d["id"]: d for d in map(json.loads, dataset.read_text().splitlines())}
+        sample = [d for d in data if d["split"] == split]
+        if len(sample) != len(src) or set(src) != {d["id"] for d in sample}:
+            raise ValueError("Unmatched dialogue IDs")
+        with (args.evidence / f"{split}-counts.csv").open() as file:
+            table = {(r["dialogue"], r["method"]): r for r in csv.DictReader(file)}
+        with (args.evidence / f"{split}-names-audit.csv").open() as file:
+            marks = {r["sha256"]: (int(r["blind"]), bool(int(r["ok"]))) for r in csv.DictReader(file)}
+        report = Counter()
+        for d in sample:
+            report.update(check_dialogue(d, src[d["id"]], table, marks))
+        print(split, dict(report))
+
+
+if __name__ == "__main__":
+    main()
