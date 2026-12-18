@@ -1,0 +1,12 @@
+{
+  "job.employer": [
+    "I changed employers from {old} to {new} {when}.",
+    "I forgot to mention that I left {old} and started working for {new} {when}.",
+    "A quick update for my profile. I switched jobs from {old} to {new} {when}."
+  ],
+  "residence.city": [
+    "I moved from {old} to {new} {when}.",
+    "I forgot to mention that I relocated from {old} to {new} {when}.",
+    "A quick update for my profile. I changed my home city from {old} to {new} {when}."
+  ]
+}

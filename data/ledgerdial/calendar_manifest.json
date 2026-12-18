@@ -1,0 +1,14 @@
+{
+  "forms": "31b3bae0d5963b52c4436669b27120ac3b50866e012215dc19a3ba9587f76e14",
+  "seed": 5701,
+  "unique": 360,
+  "rows": 480,
+  "all_fields": "878b2ae1d6b575c4a290ceddde50d0abe7081cb77b7717fc05b1d3778201ba8a",
+  "visible_fields": "844cdafe2322c7924021329666f79a839d1c2abf38bda781976c1899a3a56f9e",
+  "prompt": "9913de173ecdcb1cbaf37c0e69ad51d854fce4a8ea78056c0d3b49920b7dc59e",
+  "qwen": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+  "phi": "mlx-community/Phi-4-mini-instruct-4bit",
+  "revision": "ac1c269cb4222a4e136a3d09edad301056c1f36a",
+  "temperature": 0,
+  "max_tokens": 512
+}
