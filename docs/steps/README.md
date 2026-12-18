@@ -31,3 +31,4 @@
 | 24 | [固定同抽取器下的话语类别控制实验](24-operator-control.md) | 2026-12-18 |
 | 25 | [追查开放账本错题的证据位置](25-version-evidence.md) | 2026-12-18 |
 | 26 | [固定成对续写与三种存在结局的对照](26-paired-continuations.md) | 2026-12-18 |
+| 27 | [复核生成文本、角色归属与逐轮操作](27-text-and-operation-audit.md) | 2026-12-18 |

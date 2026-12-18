@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from stateledger.ledger import FactLedger, audit_ledger_dialogue, values_match
-from stateledger.ledgerdial.diagnostics import active_at, dense_checkpoints
+from stateledger.ledgerdial.diagnostics import active_at, dense_checkpoints, live_op_accuracy
 from stateledger.ledgerdial.validate import check_data
 from stateledger.paired_stats import estimate, exact_flip, resamples
 
@@ -40,6 +40,7 @@ METRICS = {
     "time": ("time_ok", "time_n"), "late": ("late_ok", "late_n"),
     "timed": ("timed_ok", "timed_n"), "untimed": ("untimed_ok", "untimed_n"),
     "same_day": ("same_day_ok", "same_day_n"), "paired_history": ("both_ok", "paired_n"),
+    "all_turns": ("op_ok", "op_n"), "no_change": ("noop_ok", "noop_n"),
 }
 
 
@@ -123,6 +124,7 @@ def dialogue_counts(d: dict, judged: dict, trace: dict, method: str) -> Counter:
             if audited != trace["ledger_audit"]:
                 raise ValueError(f"Trace audit drifted: {method}/{d['id']}")
             c.update(audited)
+            c.update(live_op_accuracy(d, trace["records"]))
             dense = dense_checkpoints(d, trace["records"])
             if dense["expected_live"] != c["fir_checks"] or dense["loose_miss"] != c["false_invalidations"]:
                 raise ValueError(f"Checkpoint counts disagree: {method}/{d['id']}")
@@ -221,7 +223,8 @@ def summarize(scores: dict, ids: list, full: bool) -> dict:
         summary["methods"][m] = dict(metrics=metrics, totals=totals)
     comparisons = [(SL, m, "overall") for m in scores if m != SL]
     comparisons += [(SL, B3, metric) for metric in ("fir", "strict_fir", "spurious", "smr", "cfa", "mur",
-                                                    "matched_loss", "joint_source", "paired_history")]
+                                                    "matched_loss", "joint_source", "paired_history",
+                                                    "all_turns", "no_change")]
     comparisons += [(NEVER, REWRITE, "resolved"), (SL, B3, "resolved")]
     if "rewrite_m3" in scores:
         comparisons += [(x, y, "overall") for x, y in [
@@ -269,6 +272,13 @@ def analyze(split: str, cross: bool, operations: bool = False) -> tuple:
         count_losses(d, traces, scores)
     all_ids = sorted(ds)
     subsets = {"all": all_ids, "verified": [k for k, d in ds.items() if not d["verification"]["unresolved"]]}
+    audit = ROOT / "results/final_analysis/event_audit.json"
+    if audit.exists():
+        reviewed = json.loads(audit.read_text())[split]["text"]
+        flagged = set(reviewed["flagged_dialogues"])
+        if not flagged <= set(ds):
+            raise ValueError("Text review disagrees with input IDs")
+        subsets["no_review_flags"] = sorted(set(subsets["verified"]) - flagged)
     if split == "test":
         pilot = index_rows(data.with_name("test_sub18.jsonl"), "id")
         if not all(ds[k] == d for k, d in pilot.items()):

@@ -54,6 +54,21 @@ def observed_ops(records: dict) -> dict:
     return by_turn
 
 
+def live_op_accuracy(dialogue: dict, records: dict) -> Counter:
+    """Compare all current-state operations, including true no-ops on unrelated turns."""
+    observed = observed_ops(records)
+    c = Counter()
+    for e in dialogue["events"]:
+        t = e["turn"]
+        expected = [(v["op"], v["slot"], v["value"]) for v in dialogue["transitions"][str(t)]
+                    if v["entity"] == "user" and v["op"] in ("open", "supersede", "retract")]
+        matched = _ops_match(expected, observed[t])
+        c.update(op_n=1, op_ok=int(matched))
+        if not expected:
+            c.update(noop_n=1, noop_ok=int(matched))
+    return c
+
+
 def gate_outcomes(dialogue: dict, stores: dict, triggered: set) -> Counter:
     """Compare observed operations of whole policies, allowing different preceding states."""
     ops = {m: observed_ops(records) for m, records in stores.items()}
