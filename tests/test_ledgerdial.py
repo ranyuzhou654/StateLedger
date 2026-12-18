@@ -105,3 +105,22 @@ def test_test_styles_cross_all_three_existence_endings():
     assert len(counts) == 9
     assert set(counts.values()) == {6, 7}
     assert all(sum(n for (s, _), n in counts.items() if s == style) == 20 for style in styles)
+
+
+def test_saved_split_validation_rejects_shifted_dates_and_labels():
+    import pytest
+    from stateledger.ledgerdial.validate import check_data
+
+    d = timeline.sample_spec("dev-00", 2000, STYLES)
+    ledger, transitions = gold.track(d["events"])
+    d.update(ledger=ledger, transitions={str(t): ops for t, ops in transitions.items()},
+             probes=probes.make_probes(d, ledger), verification={"unresolved": {}},
+             turns=[dict(turn=e["turn"], time=e["time"], user="u", assistant="a") for e in d["events"]])
+    assert check_data({"dev-00": d}, "dev")["turns"] == len(d["events"])
+    d["turns"][0]["time"] = "2001-01-01"
+    with pytest.raises(ValueError, match="misaligned"):
+        check_data({"dev-00": d}, "dev")
+    d["turns"][0]["time"] = d["events"][0]["time"]
+    d["probes"][0]["gold"] = "damaged"
+    with pytest.raises(ValueError, match="Probe mismatch"):
+        check_data({"dev-00": d}, "dev")
