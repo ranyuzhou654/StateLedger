@@ -17,16 +17,21 @@ def rank(*parts: str) -> str:
     return hashlib.sha256("|".join(("ledger-review-v1", *parts)).encode()).hexdigest()
 
 
-def sample(split: str, changes: bool = False) -> list:
+def sample(split: str, changes: bool = False, recorded: dict | None = None) -> list:
     data = ROOT / f"data/ledgerdial/{split}.jsonl"
     probes = {p["id"]: p for d in map(json.loads, data.read_text().splitlines()) for p in d["probes"]}
     rows = []
     differences = defaultdict(dict)
     for method in (POLICIES if changes else METHODS):
-        answers = ROOT / f"results/ledgerdial_{split}/answers_{method}.jsonl"
-        values = list(map(json.loads, answers.read_text().splitlines()))
-        indexed = {r["probe"]: r for r in values}
-        if set(indexed) != set(probes) or len(values) != len(probes):
+        if recorded is None:
+            answers = ROOT / f"results/ledgerdial_{split}/answers_{method}.jsonl"
+            values = list(map(json.loads, answers.read_text().splitlines()))
+            indexed = {r["probe"]: r for r in values}
+            if len(indexed) != len(values):
+                raise ValueError("Repeated probe")
+        else:
+            indexed = {q: row for (m, q), row in recorded.items() if m == method}
+        if set(indexed) != set(probes):
             raise ValueError("Inconsistent answer coverage")
         if changes:
             for q, r in indexed.items():
@@ -63,17 +68,19 @@ def agreement(pairs: list) -> dict:
                 pct=round(100 * same / n, 3), kappa=None if kappa is None else round(kappa, 4))
 
 
-def compare(split: str, selected: list, labels: Path, changes: bool = False) -> dict:
+def compare(split: str, selected: list, labels: Path, changes: bool = False, recorded: dict | None = None) -> dict:
     with labels.open() as stream:
         reviews = list(csv.DictReader(stream))
     decisions = {r["id"]: r for r in reviews}
     if len(decisions) != len(reviews) or set(decisions) != {i for i, *_ in selected}:
         raise ValueError("Review IDs do not match the masked sample")
-    originals = {}
-    for m in METHODS:
-        path = ROOT / f"results/ledgerdial_{split}/judged_{m}.jsonl"
-        for r in map(json.loads, path.read_text().splitlines()):
-            originals[m, r["probe"]] = r
+    originals = recorded
+    if originals is None:
+        originals = {}
+        for m in METHODS:
+            path = ROOT / f"results/ledgerdial_{split}/judged_{m}.jsonl"
+            for r in map(json.loads, path.read_text().splitlines()):
+                originals[m, r["probe"]] = r
     flags, by_method, audit = defaultdict(list), defaultdict(list), []
     for code, m, q, item in selected:
         orig = originals[m, q]
@@ -104,7 +111,8 @@ def compare(split: str, selected: list, labels: Path, changes: bool = False) -> 
             summary["changed_scores"][m] = {
                 "original": sum(originals[m, q]["correct"] for q in changed),
                 "review": sum(reviewed[q, originals[m, q]["answer"]] for q in changed)}
-        print(summary["changed_probes"], summary["changed_scores"])
+        if recorded is None:
+            print(summary["changed_probes"], summary["changed_scores"])
     return summary
 
 

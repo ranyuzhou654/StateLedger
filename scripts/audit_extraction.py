@@ -5,8 +5,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from stateledger import llm
-from stateledger.ledger import FactLedger, audit_ledger_dialogue, values_match
-from stateledger.ledgerdial.diagnostics import assertion_only, gate_outcomes, value_ablation
+from stateledger.ledger import FactLedger
+from stateledger.ledgerdial.diagnostics import assertion_only, diagnose, gate_outcomes, oracle_replay, value_ablation
 from stateledger.replay import CacheReplay
 from run_ledgerdial_batch import _extract_all_turns, run_stateledger_variant
 
@@ -24,43 +24,6 @@ class TraceReplay(CacheReplay):
             if "candidate_event" in payload:
                 self.adjudications.append(payload)
         return super().chat_json_batch(batch_messages, max_tokens)
-
-
-def oracle_replay(d: dict) -> Counter:
-    oracle = FactLedger()
-    for e in d["events"]:
-        event = dict(e, utterance_type=e["type"])
-        if e["type"] == "correction":
-            event.update(old_value=e["value"], value=e["new_value"])
-        if e["type"] == "late_update":
-            event["effective_date"] = e["valid_from"]
-        if e["type"] == "historical":
-            event["year"] = int(e["valid_from"][:4])
-        oracle.apply_event(event, e["turn"], e["time"])
-    totals = Counter(audit_ledger_dialogue(d, oracle.user_records_by_slot()))
-    for p in d["probes"]:
-        evidence = oracle.read_evidence(p["question"])
-        totals["probes"] += 1
-        totals["value_exact"] += int(evidence["resolved_value"] == p["gold"])
-    return totals
-
-
-def diagnose(p: dict, records: dict, candidates: list, gold_records: list, resolved: str) -> str:
-    """Classify observable discrepancies, without inferring that a stage alone caused an error."""
-    slot = p["slot"]
-    if values_match(resolved, p["gold"], slot):
-        return "matched_value"
-    if p["type"] == "as_of" and any(v["status"] != "retracted" and values_match(v["value"], p["gold"], slot)
-                                    for v in records.get(slot, [])):
-        return "date_with_value_in_store"
-    sources = [v["source_turn"] for v in gold_records if v["status"] != "retracted" and v["value"] == p["gold"]]
-    if len(sources) == 1:
-        events = candidates[sources[0]]
-        if not events:
-            return "no_tracked_event_at_source"
-        if not any(e["slot"] == slot and e.get("entity") == "user" for e in events):
-            return "missing_user_slot_at_source"
-    return "other_state_or_read_mismatch"
 
 
 def main():

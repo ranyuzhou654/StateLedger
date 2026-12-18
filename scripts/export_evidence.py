@@ -27,6 +27,22 @@ def write_csv(path: Path, rows: list) -> None:
         out.writerows(rows)
 
 
+def export_diagnostics(split: str, dest: Path) -> None:
+    data = json.loads((ANALYSIS / f"{split}_extraction.json").read_text())
+    checks = {k: data[k] for k in ("ablations", "oracle", "assertion_detection", "stages", "gate")}
+    for suffix in ("", "-changes"):
+        file = f"{split}{suffix}"
+        reviews = json.loads((ANALYSIS / f"judge_{file}.json").read_text())
+        checks["review"+suffix] = {k: v for k, v in reviews.items() if k != "audit"}
+    folder = ROOT / f"results/ledgerdial_{split}_guard"
+    checks["guard"] = json.loads((folder / "summary.json").read_text())
+    (dest / f"{split}-diagnostics.json").write_text(json.dumps(checks, indent=2) + "\n")
+    if dest.resolve() != EVIDENCE.resolve():
+        for name in ("primary-trace.jsonl.xz", "stale-use-audit.csv", f"{split}-names-audit.csv",
+                     f"{split}-audit.csv", f"{split}-changes-audit.csv"):
+            (dest / name).write_bytes((EVIDENCE / name).read_bytes())
+
+
 def export(split: str, dest: Path) -> None:
     summary = json.loads((ANALYSIS / f"{split}.json").read_text())
     cfg = summary["config"]
@@ -53,6 +69,7 @@ def export(split: str, dest: Path) -> None:
         if any(sum(r[k] for r in subset) != stats["totals"].get(k, 0) for k in COUNTS):
             raise ValueError(f"Counts disagree for {method}")
     write_csv(dest / f"{split}-counts.csv", rows)
+    export_diagnostics(split, dest)
     (dest / f"{split}-costs.json").write_text(json.dumps(query_costs(rows), indent=2) + "\n")
     histories = ANALYSIS / f"{split}_histories.json"
     if histories.exists():

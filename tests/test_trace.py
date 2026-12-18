@@ -79,3 +79,23 @@ def test_question_only_ceiling_includes_singletons_and_swaps_exclude_self():
         history_controls([sample[0], sample[0]])
     with pytest.raises(ValueError):
         history_controls([sample[0], dict(sample[1], split="replication")])
+
+def test_guard_replay_ties_answer_quality_to_chosen_evidence():
+    from scripts.replay_diagnostics import check_guard
+
+    old = dict(correct=False, used_stale=True, used_wrong=True)
+    full = dict(correct=True, used_stale=False, used_wrong=False)
+    probe = dict(id="xy", type="correction", stale=["Oslo"], wrong=["Boston"], gold="Paris",
+                 question="Which city does the user currently live in?", answers=dict(stateledger=old, full_context=full))
+    history = dict(id="1", records={}, steps=[], questions=[probe])
+    expected = dict(totals=dict(n=1, ok=1, current_n=1, current_ok=1, stale_n=1, wrong_n=1, pro_n=1,
+                                gained=1, fallback_correct=1, routed=1), paired={})
+    for k, sign in [("overall", 1), ("cfa", 1), ("smr", -1), ("wrong", -1), ("pro", -1)]:
+        expected["paired"][k] = dict(num=sign, den=1, pct=100*sign, p_flip=1, ci=[100*sign, 100*sign])
+    check_guard([history], "stateledger", expected)
+    expected["paired"]["smr"]["ci"][0] = -30
+    with pytest.raises(ValueError, match="contrast"):
+        check_guard([history], "stateledger", expected)
+    probe["answers"]["full_context"]["used_stale"] = True
+    with pytest.raises(ValueError, match="totals"):
+        check_guard([history], "stateledger", expected)

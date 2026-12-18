@@ -6,6 +6,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from scripts.replay_diagnostics import check_supplement, recount
 from stateledger.guarded_read import guarded_messages
 from stateledger.history import records_at
 from stateledger.ledger import FactLedger, audit_ledger_dialogue, norm_text
@@ -13,9 +14,6 @@ from stateledger.ledgerdial.diagnostics import active_at
 from stateledger.ledgerdial.explorer import as_html, load_trace
 
 ROOT = Path(__file__).resolve().parents[1]
-CURRENT = {"current_after_update", "correction", "evidence_withdrawal", "temporal_negation",
-           "historical_robust", "distractor_robust", "reaffirmed", "stable"}
-RETRACTION = {"correction", "ever_after_correction", "evidence_withdrawal"}
 STRUCTURED = {"llm_free", "ablation_no_det", "stateledger_never", "stateledger_always"}
 METHODS = STRUCTURED | {"stateledger", "full_context", "window", "summary", "rag"}
 
@@ -33,18 +31,6 @@ def replay_turn(ledger: FactLedger, step: dict) -> None:
             direct.append(v["event"] if isinstance(v.get("event"), dict) else r["candidate"])
     for ev in direct:
         ledger.apply_event(ev, step["turn"], step["time"], step["user"])
-
-
-def recount(q: dict, grade: dict) -> Counter:
-    if any(type(grade[k]) is not bool for k in ("correct", "used_stale", "used_wrong")):
-        raise ValueError(f"Invalid verdict on {q['id']}")
-    stale, wrong = bool(q["stale"]), bool(q["wrong"])
-    current, retract = q["type"] in CURRENT, stale and q["type"] in RETRACTION
-    if (grade["used_stale"] and not stale) or (grade["used_wrong"] and not wrong):
-        raise ValueError("Reported misuse outside the eligible set")
-    return Counter(n=1, ok=grade["correct"], current_n=current, current_ok=current and grade["correct"],
-                   stale_n=stale, stale_bad=grade["used_stale"], wrong_n=wrong, wrong_bad=grade["used_wrong"],
-                   pro_n=retract, pro_bad=retract and grade["used_stale"])
 
 
 def same_fields(a: dict, b: dict) -> bool:
@@ -211,6 +197,7 @@ def main():
         for d in sample:
             report.update(check_dialogue(d, src[d["id"]], table, marks, risk))
         print(split, dict(report))
+        check_supplement(sample, src, split, args.evidence)
         check = history_controls(sample)
         expected = args.evidence / f"{split}-histories.json"
         if expected.exists() and check != json.loads(expected.read_text()):

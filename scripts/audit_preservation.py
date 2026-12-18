@@ -7,7 +7,6 @@ from pathlib import Path
 
 from stateledger.ledger import FactLedger, norm_text, values_match
 from stateledger.ledgerdial.diagnostics import active_at
-from stateledger.paired_stats import comparisons
 
 ROOT = Path(__file__).resolve().parents[1]
 SL, B3 = "stateledger", "llm_free"
@@ -83,6 +82,8 @@ def preservation(rows: list, suffix: str = "") -> dict:
 
 
 def main():
+    from stateledger.paired_stats import comparisons
+
     parser = argparse.ArgumentParser()
     parser.add_argument("split", choices=("test", "replication", "dev"))
     split = parser.parse_args().split
