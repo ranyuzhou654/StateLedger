@@ -5,9 +5,11 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 if __package__:
+    from .audit_question_mix import GROUPS, audit
     from .report_inputs import read_csv, study
     from .verify_report import check_hashes, overlap
 else:
+    from audit_question_mix import GROUPS, audit
     from report_inputs import read_csv, study
     from verify_report import check_hashes, overlap
 
@@ -565,6 +567,57 @@ def intensity(studies: dict, folder: Path) -> str:
     return table(rows, small=True)
 
 
+QUESTION_GROUPS = [
+    ("ordinary", "Routine", "常规当前值"), ("time", "Past or dated", "前值或指定日期"),
+    ("distraction", "Distraction", "干扰后"), ("revision", "End / revise", "终止、纠错或撤回"),
+    ("premise", "Premise", "核验前提"),
+]
+
+
+def question_mix(studies: dict, results: dict) -> str:
+    rows = [[lang("Question family", "问题组"), "n", "Sel.", "B3", "B4",
+             r"$\Delta$ B3", r"95\% CI", r"$\Delta$ B4", r"95\% CI"]]
+    for s, study in studies.items():
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        types = {(r["method"], r["type"]): r for r in read_csv(EVIDENCE / (s+"-types.csv"))}
+        for key, en, cn in QUESTION_GROUPS:
+            r = results[s][key]
+            for m in (SL, B3, B4):
+                if any(sum(int(types[m, k][field]) for k in GROUPS[key]) != expected
+                       for field, expected in (("ok", r["correct"][m]), ("n", r["n"]))):
+                    raise ValueError(f"Trace and question counts differ at {key}/{m}")
+            cells = [LABEL[s] + r"\quad " + lang(en, cn), r["n"], *(r["correct"][m] for m in (SL, B3, B4)),
+                     signed(r[B3]), interval(r[B3]), signed(r[B4]), interval(r[B4])]
+            rows.append([hi(str(v)) for v in cells] if key == "time" else cells)
+        for m in (SL, B3, B4):
+            n = study["all"]["methods"][m]["metrics"]["overall"]
+            if (sum(results[s][k]["n"] for k in GROUPS) != n["den"] or
+                    sum(results[s][k]["correct"][m] for k in GROUPS) != n["num"]):
+                raise ValueError(f"Question groups fail to partition {s}/{m}")
+    return table(rows, small=True)
+
+
+def mix_plot(d: dict) -> str:
+    lines = [r"\begin{center}",
+             r"\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\small,inner sep=0pt]",
+             r"\draw[Muted] (53,0)--(53,48);",
+             r"\foreach \v in {20,40,60}{\draw[Rule,densely dashed] ({53+1.39*\v},0)--({53+1.39*\v},48);}",
+             r"\node[anchor=west,text=Teal] at (0,52) {\textbf{Selective $-$ B3}};",
+             r"\node[anchor=west,text=Cold] at (54,52) {\textbf{Selective $-$ B4}};"]
+    for i, (key, en, cn) in enumerate(QUESTION_GROUPS):
+        y = 43 - i * 9.5
+        lines.append(rf"\node[anchor=west,text=Body] at (0,{y}) {{{lang(en, cn)}}};")
+        for m, offset, color in [(B3, 1.9, "Teal"), (B4, -1.9, "Cold")]:
+            diff = d[key]["correct"][SL] - d[key]["correct"][m]
+            x = 53 + 1.39 * diff
+            pos, side = (x+1.1, "west") if diff >= 0 else (x-1.1, "east")
+            lines.append(rf"\fill[{color}] (53,{y+offset-1.1}) rectangle ({x:.2f},{y+offset+1.1});")
+            lines.append(rf"\node[anchor={side},text={color},font=\sffamily\footnotesize] at ({pos:.2f},{y+offset})"
+                         + r" {" + display(diff, 0, True) + "};")
+    return "\n".join([*lines, r"\end{tikzpicture}", r"\end{center}"])
+
+
 def generate(studies: dict, dest: Path, partial: bool = False) -> None:
     dest.mkdir(exist_ok=True, parents=True)
     outputs = {f"answers-{s}": answers(d) for s, d in studies.items()}
@@ -583,6 +636,10 @@ def generate(studies: dict, dest: Path, partial: bool = False) -> None:
     outputs.update(guard=guard_scores(studies), rating=rating(studies), decomposition=decomposition(studies),
                    trial=review_trial(studies), risk=risk(studies))
     outputs["intensity"] = intensity(studies, EVIDENCE)
+    if "replication" in studies:
+        grouped = audit(EVIDENCE / "primary-trace.jsonl.xz")
+        outputs["question_mix"] = question_mix(studies, grouped)
+        outputs["mix_plot"] = mix_plot(grouped["replication"])
     if not partial:
         outputs.update(lme=lme_table(load("lme-scores")), stale=stale_table(load("stale-scores")),
                        external=transfer_budget(load("lme-usage"), load("stale-usage")),

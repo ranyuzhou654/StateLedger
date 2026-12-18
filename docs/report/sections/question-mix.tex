@@ -1,0 +1,23 @@
+\startsec{H}{\lang{Question mix}{题型构成}}{\lang{Which questions explain the overall difference?}{总体差距来自哪些问题？}}
+\ifCN
+把附录 A 的 13 类题按所需判断归为五组。常规组询问变更、重申或稳定事实的当前值。时间组询问前一个值或指定日期。干扰组在回忆、假设或他人经历后提问。修订组包括终止、纠错、撤回及相应的“曾经”问题。其余为前提题。这些分组是在查看分题型结果后确定的。
+\else
+We partition the 13 types in Appendix A after inspecting their results. Routine questions ask for the current value after an update, a reaffirmation or a stable fact. The time group asks about a previous value or a date. Distractions include recollections, hypotheticals and third parties. Revision covers cessation, correction and withdrawal, including ever questions. The remaining probes test premises.
+\fi
+
+\tcap{H1}{\lang{Correct counts and paired accuracy differences by family}{五组问题的答对数与配对正确率差}}
+\input{generated/question_mix}
+\note{\lang{Each question contributes once. Differences in percentage points subtract B3 or B4 from Selective. Resampling uses the same dialogue indices across groups and methods. These are exploratory, pointwise intervals.}{每题只进入一组。差值为 Selective 减 B3 或 B4，单位为百分点。各组与各方法重采样时共用对话编号。区间逐项计算，供探索分析。}}
+
+\input{generated/mix_plot}
+\fcap{H1}{\lang{Net additional correct answers in R. The five bars of each color sum to 184 versus B3 or 97 versus B4.}{复验中净多答对的题数。同色五条相加，分别得到相对 B3 的 184 题和相对 B4 的 97 题。}}
+
+\ifCN
+相对 B3，干扰题贡献 69 题，时间题贡献 68 题。换成全文对照后，时间题仍贡献 70 题，干扰题只剩 5 题。时间组比常规组的相对全文优势大 31.02 个百分点，配对区间为 [22.30, 39.37]。因此，评估只查询当前值的应用时，不能直接套用总体增益。
+
+若 13 类题各占 $1/13$，复验相对 B3 的差值为 +30.68 个百分点，区间 [25.73, 35.56]，相对全文为 +10.10，区间 [6.26, 13.76]。这种重加权会提高少数题型的权重，只用于检查结论对题型构成的敏感性。
+\else
+Against B3, distractions contribute 69 answers and time questions contribute 68. Against the full transcript, time still contributes 70 but distractions contribute only five. The margin over B4 is 31.02 points larger for time than routine probes (paired interval [22.30, 39.37]). The overall gain is a poor forecast for workloads limited to ordinary current facts.
+
+Giving each of the 13 types weight $1/13$ yields R differences of +30.68 points [25.73, 35.56] versus B3 and +10.10 [6.26, 13.76] versus B4. This sensitivity check upweights rare types. It does not measure a deployed query distribution.
+\fi
