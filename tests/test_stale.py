@@ -52,3 +52,67 @@ def test_accuracy_table_overall_is_mean_of_cells():
     table = stale_eval.accuracy_table(details, {"a": "T1", "b": "T2"})
     assert table["T1 SR"] == 100.0 and table["T2 SR"] == 0.0
     assert table["Overall"] == round((100 + 0 + 100 + 0 + 0 + 0) / 6, 1)
+
+def test_official_failures_are_incomplete_until_all_dimensions_are_booleans():
+    from scripts.judge_stale import valid_result
+
+    scores = {f"{key}_eval": {"pass": False} for key in stale_eval.DIM_NAMES}
+    assert valid_result(dict(judge_meta={}, evaluation=scores))
+    assert not valid_result(dict(judge_meta={"error": "429"}, evaluation=scores))
+    assert not valid_result(dict(judge_meta={}, evaluation={"dim1_eval": {"pass": False}}))
+    assert not valid_result(dict(judge_meta={}, evaluation=dict(scores, dim2_eval={"pass": "false"})))
+
+
+def test_judge_resume_keeps_only_complete_ids_and_checks_inputs(monkeypatch, tmp_path):
+    import json
+    import pytest
+    from scripts import judge_stale as judge
+
+    data = [dict(uid=str(i)) for i in range(13)]
+    answers = dict(summary=dict(method="a", model="m"), data=data)
+    calls = []
+    scores = {f"{key}_eval": {"pass": True} for key in stale_eval.DIM_NAMES}
+
+    def official(path, output, method, model, concurrency):
+        ids = [r["uid"] for r in json.loads(path.read_text())["data"]]
+        calls.append(ids)
+        return [dict(uid=uid, judge_meta={"error": "429"} if uid == "4" and len(calls) == 1 else {},
+                     evaluation=scores) for uid in reversed(ids) if len(calls) > 1 or uid != "3"]
+
+    monkeypatch.setattr(judge, "run_official", official)
+    monkeypatch.setattr(judge.time, "sleep", lambda _: None)
+    with pytest.raises(ValueError, match="2 incomplete"):
+        judge.collect(tmp_path, answers, "judge", "sha", 1, 0)
+    done = judge.collect(tmp_path, answers, "judge", "sha", 1, 1)
+    assert [d["uid"] for d in done] == [r["uid"] for r in data]
+    assert calls[-1] == ["3", "4"]
+    assert done == judge.collect(tmp_path, answers, "judge", "sha", 1, 1)
+    assert len(calls) == 3
+    judge.collect(tmp_path, answers, "judge", "different", 1, 1)
+    assert len(calls) == 5
+    monkeypatch.setattr(judge, "run_official", lambda *a: [{"uid": "1"}, {"uid": "1"}])
+    with pytest.raises(ValueError, match="repeated"):
+        judge.collect(tmp_path, answers, "judge", "again", 1, 1)
+
+
+def test_stale_checkpoint_depends_on_answers_model_and_grading_code(monkeypatch, tmp_path):
+    from scripts import judge_stale as judge
+
+    official = tmp_path / "official.py"
+    official.write_text("official")
+    prompt = tmp_path / "judge_prompts.py"
+    prompt.write_text("prompt")
+    raw = tmp_path / "dataset"
+    raw.write_text("data")
+    monkeypatch.setattr(judge, "OFFICIAL", official)
+    monkeypatch.setattr(judge.stale, "RAW_PATH", raw)
+    answers = dict(summary=dict(method="rag", model="m"), data=[{"uid": "x"}])
+    key = judge.input_digest(answers, "judge")
+    answers["summary"]["elapsed_s"] = 100
+    assert judge.input_digest(answers, "judge") == key
+    assert judge.input_digest(answers, "other") != key
+    prompt.write_text("new")
+    assert judge.input_digest(answers, "judge") != key
+    prompt.write_text("prompt")
+    answers["data"][0]["response"] = "changed"
+    assert judge.input_digest(answers, "judge") != key

@@ -129,6 +129,12 @@ def stale_analysis(historical: bool) -> tuple:
     summary, passed, coverage, details = {}, {}, {}, {}
     for m, folder in paths.items():
         summary[m] = load(folder / "summary.json")
+        if not historical:
+            for name, key in (("answers", "answers_sha256"), ("judge_details", "verdicts_sha256")):
+                if hashlib.sha256((folder / f"{name}.json").read_bytes()).hexdigest() != summary[m].get(key):
+                    raise ValueError(f"STALE {name} no longer matches the reported run: {m}")
+            if summary[m]["method"] != m:
+                raise ValueError(f"STALE method mismatch: {m}")
         answers = mapped(load(folder / "answers.json")["data"], "uid")
         judgments = mapped(load(folder / "judge_details.json"), "uid")
         details[m] = list(judgments.values())
@@ -139,6 +145,9 @@ def stale_analysis(historical: bool) -> tuple:
                     any(type(row["evaluation"][f"{k}_eval"]["pass"]) is not bool for k in stale_eval.DIM_NAMES)):
                 raise ValueError(f"Invalid STALE judgment: {m}/{uid}")
         passed[m] = stale_eval.item_passes(details[m])
+        table = stale_eval.accuracy_table(details[m], {uid: items[uid]["type"] for uid in answers})
+        if table != summary[m]["accuracy"]:
+            raise ValueError(f"Incorrect STALE summary: {m}")
         coverage[m] = len(passed[m])
     ids = sorted(set.intersection(*(set(rows) for rows in passed.values())))
     if len(ids) != (49 if historical else 50):
