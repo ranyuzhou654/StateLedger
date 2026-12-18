@@ -73,6 +73,24 @@ def _atomic_write(path: Path, data: str) -> None:
     os.replace(tmp, path)
 
 
+def _backoff(exc: Exception, attempt: int, retries: int, operation: str) -> None:
+    status = getattr(exc, "status_code", None)
+    if attempt + 1 >= retries or (status and status < 500 and status != 429):
+        raise exc
+    delay = min(4 * 2 ** attempt, 90)
+    if status == 429:
+        # A daily limit cannot be resolved by repeating the queued batches every few seconds.
+        info = str(exc)
+        retry = re.search(r"""retryDelay['"]?\s*:\s*['"](\d+(?:\.\d+)?)s""", info)
+        seconds = float(retry.group(1)) if retry else 0.0
+        if "PerDayPerProject" in info or seconds > 90:
+            hint = f" Retry after {seconds:g} seconds." if seconds else ""
+            raise RuntimeError(f"Provider quota exhausted. Keep the cache and resume later.{hint}") from exc
+        delay = max(delay, seconds)
+    print(f"[{operation} retry {attempt+1}/{retries}] {type(exc).__name__}, waiting {delay:g}s")
+    time.sleep(delay)
+
+
 def chat(messages: list, model: str, base_url=None, api_key=None,
          temperature: float = 0.0, max_retries: int = 6, **params) -> dict:
     """Return {"text", "usage": {prompt_tokens, completion_tokens}, "latency", "cached"}."""
@@ -91,12 +109,7 @@ def chat(messages: list, model: str, base_url=None, api_key=None,
             latency = time.perf_counter() - start
             break
         except Exception as exc:
-            status = getattr(exc, "status_code", None)
-            # Client errors (bad request, auth, billing) will not fix themselves; rate limits and 5xx may.
-            if attempt == max_retries - 1 or (status and status < 500 and status != 429):
-                raise
-            print(f"[llm retry {attempt + 1}/{max_retries}] {type(exc).__name__}: {exc}")
-            time.sleep(min(4 * 2 ** attempt, 90))
+            _backoff(exc, attempt, max_retries, "llm")
 
     usage = resp.usage
     record = {
@@ -196,11 +209,7 @@ def embed(texts: list, model: str, base_url=None, api_key=None, max_retries: int
             latency = time.perf_counter() - start
             break
         except Exception as exc:
-            status = getattr(exc, "status_code", None)
-            if attempt == max_retries - 1 or (status and status < 500 and status != 429):
-                raise
-            print(f"[embed retry {attempt + 1}/{max_retries}] {type(exc).__name__}: {exc}")
-            time.sleep(min(4 * 2 ** attempt, 90))
+            _backoff(exc, attempt, max_retries, "embed")
 
     usage = getattr(resp, "usage", None)
     items = sorted(enumerate(resp.data), key=lambda p: p[1].index if p[1].index is not None else p[0])

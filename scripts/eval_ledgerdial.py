@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import random
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -133,6 +134,25 @@ def pct(num: int, den: int) -> float:
     return round(100.0 * num / den, 2) if den else 0.0
 
 
+def score_batches(batches: list, endpoint: dict, workers: int, min_interval: float):
+    if workers == 1:
+        last = None
+        for keys, items in batches:
+            if last is not None and min_interval:
+                time.sleep(max(0, last + min_interval - time.monotonic()))
+            last = time.monotonic()
+            yield keys, judge_batch(items, endpoint)
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        jobs = {pool.submit(judge_batch, items, endpoint): keys for keys, items in batches}
+        try:
+            for job in as_completed(jobs):
+                yield jobs[job], job.result()
+        finally:
+            for job in jobs:
+                job.cancel()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
@@ -140,11 +160,19 @@ def main():
     ap.add_argument("--judge", default="gemini-3.1-flash-lite")
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--min-interval", type=float, default=0.0,
+                    help="Minimum seconds between batch starts when using one worker")
+    ap.add_argument("--check-cache", action="store_true", help="Estimate outstanding judge work without contacting the API")
     args = ap.parse_args()
+    if args.batch_size <= 0 or args.workers <= 0 or args.min_interval < 0 or (args.min_interval and args.workers != 1):
+        ap.error("Use positive batch and worker counts. Spacing requests requires one worker and a nonnegative interval.")
 
     dialogues = [json.loads(l) for l in args.data.read_text(encoding="utf-8").splitlines() if l.strip()]
     probes_by_key = {(d["id"], p["id"]): p for d in dialogues for p in d["probes"]}
     style_by_d = {d["id"]: d["style"] for d in dialogues}
+    if (not probes_by_key or len(style_by_d) != len(dialogues)
+            or len(probes_by_key) != sum(len(d["probes"]) for d in dialogues)):
+        raise ValueError("Missing probes or duplicate identifiers")
     judge_ep = llm.endpoint("JUDGE", model_override=args.judge)
 
     ans_files = sorted(args.run.glob("answers_*.jsonl"))
@@ -157,6 +185,9 @@ def main():
     unique_jobs = {}
     for m in methods:
         rows = [json.loads(l) for l in (args.run / f"answers_{m}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+        if (len(rows) != len(probes_by_key) or {(r["dialogue"], r["probe"]) for r in rows} != probes_by_key.keys()
+                or any(r["method"] != m for r in rows)):
+            raise ValueError(f"Missing, repeated or mislabeled predictions in {m}")
         all_rows_by_method[m] = rows
         for r in rows:
             pk = (r["dialogue"], r["probe"])
@@ -165,7 +196,6 @@ def main():
                 unique_jobs[jk] = probes_by_key[pk]
 
     judge_cache_dir = ROOT / ".cache" / "judge"
-    judge_cache_dir.mkdir(parents=True, exist_ok=True)
 
     def _item_cache_path(judge_model: str, p: dict, ans: str) -> Path:
         return judge_cache_dir / f"{item_cache_key(judge_model, p, ans)}.json"
@@ -190,18 +220,20 @@ def main():
         chunk = ordered_keys[i:i + args.batch_size]
         batches.append((chunk, [(f"item_{j}", unique_jobs[jk], jk[1]) for j, jk in enumerate(chunk)]))
 
+    print(json.dumps(dict(methods=methods, predictions=sum(map(len, all_rows_by_method.values())),
+                          jobs=len(unique_jobs), cached=len(verdicts), remaining=len(uncached_keys),
+                          batches=len(batches), batch_size=args.batch_size)))
+    if args.check_cache:
+        return
     judge_usage_recs = []
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = {pool.submit(judge_batch, items, judge_ep): chunk for chunk, items in batches}
-        for fut in tqdm(as_completed(futs), total=len(futs), desc="judge_batches"):
-            chunk = futs[fut]
-            res_map, recs = fut.result()
-            judge_usage_recs.extend(recs)
-            for j, jk in enumerate(chunk):
-                v = res_map[f"item_{j}"]
-                verdicts[jk] = v
-                cp = _item_cache_path(judge_ep["model"], unique_jobs[jk], jk[1])
-                llm._atomic_write(cp, json.dumps(v, ensure_ascii=False))
+    pending = score_batches(batches, judge_ep, args.workers, args.min_interval)
+    for chunk, (res_map, recs) in tqdm(pending, total=len(batches), desc="judge_batches"):
+        judge_usage_recs.extend(recs)
+        for j, jk in enumerate(chunk):
+            v = res_map[f"item_{j}"]
+            verdicts[jk] = v
+            cp = _item_cache_path(judge_ep["model"], unique_jobs[jk], jk[1])
+            llm._atomic_write(cp, json.dumps(v, ensure_ascii=False))
 
     usage_summary = json.loads((args.run / "usage_summary.json").read_text(encoding="utf-8")) if (args.run / "usage_summary.json").exists() else {}
 
