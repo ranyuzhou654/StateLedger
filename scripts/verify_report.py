@@ -98,7 +98,25 @@ def verify(directory: Path, split: str) -> None:
     rows = read_csv(directory / f"{split}-counts.csv")
     pairs = read_csv(directory / f"{split}-contrasts.csv")
     n = verify_counts(rows, pairs)
+    retention = read_csv(directory / f"{split}-retention.csv")
+    methods = ("stateledger", "llm_free")
+    for row in rows:
+        m = row["method"]
+        if m not in methods:
+            continue
+        events = [r for r in retention if r["group"] == row["dialogue"]]
+        matched = [r for r in events if all(int(r[k + "_before"]) for k in methods)]
+        if (len(events) != 2 or len(matched) != int(row["matched_at_risk"])
+                or sum(1 - int(r[m + "_after"]) for r in matched) != int(row["matched_lost"])):
+            raise ValueError(f"Retention mismatch for {row['dialogue']}/{m}")
+    sources = read_csv(directory / f"{split}-provenance.csv")
+    for r in sources:
+        if not (0 <= int(r["verbatim"]) <= int(r["joint"]) <= int(r["correct"]) <= int(r["cited"]) <= 1):
+            raise ValueError(f"Inconsistent provenance for {r['probe']}")
+        if int(r["joint"]) and r["gold_turn"] != r["cited_turn"]:
+            raise ValueError(f"Invalid source for {r['probe']}")
     print(f"{split}: {len(rows)} rows, {n} dialogues, {len(pairs)} paired contrasts verified")
+    print(f"  matching value + source on known probes: {sum(int(r['joint']) for r in sources)}/{len(sources)}")
     for c in pairs:
         if c["left"] == "stateledger" and (
             (c["right"] == "llm_free" and c["metric"] in ("fir", "smr", "overall")) or

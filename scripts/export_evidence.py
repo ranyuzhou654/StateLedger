@@ -69,6 +69,8 @@ def export(split: str, dest: Path) -> None:
     by_type = [dict(method=m, type=pt, ok=v["ok"], n=v["n"])
                for m, scores in summary["by_type"].items() for pt, v in scores.items()]
     write_csv(dest / f"{split}-types.csv", by_type)
+    for tag in ("retention", "provenance"):
+        (dest / f"{split}-{tag}.csv").write_bytes((ANALYSIS / f"{split}_{tag}.csv").read_bytes())
     verify(dest, split)
 
 
