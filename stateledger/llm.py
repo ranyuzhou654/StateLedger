@@ -115,15 +115,19 @@ def chat_json(messages: list, ep: dict, temperature: float = 0.0, max_tokens: in
     """Call chat() expecting a JSON object; retries on malformed JSON with a distinct cache key."""
     records = []
     last_exc = None
+    params = {"temperature": temperature, "max_tokens": max_tokens, **ep, "response_format": {"type": "json_object"}}
     for retry in range(3):
         msgs = list(messages)
         if retry > 0:
             msgs = msgs + [{"role": "user", "content": f"Return ONLY valid JSON matching the schema. (retry {retry})"}]
-        rec = chat(msgs, **ep, temperature=temperature, max_tokens=max_tokens, response_format={"type": "json_object"})
+        rec = chat(msgs, **params)
         records.append(rec)
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", rec["text"].strip()).strip()
         try:
-            return json.loads(raw), records
+            obj = json.loads(raw)
+            if isinstance(obj, dict):
+                return obj, records
+            last_exc = ValueError("Expected a JSON object")
         except json.JSONDecodeError as exc:
             start, end = raw.find("{"), raw.rfind("}")
             if start != -1 and end > start:

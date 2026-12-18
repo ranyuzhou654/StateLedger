@@ -34,6 +34,7 @@ def _fmt_turn(t: dict) -> str:
 class BaseMemory:
     def __init__(self, ep: dict):
         self.ep = ep
+        self.read_ep = {"max_tokens": 160, "temperature": 0.0, **ep}
         self.write_records: list[dict] = []
         self.read_records: list[dict] = []
         self.adjudicator_records: list[dict] = []
@@ -82,7 +83,7 @@ class WindowMemory(BaseMemory):
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt},
              {"role": "user", "content": f"Recent conversation turns:\n{ctx}\n\nQuestion: {question}"}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
@@ -102,7 +103,7 @@ class SummaryMemory(BaseMemory):
         msg = f"Previous summary:\n{self.summary}\n\nNew message [Turn {turn} | {day}]:\nUser: {user}"
         rec = llm.chat(
             [{"role": "system", "content": self._sum_prompt}, {"role": "user", "content": msg}],
-            **self.ep, temperature=0.0,
+            **{"max_tokens": 320, "temperature": 0.0, **self.ep},
         )
         self.write_records.append(rec)
         self.summary = rec["text"].strip()
@@ -111,7 +112,7 @@ class SummaryMemory(BaseMemory):
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt},
              {"role": "user", "content": f"User memory summary:\n{self.summary}\n\nQuestion: {question}"}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
@@ -143,7 +144,7 @@ class RagMemory(BaseMemory):
 
     def _answer_with_vec(self, question: str, q_vec: list) -> str:
         scored = sorted(
-            ((_cosine(q_vec, v), i, t) for i, (v, t) in enumerate(zip(self._vectors, self.turns))),
+            ((_cosine(q_vec, v), i, t) for i, (v, t) in enumerate(zip(self._vectors or [], self.turns))),
             key=lambda x: x[0], reverse=True,
         )[:self.top_k]
         # Present retrieved turns in chronological order so the reader sees dates clearly.
@@ -152,7 +153,7 @@ class RagMemory(BaseMemory):
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt},
              {"role": "user", "content": f"Retrieved conversation turns:\n{ctx}\n\nQuestion: {question}"}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
@@ -164,9 +165,9 @@ class RagMemory(BaseMemory):
         return self._answer_with_vec(question, q_rec["vectors"][0])
 
     def answer_all(self, questions: list[str]) -> list[str]:
-        self._ensure_index()
         if not questions:
             return []
+        self._ensure_index()
         q_rec = llm.embed(questions, **self.embed_ep)
         self.read_records.append(q_rec)
         return [self._answer_with_vec(q, v) for q, v in zip(questions, q_rec["vectors"])]
@@ -189,7 +190,7 @@ class FullContextMemory(BaseMemory):
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt},
              {"role": "user", "content": f"Full conversation transcript:\n{ctx}\n\nQuestion: {question}"}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
@@ -222,10 +223,12 @@ class FreeUpdateMemory(BaseMemory):
         }, ensure_ascii=False)
         data, recs = llm.chat_json(
             [{"role": "system", "content": self._write_prompt}, {"role": "user", "content": payload}],
-            self.ep, temperature=0.0,
+            self.ep, temperature=0.0, max_tokens=384,
         )
         self.write_records.extend(recs)
-        for op in data.get("ops", []):
+        for op in data.get("ops") or []:
+            if not isinstance(op, dict):
+                continue
             action = str(op.get("action") or "NOOP").upper()
             slot = op.get("slot")
             if slot not in TRACKED_SLOTS or action == "NOOP":
@@ -262,7 +265,7 @@ class FreeUpdateMemory(BaseMemory):
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt},
              {"role": "user", "content": f"Stored user memory:\n{json.dumps(mem_view, ensure_ascii=False, indent=1)}\n\nQuestion: {question}"}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
@@ -288,7 +291,7 @@ class StateLedgerMemory(BaseMemory):
         payload = json.dumps({"turn": turn, "date": day, "user_message": user}, ensure_ascii=False)
         data, recs = llm.chat_json(
             [{"role": "system", "content": self._extract_prompt}, {"role": "user", "content": payload}],
-            self.ep, temperature=0.0,
+            self.ep, temperature=0.0, max_tokens=512,
         )
         self.write_records.extend(recs)
         events = data.get("events") or []
@@ -306,7 +309,7 @@ class StateLedgerMemory(BaseMemory):
         }, ensure_ascii=False)
         data, recs = llm.chat_json(
             [{"role": "system", "content": self._adj_prompt}, {"role": "user", "content": payload}],
-            self.ep, temperature=0.0,
+            self.ep, temperature=0.0, max_tokens=512,
         )
         self.write_records.extend(recs)
         self.adjudicator_records.extend(recs)
@@ -321,19 +324,20 @@ class StateLedgerMemory(BaseMemory):
         if not events:
             return
         self.candidate_turns += 1
+        # All gate decisions and prompts see the pre-turn snapshot, as in the batch runner.
+        direct, reviewed = [], []
         for event in events:
-            should_adj = False
-            if self.adjudicate_mode == "always":
-                should_adj = True
-            elif self.adjudicate_mode == "selective":
-                should_adj, _ = self.ledger.needs_adjudication(event)
-
-            final_event = event
-            if should_adj:
-                final_event = self._adjudicate(turn, day, user, event)
-                if final_event is None:
-                    continue
-            self.ledger.apply_event(final_event, turn, day, source_text=user)
+            should_review = self.adjudicate_mode == "always" or (
+                self.adjudicate_mode == "selective" and self.ledger.needs_adjudication(event)[0]
+            )
+            if should_review:
+                resolved = self._adjudicate(turn, day, user, event)
+                if resolved is not None:
+                    reviewed.append(resolved)
+            else:
+                direct.append(event)
+        for event in direct + reviewed:
+            self.ledger.apply_event(event, turn, day, source_text=user)
 
     def export_records(self) -> dict:
         return self.ledger.user_records_by_slot()
@@ -343,7 +347,7 @@ class StateLedgerMemory(BaseMemory):
         payload = json.dumps({"question": question, "ledger_evidence": ev}, ensure_ascii=False, indent=1)
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt}, {"role": "user", "content": payload}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
@@ -363,24 +367,26 @@ class AblationNoDetMemory(BaseMemory):
         self._ans_prompt = _prompt("baseline_answer.txt")
 
     def ingest(self, turn: int, day: str, user: str, assistant: str) -> None:
-        # Uses the EXACT same prompt & payload as StateLedgerMemory._extract -> hits disk cache!
+        # Reuse the same model input as the ledger variant.
         payload = json.dumps({"turn": turn, "date": day, "user_message": user}, ensure_ascii=False)
         data, recs = llm.chat_json(
             [{"role": "system", "content": self._extract_prompt}, {"role": "user", "content": payload}],
-            self.ep, temperature=0.0,
+            self.ep, temperature=0.0, max_tokens=512,
         )
         self.write_records.extend(recs)
         events = [e for e in (data.get("events") or []) if isinstance(e, dict) and e.get("slot") in TRACKED_SLOTS]
+        # Multiple proposals for the same slot must share one pre-turn snapshot.
+        before = self.records.copy()
         for event in events:
             slot = event["slot"]
-            existing = self.records.get(slot, [])
+            existing = before.get(slot, [])
             upd_payload = json.dumps({
                 "turn": turn, "date": day, "slot": slot,
                 "existing_records": existing, "extracted_event": event,
             }, ensure_ascii=False)
             out, urecs = llm.chat_json(
                 [{"role": "system", "content": self._update_prompt}, {"role": "user", "content": upd_payload}],
-                self.ep, temperature=0.0,
+                self.ep, temperature=0.0, max_tokens=512,
             )
             self.write_records.extend(urecs)
             new_recs = out.get("records")
@@ -405,7 +411,7 @@ class AblationNoDetMemory(BaseMemory):
         rec = llm.chat(
             [{"role": "system", "content": self._ans_prompt},
              {"role": "user", "content": f"Stored user memory:\n{json.dumps(self.records, ensure_ascii=False, indent=1)}\n\nQuestion: {question}"}],
-            **self.ep, temperature=0.0,
+            **self.read_ep,
         )
         self.read_records.append(rec)
         return rec["text"].strip()
