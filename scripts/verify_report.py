@@ -239,6 +239,68 @@ def check_hashes(directory: Path, manifest: Optional[Path] = None) -> None:
             raise ValueError("Unlisted evidence")
 
 
+def check_predictions(run: Path, method: str, rows: list, references: dict, column: str) -> None:
+    """Join the shuffled observations to saved generations and judgments, including negative cases."""
+    def by_probe(path: Path):
+        entries = [json.loads(line) for line in path.read_text().splitlines()]
+        keyed = {r["probe"]: r for r in entries}
+        if len(keyed) != len(entries) or set(keyed) != set(references):
+            raise ValueError(f"Duplicate or missing predictions in {path.name}")
+        return keyed
+
+    answers = by_probe(run / f"answers_{method}.jsonl")
+    labels = by_probe(run / f"judged_{method}.jsonl")
+    if len(rows) != len(references) or {r["probe"] for r in rows} != set(references):
+        raise ValueError("Probe mismatch between evidence table and source")
+    for row in rows:
+        k = row["probe"]
+        dialogue, probe = references[k]
+        verdict = labels[k]
+        if (verdict["dialogue"] != dialogue["id"] or verdict["method"] != method
+                or any(verdict[key] != v for key, v in answers[k].items())
+                or any(verdict[key] != probe[key] for key in ("type", "slot", "gold", "stale", "wrong"))
+                or verdict["reason"] == "judge_missing"
+                or any(type(verdict[key]) is not bool for key in ("correct", "used_stale", "used_wrong"))
+                or int(row[column]) != verdict["correct"]):
+            raise ValueError(f"Source or verdict mismatch at {column}/{k}")
+        if "family" in row:
+            meta = (dialogue["group"], dialogue["family"], dialogue["condition"], probe["slot"],
+                    "ever" if probe["type"].startswith("ever_") else "current")
+            if tuple(row[f] for f in ("group", "family", "condition", "slot", "query")) != meta:
+                raise ValueError(f"Changed continuation at {k}")
+        elif (row["group"] != dialogue["id"] or row["type"] != probe["type"]
+              or int(row["stale"]) != bool(probe["stale"]) or int(row[column+"_smr"]) != verdict["used_stale"]):
+            raise ValueError(f"Changed wording outcome at {k}")
+
+
+def intervention_sources(directory: Path, tag: str) -> list:
+    """Check every derived outcome and return the exact files required for an independent recount."""
+    if tag not in ("contrast", "wording"):
+        raise ValueError("Expected continuation or wording study")
+    run = ROOT / f"results/ledgerdial_{tag}"
+    files = [run / n for n in ("config.json", "eval_summary.json", "usage_summary.json", f"{tag}.jsonl")]
+    config = json.loads(files[0].read_text())
+    data = [json.loads(line) for line in files[-1].read_text().splitlines()]
+    refs = {p["id"]: (d, p) for d in data for p in d["probes"]}
+    methods = ["stateledger", "llm_free", "full_context", "stateledger_never" if tag == "contrast" else "assisted"]
+    if (sorted(methods) != sorted(config["methods"]) or len(data) != config["n_dialogues"]
+            or len(refs) != sum(len(d["probes"]) for d in data) or len(refs) != config["n_probes"]
+            or hashlib.sha256(files[-1].read_bytes()).hexdigest() != config["data_sha256"]):
+        raise ValueError(f"Unexpected configuration for {tag}")
+    rows = read_csv(directory / f"{tag}.csv")
+    for m in methods:
+        check_predictions(run, m, rows, refs, m)
+        files.extend(run / f"{kind}_{m}.jsonl" for kind in ("answers", "judged"))
+        if tag == "contrast":
+            files.append(run / f"traces_{m}.jsonl")
+        elif m != "assisted":
+            check_predictions(ROOT / "results/ledgerdial_replication", m, rows, refs, m+"_original")
+    extra = ("design.json",) if tag == "contrast" else (
+        "forms.jsonl", "nearest.json", "premise_check.json", "route_checks.jsonl", "routing.json", "supported.jsonl")
+    print(f"{tag}: matched {len(rows)} probes to {len(methods)} sets of original predictions")
+    return files + [run / name for name in extra]
+
+
 def collapse_sets(rows: list, methods: list, existence: bool) -> list:
     """A continuation unit only passes when all its branch answers pass."""
     sets = defaultdict(list)
@@ -539,6 +601,9 @@ def main():
         verify_grouped(args.evidence, split+"_names")
         verify_grouped(args.evidence, split+"_misuse")
     for tag in ("wording", "contrast", "lme", "stale", "stale_historical"):
+        if args.check_runs and tag in ("wording", "contrast"):
+            check_hashes(ROOT, args.evidence / f"{tag}-sources.sha256")
+            intervention_sources(args.evidence, tag)
         verify_grouped(args.evidence, tag)
 
 

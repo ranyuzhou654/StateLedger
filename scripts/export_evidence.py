@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from verify_report import EVIDENCE, FIELDS, query_costs, read_csv, verify, verify_gate, verify_grouped
+from verify_report import EVIDENCE, FIELDS, intervention_sources, query_costs, read_csv, verify, verify_gate, verify_grouped
 
 ROOT = Path(__file__).resolve().parents[1]
 ANALYSIS = ROOT / "results/final_analysis"
@@ -127,6 +127,10 @@ def export_grouped(tag: str, dest: Path) -> None:
         write_csv(dest / "wording-routes.csv", list(map(json.loads, checks.read_text().splitlines())))
     (dest / f"{tag}-scores.json").write_text(json.dumps(selected, indent=2) + "\n")
     (dest / f"{tag}.csv").write_bytes((ANALYSIS / f"{tag}.csv").read_bytes())
+    if tag in ("contrast", "wording"):
+        paths = intervention_sources(dest, tag)
+        (dest / f"{tag}-sources.sha256").write_text(
+            "".join(f"{digest(p)}  {p.relative_to(ROOT).as_posix()}\n" for p in sorted(paths)))
     verify_grouped(dest, tag)
 
 
