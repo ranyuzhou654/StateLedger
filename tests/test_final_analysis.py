@@ -90,3 +90,35 @@ def test_ablation_masks_types_without_altering_candidates():
     records = assertion_only([turn], [[event]])
     assert records["diet"][0]["value"] == "keto"
     assert event["utterance_type"] == "hypothetical"
+
+
+def test_four_action_control_varies_only_the_type_field():
+    from scripts.run_operation_control import show_candidates
+
+    msgs = [dict(role="system", content="controller"), dict(role="user", content='{"turn": 1}')]
+    events = [dict(entity="user", slot="diet", value="keto", utterance_type="historical",
+                   evidence_span="I used to eat keto", confidence="low", year=2017)]
+    values = show_candidates(msgs, events, False)
+    labels = show_candidates(msgs, events, True)
+    assert labels[0] == values[0]
+    assert labels[1]["content"] != values[1]["content"]
+    typed = json.loads(labels[1]["content"])
+    assert typed["candidate_mentions"][0].pop("utterance_type") == "historical"
+    assert typed == json.loads(values[1]["content"])
+    assert "confidence" not in typed["candidate_mentions"][0]
+    assert json.loads(msgs[1]["content"]) == {"turn": 1}
+    assert show_candidates(msgs, [], True) == show_candidates(msgs, [], False)
+
+
+def test_controller_includes_extractor_cost():
+    from scripts.run_operation_control import ControllerInput
+
+    class FakeClient:
+        def chat_json_batch(self, requests, max_tokens):
+            assert len(requests) == 1 and max_tokens == 384
+            return [({"ops": []}, ["decision"])]
+
+    wrapper = ControllerInput(FakeClient(), {(0, "2026-01-01", "hello"): ([], ["extraction"])}, False)
+    payload = dict(turn=0, date="2026-01-01", user_message="hello")
+    result = wrapper.chat_json_batch([[dict(content="sys"), dict(content=json.dumps(payload))]], 384)
+    assert result == [({"ops": []}, ["extraction", "decision"])]

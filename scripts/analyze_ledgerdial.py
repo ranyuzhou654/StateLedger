@@ -26,6 +26,7 @@ ALWAYS = "stateledger_always"
 REWRITE = "ablation_no_det"
 BASE = [SL, B3, REWRITE, "window", "summary", "rag", "full_context", NEVER, ALWAYS]
 CROSS = ["free_m3", "rewrite_m3", "never_full"]
+OPS = ["ops_values", "ops_types"]
 METRICS = {
     "overall": ("ok", "n"), "cfa": ("current_ok", "current_n"),
     "smr": ("stale_bad", "stale_n"), "pro": ("pro_bad", "pro_n"),
@@ -226,6 +227,10 @@ def summarize(scores: dict, ids: list, full: bool) -> dict:
         comparisons += [(x, y, "overall") for x, y in [
             (NEVER, "rewrite_m3"), ("never_full", REWRITE), (NEVER, "never_full"),
             ("rewrite_m3", REWRITE), (SL, "free_m3"), ("free_m3", B3)]]
+    if "ops_types" in scores:
+        comparisons += [(x, y, metric) for x, y in [
+            ("ops_types", "ops_values"), ("ops_types", B3), ("ops_values", B3), (NEVER, "ops_types")]
+            for metric in ("overall", "fir", "mur", "smr", "resolved")]
     for x, y, metric in comparisons:
         if not full and x != SL:
             continue
@@ -236,7 +241,7 @@ def summarize(scores: dict, ids: list, full: bool) -> dict:
     return summary
 
 
-def analyze(split: str, cross: bool) -> tuple:
+def analyze(split: str, cross: bool, operations: bool = False) -> tuple:
     data = ROOT / f"data/ledgerdial/{split}.jsonl"
     run = ROOT / f"results/ledgerdial_{split}"
     ds = index_rows(data, "id")
@@ -246,9 +251,13 @@ def analyze(split: str, cross: bool) -> tuple:
     quality = check_data(ds, split)
     judged, traces, scores = {}, {}, {}
     source_hashes = {}
-    for m in BASE + (CROSS if cross else []):
-        folder = run.with_name(run.name + "_cross") if m in CROSS else run
-        if json.loads((folder / "config.json").read_text())["data_sha256"] != config["data_sha256"]:
+    folders = {}
+    for m in BASE + (CROSS if cross else []) + (OPS if operations else []):
+        suffix = "_cross" if m in CROSS else "_operations" if m in OPS else ""
+        folder = folders[m] = run.with_name(run.name + suffix)
+        metadata = json.loads((folder / "config.json").read_text())
+        if (metadata["data_sha256"] != config["data_sha256"] or m not in metadata["methods"] or
+                metadata["backbone"]["model"] != config["backbone"]["model"]):
             raise ValueError(f"Cross input drifted: {folder}")
         judged[m], traces[m] = read_method(folder, m, ds)
         for prefix in ("answers", "judged", "traces"):
@@ -273,8 +282,8 @@ def analyze(split: str, cross: bool) -> tuple:
     summary = json.loads((run / "eval_summary.json").read_text())
     out["judge"] = summary["judge"]["model"]
     for m in scores:
-        if m in CROSS:
-            source = json.loads((run.with_name(run.name + "_cross") / "eval_summary.json").read_text())
+        if m in CROSS or m in OPS:
+            source = json.loads((folders[m] / "eval_summary.json").read_text())
             if source["judge"]["model"] != out["judge"]:
                 raise ValueError("Mismatched judges")
         else:
