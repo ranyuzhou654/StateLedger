@@ -48,3 +48,24 @@ def test_format_failures_are_counted_without_replacing_outputs():
     batch = [[dict(content=(ROOT / "prompts/sl_extract.txt").read_text())]]
     assert engine.chat_json_batch(batch, 30) == [({}, records)]
     assert engine.calls["sl_extract.txt"] == dict(items=1, retries=2, empty=1, format_error=1, at_cap=3)
+
+
+def test_loss_context_uses_only_shared_correct_starts_and_the_last_lapse(monkeypatch):
+    from scripts import audit_writers as audit
+
+    d = {"events": [{"turn": i, "type": t} for i, t in enumerate(
+        ["assertion", "historical", "reaffirmation", "filler", "third_party"])]}
+    monkeypatch.setattr(audit, "windows", lambda d: [
+        dict(slot="hobby", value="chess", source=0, end=4),
+        dict(slot="diet", value="vegan", source=0, end=4)])
+    monkeypatch.setattr(audit, "active_at", lambda history, t: history[t])
+    good = {"hobby": {"value": "chess"}, "diet": {"value": "vegan"}}
+    initial = {"hobby": {"value": "chess"}}
+    stores = {"a": [good, {}, good, {}, {}], "b": [initial, initial, initial, initial, initial]}
+    assert audit.loss_context(d, stores) == {"a": {"loss_at_filler": 1}, "b": {}}
+    histories = list(map(json.loads, (ROOT / "data/ledgerdial/replication.jsonl").read_text().splitlines()))
+    monkeypatch.undo()
+    row = measure(histories[0], audit.reference(audit.EVIDENCE)[0])
+    assert row[audit.SL]["shared_start"] == row[audit.B3]["shared_start"] == 8
+    assert row[audit.SL]["shared_lost"] == 0
+    assert row[audit.B3]["shared_lost"] == 1

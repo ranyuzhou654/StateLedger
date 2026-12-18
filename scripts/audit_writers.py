@@ -6,18 +6,19 @@ import random
 from collections import Counter
 from pathlib import Path
 
-from scripts.audit_lifetimes import classify
+from scripts.audit_lifetimes import classify, windows
 from scripts.audit_preservation import distractors
 from scripts.verify_report import EVIDENCE, ROOT, paired
-from stateledger.ledger import audit_ledger_dialogue
-from stateledger.ledgerdial.diagnostics import dense_checkpoints
+from stateledger.ledger import audit_ledger_dialogue, values_match
+from stateledger.ledgerdial.diagnostics import active_at, dense_checkpoints
 from stateledger.ledgerdial.explorer import load_trace
 
 SL, B3, NEVER = "stateledger", "llm_free", "stateledger_never"
 FIELDS = {"fir": ("false_invalidations", "fir_checks"), "strict": ("strict_miss", "expected_live"),
           "mur": ("missed_updates", "required_updates"), "extra": ("spurious_live", "expected_empty"),
           "start": ("start_miss", "versions"), "end": ("end_miss", "versions"), "lost": ("lost", "versions"),
-          "lost_strict": ("lost_strict", "versions"), "both": ("matched_lost", "matched")}
+          "lost_strict": ("lost_strict", "versions"), "both": ("matched_lost", "matched"),
+          "shared": ("shared_lost", "shared_start")}
 
 
 def reference(folder: Path) -> list:
@@ -28,6 +29,25 @@ def reference(folder: Path) -> list:
         stores = {SL: d["records"], B3: d["others"][B3], NEVER: d["others"][NEVER]}
         rows.append(dict(id=d["id"], stores=stores, usage=d["usage"]))
     return rows
+
+
+def loss_context(d: dict, stores: dict) -> dict:
+    """Count each shared loss once, by the last transition out of a correct state."""
+    snapshots = {m: {e["turn"]: active_at(store, e["turn"]) for e in d["events"]} for m, store in stores.items()}
+    tags = {e["turn"]: e["type"] for e in d["events"]}
+    totals = {m: Counter() for m in stores}
+    for v in windows(d):
+        def hit(method, turn):
+            value = snapshots[method][turn].get(v["slot"], {}).get("value")
+            return values_match(value, v["value"], v["slot"])
+
+        if not all(hit(m, v["source"]) for m in stores):
+            continue
+        for m in stores:
+            if not hit(m, v["end"]):
+                loss = 1 + max(t for t in range(v["source"], v["end"]) if hit(m, t))
+                totals[m]["loss_at_"+tags[loss]] += 1
+    return totals
 
 
 def measure(d: dict, record: dict) -> dict:
@@ -47,10 +67,18 @@ def measure(d: dict, record: dict) -> dict:
         measured[m] = c
     joint = {m: stores[m] for m in (SL, B3)}
     for v in classify(d, joint):
+        # Limit this secondary comparison to versions both writers can initially lose.
+        shared = not any(v[m+"_start_miss"] for m in joint)
         for m in joint:
             measured[m]["versions"] += 1
+            if shared:
+                measured[m].update(shared_start=1, shared_lost=v[m+"_lost"])
             for key in ("start_miss", "end_miss", "lost", "lost_strict"):
                 measured[m][key] += v[m+"_"+key]
+    for m, events in loss_context(d, joint).items():
+        if events.total() != measured[m]["shared_lost"]:
+            raise ValueError("Unaccounted version loss")
+        measured[m].update(events)
     for case in distractors(d, joint):
         if case[SL+"_before"] and case[B3+"_before"]:
             for m in joint:
@@ -154,7 +182,7 @@ def main() -> None:
     for model in ("qwen", "phi"):
         if model not in result:
             continue
-        for field in ("fir", "strict", "mur", "both", "start", "lost", "end"):
+        for field in ("fir", "strict", "mur", "both", "shared", "start", "lost", "end"):
             print(model, field, result[model]["paired"][field+"_"+B3])
 
 
