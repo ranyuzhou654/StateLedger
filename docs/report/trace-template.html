@@ -49,6 +49,11 @@ h2 {font-size:19px;line-height:1.35;margin:22px 0 12px;padding-top:14px;border-t
 h3 {font-size:15px;font-weight:600}
 .readout {display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--pale);padding:15px 18px;gap:15px;border-left:3px solid var(--sea)}
 .readout b {display:block;margin:2px 0;font-size:17px}
+.rewind {border:1px solid var(--line);padding:12px 15px;margin-top:13px}
+.rewind .row {flex-wrap:wrap}
+.rewind output {font-size:14px;color:var(--sea);font-weight:650}
+.rewind input {accent-color:var(--sea);cursor:ew-resize;margin:8px 0 0;padding:0;width:100%}
+.rewind small {display:block;color:var(--muted);font-size:12.5px}
 .inspect {display:grid;grid-template-columns:minmax(0,1.27fr) minmax(275px,1fr);gap:clamp(18px,2.7vw,45px)}
 .good {color:var(--sea)}
 .bad {color:var(--rust)}
@@ -203,6 +208,9 @@ function view({d,q}){
   const intro='<div class="tag">'+safe(q.id)+'　/　'+safe(q.slot)+'　/　'+safe(q.type)+'</div><h1>'+safe(q.question)+'</h1>'+
     '<div class="readout">'+mini(l("标准答案","Reference"),q.gold)+mini(l("M3 解析值","M3 resolved"),ev.resolved_value)+
     mini(l("引用轮次","Source turn"),source==null?l("无引用","No citation"):fmtTurn(source))+'</div>'
+  const rewind='<div class="rewind"><div class="row"><label for="at"><b>'+l("回到某一轮，重读同一个问题","Read the same question after a given turn")+'</b></label><output id="valueAt" for="at"></output></div>'+
+    '<input type="range" id="at" min="0" max="'+(d.steps.length-1)+'" value="'+(d.steps.length-1)+'"><small>'+
+    l("拖动只改变此处的 M3 解析值。下方账本和实际回答均取自整段对话结束时。","The slider changes only the M3 value above. Records and model answers below use the completed dialogue.")+'</small></div>'
   const detail='<section><h2>'+l("01　相关用户发言","01　Relevant user turns")+'</h2>'+
     shown.map(t=>renderStep(t,q)).join("")+
     disclosure(l("查看完整对话","Full conversation")+" · "+d.steps.length,d.steps.map(t=>'<p><b>'+fmtTurn(t.turn)+'　'+safe(t.time)+'</b></p><p>'+safe(t.user)+'</p><p class="note">'+safe(t.assistant)+'</p>').join("<hr>"))+
@@ -226,7 +234,7 @@ function view({d,q}){
     '</p><p class="note">'+l("干扰值　","Distractors　")+safe(q.wrong.join(", ")||"—")+'</p>'+
     '<p class="note">'+l("NONE 表示明确没有，UNKNOWN 表示没有足够证据。这里只显示自动判分，保留所有判分分歧。","NONE means explicit absence. UNKNOWN means insufficient evidence. Scores are the original automated judgments, including disputed cases.")+'</p>'+
     (d.flagged?'<p class="bad">'+l("这一段对话含生成核验告警。","This dialogue contains a generation warning.")+'</p>':"")+'</section>'
-  return intro+'<div class="inspect">'+detail+right+'</div>'
+  return intro+rewind+'<div class="inspect">'+detail+right+'</div>'
 }
 function show(index){
   const r=matches[index],old=$("list").querySelector("[aria-current]")
@@ -246,6 +254,14 @@ function show(index){
   current=r.q.id
   $("where").textContent=(index+1)+" / "+matches.length+"　·　"+splits[r.d.split]+"　·　"+l(styles[r.d.style],r.d.style)
   $("detail").innerHTML=view(r)
+  const displaySnapshot=()=>{
+    const at=Number($("at").value)
+    const label=fmtTurn(at)+"　"+r.d.steps[at].time+"　→　"+r.q.snapshots[at]
+    $("valueAt").textContent=label
+    $("at").setAttribute("aria-valuetext",label)
+  }
+  $("at").oninput=displaySnapshot
+  displaySnapshot()
   $("view").scrollTop=0
   if(location.hash.slice(1)!==current) history.replaceState(null,"","#"+current)
 }

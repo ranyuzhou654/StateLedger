@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from stateledger.guarded_read import guarded_messages
+from stateledger.history import evidence_at
 from stateledger.ledger import FactLedger
 from stateledger.replay import CacheReplay
 
@@ -70,7 +71,11 @@ def export(split: str) -> list:
             if guard[qid]["route"] != route or any(guard[qid][k] != judgments[source][qid][k] for k in fields):
                 raise ValueError(f"Guarded output drifted at {qid}")
             answers = {m: {k: votes[qid][k] for k in fields} for m, votes in judgments.items()}
-            questions.append(dict(**p, answers=answers, guard=source, evidence=ledger.read_evidence(p["question"])))
+            snapshots = [evidence_at(records, p["question"], t)["resolved_value"] for t in range(len(steps))]
+            evidence = ledger.read_evidence(p["question"])
+            if snapshots[-1] != evidence["resolved_value"]:
+                raise ValueError(f"Snapshot replay mismatch for {qid}")
+            questions.append(dict(**p, answers=answers, guard=source, evidence=evidence, snapshots=snapshots))
         rendered.append(dict(id=uid, split=split, style=d["style"], steps=steps, records=records,
                              questions=questions, flagged=bool(d["verification"]["unresolved"])))
     return rendered
