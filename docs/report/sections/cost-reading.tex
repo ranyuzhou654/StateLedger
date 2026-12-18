@@ -1,0 +1,5 @@
+\ifCN
+三段对话上，Selective 首次处理共用 101.0 秒，其中 11.8 秒用于复核。Always 的 39 次复核占 108.3 秒，超过 Selective 处理全部任务的用时。全文方法只用 47.9 秒。热缓存重放主要测量本地读取和组装。新提问仍要生成回答，不能据此推断实时服务的响应时间。
+\else
+On three histories Selective took 101.0 seconds, including 11.8 for review. Always spent 108.3 seconds on its 39 reviews alone. B4 finished in 47.9 seconds. A warm replay mainly times local lookup and assembly. A fresh question still requires generation, so replay times cannot predict live response latency.
+\fi
