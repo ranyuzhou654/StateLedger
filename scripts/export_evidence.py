@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from verify_report import EVIDENCE, FIELDS, read_csv, verify, verify_gate, verify_grouped
+from verify_report import EVIDENCE, FIELDS, query_costs, read_csv, verify, verify_gate, verify_grouped
 
 ROOT = Path(__file__).resolve().parents[1]
 ANALYSIS = ROOT / "results/final_analysis"
@@ -53,6 +53,7 @@ def export(split: str, dest: Path) -> None:
         if any(sum(r[k] for r in subset) != stats["totals"].get(k, 0) for k in COUNTS):
             raise ValueError(f"Counts disagree for {method}")
     write_csv(dest / f"{split}-counts.csv", rows)
+    (dest / f"{split}-costs.json").write_text(json.dumps(query_costs(rows), indent=2) + "\n")
     pairs = []
     for key, val in summary["all"]["paired"].items():
         methods_key, metric = key.split("/")

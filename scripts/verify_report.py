@@ -128,10 +128,68 @@ def verify_counts(rows: list, pairs: list, draws: int = 10_000) -> int:
     return len(ids)
 
 
+def query_costs(rows: list, draws: int = 10_000) -> dict:
+    """Estimate token use at a fixed mix of questions, reusing each completed history."""
+    index = defaultdict(dict)
+    for row in rows:
+        if row["method"] in index[row["dialogue"]]:
+            raise ValueError("Repeated cost observation")
+        index[row["dialogue"]][row["method"]] = row
+    if not index or draws <= 0:
+        raise ValueError("Costs need histories and resamples")
+    ids = sorted(index)
+    size = len(ids)
+    rng = random.Random(0)
+    samples = [rng.choices(range(size), k=size) for _ in range(draws)]
+    summary = {}
+    for method in ("llm_free", "stateledger_never", "stateledger", "stateledger_always"):
+        writes, reads, full, questions = [], [], [], []
+        for uid in ids:
+            if {method, "full_context"} - index[uid].keys():
+                raise ValueError(f"Missing cost pair in {uid}")
+            pair = [index[uid][m] for m in (method, "full_context")]
+            n = int(pair[0]["n"])
+            if n <= 0 or any(int(r["n"]) != n or int(r["read_calls"]) != n for r in pair):
+                raise ValueError(f"Unpaired read workloads in {uid}")
+            questions.append(n)
+            for is_full, r in enumerate(pair):
+                w, x, a, b = (int(r[p + "_" + s + "_tokens"]) for p in ("write", "read")
+                              for s in ("prompt", "completion"))
+                if min(w, x, a, b) < 0 or a + b == 0 or (is_full and w + x):
+                    raise ValueError(f"Invalid token counts in {uid}")
+                if is_full:
+                    full.append(a + b)
+                else:
+                    writes.append(w + x)
+                    reads.append(a + b)
+
+        def estimate(idx):
+            w, r, f, n = (sum(map(v.__getitem__, idx)) for v in (writes, reads, full, questions))
+            # With no marginal saving the threshold is unbounded, even if only one draw has this property.
+            threshold = n * w / (size * (f - r)) if f > r else float("inf")
+            return threshold, 100 * ((w + r) / f - 1), 100 * (1 - r / f)
+
+        def finite(v):
+            return None if v == float("inf") else round(v, 4)
+
+        summary[method] = dict(write=sum(writes), read=sum(reads), full=sum(full), n=sum(questions),
+                               histories=size, cheaper=sum(w + r < f for w, r, f in zip(writes, reads, full)))
+        values = estimate(range(size))
+        columns = zip(*(estimate(i) for i in samples))
+        for tag, point, sample in zip(("break_even", "total_change", "read_saving"), values, columns):
+            ordered = sorted(sample)
+            summary[method][tag] = dict(value=finite(point), ci=[finite(ordered[int(draws*q)]) for q in (.025, .975)])
+    return summary
+
+
 def verify(directory: Path, split: str) -> None:
     rows = read_csv(directory / f"{split}-counts.csv")
     pairs = read_csv(directory / f"{split}-contrasts.csv")
     n = verify_counts(rows, pairs)
+    costs = query_costs(rows)
+    if costs != json.loads((directory / f"{split}-costs.json").read_text()):
+        raise ValueError(f"Inconsistent resource estimates in {split}")
+    print(f"  Selective vs Full: query threshold {costs['stateledger']['break_even']}")
     if any(r["method"] == "never_full" for r in rows):
         if factorial(rows) != json.loads((directory / f"{split}-crossed.json").read_text()):
             raise ValueError(f"Crossed estimates disagree in {split}")

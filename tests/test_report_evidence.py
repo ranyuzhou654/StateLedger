@@ -108,3 +108,29 @@ def test_reproduction_rejects_missing_or_unlisted_evidence(tmp_path):
     (tmp_path / "two.csv").write_bytes(b"")
     with pytest.raises(ValueError, match="Unlisted"):
         check_hashes(tmp_path)
+
+def test_query_costs_pool_queries_and_include_answers_and_writes():
+    from scripts.verify_report import query_costs
+
+    rows = []
+    for group, n, f, w, read in [("a", 1, 10, 14, 5), ("b", 3, 40, 26, 15)]:
+        for m in ("llm_free", "stateledger_never", "stateledger", "stateledger_always", "full_context"):
+            is_full = m == "full_context"
+            rows.append(dict(dialogue=group, method=m, n=n, write_prompt_tokens=0 if is_full else w - 2,
+                             write_completion_tokens=0 if is_full else 2, read_calls=n,
+                             read_prompt_tokens=(f if is_full else read) - n, read_completion_tokens=n))
+    estimates = query_costs(rows[::-1], draws=200)["stateledger"]
+    assert estimates["break_even"] == {"value": 2.6667, "ci": [2.6667, 3.12]}
+    assert estimates["read_saving"]["value"] == 60
+    assert estimates["total_change"]["value"] == 20
+    assert estimates["cheaper"] == 0
+    with pytest.raises(ValueError, match="Repeated"):
+        query_costs(rows + rows[:1], draws=5)
+    with pytest.raises(ValueError, match="Missing"):
+        query_costs(rows[1:], draws=5)
+    with pytest.raises(ValueError, match="Unpaired"):
+        query_costs([dict(rows[0], read_calls=2)] + rows[1:], draws=5)
+    with pytest.raises(ValueError, match="Invalid"):
+        query_costs([dict(rows[0], write_completion_tokens=-1)] + rows[1:], draws=5)
+    bad = [dict(row, read_prompt_tokens=99) if row["method"] == "stateledger" else row for row in rows]
+    assert query_costs(bad, draws=5)["stateledger"]["break_even"] == dict(value=None, ci=[None, None])
