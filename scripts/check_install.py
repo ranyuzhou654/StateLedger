@@ -13,7 +13,7 @@ from stateledger.storage import load_ledger, save_ledger
 
 SOURCE = Path(__file__).resolve().parents[1]
 METHODS = ("window", "summary", "rag", "llm_free", "ablation_no_det",
-           "full_context", "stateledger", "stateledger_always", "stateledger_never")
+           "full_context", "stateledger", "stateledger_always", "stateledger_never", "stateledger_recover")
 
 
 def check_resources(expected: Path, installed: Path) -> int:
