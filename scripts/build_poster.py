@@ -1,1126 +1,374 @@
-"""Generate the final publication-grade A1 landscape academic poster from frozen 60-dialogue test results.
-
-Reads:
-  - results/ledgerdial_test/eval_summary.json (PRIMARY: 60 frozen held-out test dialogues, 787 probes)
-  - results/ledgerdial_test/error_attribution_stateledger.json
-  - results/ledgerdial_dev/eval_summary.json (dev freeze reference)
-  - results/longmemeval_ku/summary.json (78 real-world knowledge-update items)
-  - results/stale50_{full_context,cupmem}/summary.json (49 shared STALE items)
-
-Writes:
-  - docs/poster/stateledger.html
-"""
-import html
+"""Build self-contained academic posters and handouts from the report's compact evidence."""
+import argparse
+import csv
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def _esc(s) -> str:
-    return html.escape(str(s))
-
-
-def build_architecture_svg() -> str:
-    """Clean horizontal/two-tier SVG pipeline + 4-state lifecycle state machine."""
-    return """<svg viewBox="0 0 920 370" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#3B5978"/>
-    </marker>
-    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0B7A6B"/>
-    </marker>
-    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#C2591A"/>
-    </marker>
-    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B83B28"/>
-    </marker>
-  </defs>
-
-  <rect x="4" y="6" width="912" height="198" rx="10" fill="#F4F8F7" stroke="#D2E2DE" stroke-width="1.2"/>
-  <text x="18" y="25" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#0B7A6B">WRITE PATH  ·  LIFECYCLE-AWARE INGESTION</text>
-
-  <rect x="4" y="216" width="522" height="148" rx="10" fill="#FAF8F3" stroke="#E2DDD0" stroke-width="1.2"/>
-  <text x="18" y="236" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#3B5978">READ PATH  ·  MINIMAL M3 EVIDENCE &amp; PREMISE CHECK</text>
-
-  <rect x="538" y="216" width="378" height="148" rx="10" fill="#F7F8FA" stroke="#D5DCE3" stroke-width="1.2"/>
-  <text x="552" y="236" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4" fill="#102A3A">FACT VERSION STATE MACHINE</text>
-
-  <!-- WRITE PATH NODES -->
-  <rect x="18" y="42" width="126" height="76" rx="8" fill="#FFFFFF" stroke="#8FA3AE" stroke-width="1.5"/>
-  <text x="81" y="67" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#102A3A">User Turn</text>
-  <text x="81" y="86" text-anchor="middle" font-family="Menlo, monospace" font-size="11" fill="#4A606D">(t, date, text)</text>
-  <text x="81" y="104" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#637885">Streaming input</text>
-
-  <line x1="144" y1="80" x2="172" y2="80" stroke="#3B5978" stroke-width="2" marker-end="url(#arr)"/>
-
-  <rect x="175" y="38" width="182" height="84" rx="8" fill="#FFFFFF" stroke="#0B7A6B" stroke-width="2"/>
-  <rect x="175" y="38" width="182" height="22" rx="8" fill="#0B7A6B"/>
-  <rect x="175" y="50" width="182" height="10" fill="#0B7A6B"/>
-  <text x="266" y="53" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8" fill="#FFFFFF">M1 · SEMANTIC EXTRACTOR</text>
-  <text x="266" y="79" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12.2" font-weight="700" fill="#102A3A">10 Utterance Types</text>
-  <text x="266" y="96" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" fill="#3D5662">entity · slot · value · pol</text>
-  <text x="266" y="112" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" fill="#3D5662">time_expr · confidence</text>
-
-  <line x1="357" y1="80" x2="388" y2="80" stroke="#0B7A6B" stroke-width="2" marker-end="url(#arr-teal)"/>
-
-  <polygon points="444,36 498,80 444,124 390,80" fill="#FFF7ED" stroke="#C2591A" stroke-width="2"/>
-  <text x="444" y="73" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#9A3412">M4 Gate</text>
-  <text x="444" y="89" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#9A3412">Ambiguous or</text>
-  <text x="444" y="102" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#9A3412">Conflict?</text>
-
-  <line x1="498" y1="80" x2="554" y2="80" stroke="#0B7A6B" stroke-width="2.2" marker-end="url(#arr-teal)"/>
-  <text x="526" y="71" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0B7A6B">Clear (90%)</text>
-
-  <line x1="444" y1="124" x2="444" y2="145" stroke="#C2591A" stroke-width="2" marker-end="url(#arr-amber)"/>
-  <text x="492" y="139" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#C2591A">Unclear (10%)</text>
-
-  <rect x="348" y="147" width="192" height="46" rx="7" fill="#FFF2E6" stroke="#C2591A" stroke-width="1.6"/>
-  <text x="444" y="166" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#9A3412">LLM Adjudicator (RQ2)</text>
-  <text x="444" y="183" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#7C2D12">Compares turn vs. active slot history</text>
-
-  <path d="M 540 170 L 642 170 L 642 125" fill="none" stroke="#C2591A" stroke-width="2" marker-end="url(#arr-amber)"/>
-
-  <rect x="556" y="38" width="172" height="84" rx="8" fill="#0B7A6B" stroke="#085A4F" stroke-width="1.5"/>
-  <text x="642" y="61" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.8" fill="#A7F3D0">DETERMINISTIC CODE</text>
-  <text x="642" y="81" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">Lifecycle Executor</text>
-  <text x="642" y="99" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#D1FAE5">Exact state transitions</text>
-  <text x="642" y="114" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" fill="#D1FAE5">+ Relative-date math</text>
-
-  <line x1="728" y1="80" x2="755" y2="80" stroke="#0B7A6B" stroke-width="2" marker-end="url(#arr-teal)"/>
-
-  <rect x="758" y="38" width="144" height="152" rx="8" fill="#102A3A" stroke="#0B1F2A" stroke-width="1.5"/>
-  <text x="830" y="61" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">FactLedger</text>
-  <line x1="772" y1="71" x2="888" y2="71" stroke="#365567" stroke-width="1"/>
-  <text x="772" y="90" font-family="Menlo, monospace" font-size="10.3" fill="#99F6E4">• valid_from / to</text>
-  <text x="772" y="108" font-family="Menlo, monospace" font-size="10.3" fill="#99F6E4">• recorded_date</text>
-  <text x="772" y="126" font-family="Menlo, monospace" font-size="10.3" fill="#99F6E4">• status (4-way)</text>
-  <text x="772" y="144" font-family="Menlo, monospace" font-size="10.3" fill="#99F6E4">• source_turn</text>
-  <rect x="770" y="156" width="120" height="24" rx="5" fill="#1B3E52"/>
-  <text x="830" y="172" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#E0F2FE">+ Full Audit Log</text>
-
-  <!-- READ PATH -->
-  <rect x="18" y="256" width="110" height="84" rx="8" fill="#FFFFFF" stroke="#8FA3AE" stroke-width="1.5"/>
-  <text x="73" y="281" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#102A3A">Query</text>
-  <text x="73" y="299" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#4A606D">current · past</text>
-  <text x="73" y="314" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#4A606D">ever · as_of</text>
-  <text x="73" y="329" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#4A606D">false-premise</text>
-
-  <line x1="128" y1="298" x2="152" y2="298" stroke="#3B5978" stroke-width="2" marker-end="url(#arr)"/>
-
-  <rect x="155" y="254" width="212" height="88" rx="8" fill="#FFFFFF" stroke="#3B5978" stroke-width="2"/>
-  <rect x="155" y="254" width="212" height="21" rx="8" fill="#3B5978"/>
-  <rect x="155" y="266" width="212" height="9" fill="#3B5978"/>
-  <text x="261" y="269" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="700" letter-spacing="0.7" fill="#FFFFFF">M3 · DETERMINISTIC READER</text>
-  <text x="261" y="292" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.6" font-weight="700" fill="#102A3A">Intent-Filtered Minimal Evidence</text>
-  <text x="261" y="310" text-anchor="middle" font-family="Menlo, monospace" font-size="9.8" fill="#0B7A6B">SUPPORTED · OUTDATED · UNRESOLVED</text>
-  <text x="261" y="329" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" fill="#526875">Single target record (MemTrapBench)</text>
-
-  <line x1="367" y1="298" x2="391" y2="298" stroke="#3B5978" stroke-width="2" marker-end="url(#arr)"/>
-
-  <rect x="394" y="256" width="120" height="84" rx="8" fill="#E6F5F1" stroke="#0B7A6B" stroke-width="1.8"/>
-  <text x="454" y="284" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#085A4F">Grounded</text>
-  <text x="454" y="302" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="700" fill="#085A4F">Answer</text>
-  <text x="454" y="323" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.3" fill="#0B7A6B">99.7% gen fidelity</text>
-
-  <path d="M 830 190 L 830 209 L 352 209 L 352 251" fill="none" stroke="#3B5978" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arr)"/>
-
-  <!-- STATE MACHINE -->
-  <path d="M 580 264 C 574 244, 626 244, 620 264" fill="none" stroke="#0B7A6B" stroke-width="1.6" marker-end="url(#arr-teal)"/>
-  <text x="600" y="246" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#0B7A6B">reaffirm (confirm)</text>
-
-  <rect x="554" y="264" width="92" height="34" rx="17" fill="#0B7A6B"/>
-  <text x="600" y="285" text-anchor="middle" font-family="Menlo, monospace" font-size="11.8" font-weight="700" fill="#FFFFFF">active</text>
-
-  <rect x="762" y="250" width="140" height="32" rx="16" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
-  <text x="832" y="270" text-anchor="middle" font-family="Menlo, monospace" font-size="11.5" font-weight="700" fill="#1E293B">superseded</text>
-
-  <rect x="762" y="302" width="140" height="32" rx="16" fill="#FEE2E2" stroke="#B83B28" stroke-width="1.5"/>
-  <text x="832" y="322" text-anchor="middle" font-family="Menlo, monospace" font-size="11.5" font-weight="700" fill="#991B1B">retracted</text>
-
-  <rect x="554" y="314" width="132" height="28" rx="14" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>
-  <text x="620" y="332" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" font-weight="700" fill="#92400E">needs_review</text>
-
-  <line x1="646" y1="275" x2="759" y2="266" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
-  <text x="703" y="261" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" font-weight="700" fill="#334155">temporal / late</text>
-
-  <path d="M 646 287 Q 704 294 759 316" fill="none" stroke="#B83B28" stroke-width="1.8" marker-end="url(#arr-red)"/>
-  <rect x="676" y="286" width="82" height="15" rx="3" fill="#F7F8FA" opacity="0.92"/>
-  <text x="717" y="297" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#991B1B">correct / withdraw</text>
-
-  <text x="727" y="356" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#475569">historical → past only · hypothetical → no-op · third-party → separate entity</text>
-</svg>"""
-
-
-def build_main_bars_svg(methods_data: dict) -> str:
-    """Horizontal accuracy bars with 95% clustered-bootstrap CI whiskers for all 9 frozen methods on 60 test dialogues."""
-    order = [
-        ("stateledger", "StateLedger (Selective · M1+M3+M4)", "#0B7A6B", True),
-        ("stateledger_never", "StateLedger (Never Adjudicate)", "#3F8E84", False),
-        ("stateledger_always", "StateLedger (Always Adjudicate)", "#155E63", False),
-        ("full_context", "B4 · Full Context (Reference Ceiling)", "#3B5978", False),
-        ("rag", "B2 · Vector RAG (BGE-M3, top-4)", "#6B8296", False),
-        ("ablation_no_det", "Ablation · −DetExec (LLM State Edit)", "#D97706", False),
-        ("llm_free", "B3 · LLM Free-Update (−Semantics)", "#C84B31", False),
-        ("summary", "B1 · Rolling Summary", "#80919C", False),
-        ("window", "B0 · Sliding Window (last 4 turns)", "#9AA8B2", False),
-    ]
-    row_h = 33
-    top_pad = 16
-    left_x = 305
-    bar_w = 490
-    svg_h = top_pad + len(order) * row_h + 26
-
-    parts = [f'<svg viewBox="0 0 905 {svg_h}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">']
-    for pct_tick in (0, 20, 40, 60, 80, 100):
-        x = left_x + bar_w * pct_tick / 100.0
-        parts.append(f'<line x1="{x:.1f}" y1="{top_pad - 4}" x2="{x:.1f}" y2="{top_pad + len(order)*row_h}" stroke="#E3E8E6" stroke-width="1" stroke-dasharray="3,3"/>')
-        parts.append(f'<text x="{x:.1f}" y="{top_pad + len(order)*row_h + 15}" text-anchor="middle" font-family="Menlo, monospace" font-size="11.5" fill="#5A6E78">{pct_tick}%</text>')
-
-    for idx, (key, label, color, is_hero) in enumerate(order):
-        m = methods_data[key]
-        acc = m["overall_acc"]
-        lo, hi = m["overall_ci95"]
-        y = top_pad + idx * row_h
-        if is_hero:
-            parts.append(f'<rect x="0" y="{y - 3}" width="902" height="{row_h - 1}" rx="6" fill="#E6F5F1"/>')
-
-        fw = "700" if is_hero else "500"
-        lcol = "#085A4F" if is_hero else "#1A2E38"
-        parts.append(f'<text x="{left_x - 12}" y="{y + 18.5}" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="13.5" font-weight="{fw}" fill="{lcol}">{_esc(label)}</text>')
-
-        w = max(2.0, bar_w * acc / 100.0)
-        parts.append(f'<rect x="{left_x}" y="{y + 5}" width="{w:.1f}" height="18.5" rx="4" fill="{color}"/>')
-
-        x_lo = left_x + bar_w * lo / 100.0
-        x_hi = left_x + bar_w * hi / 100.0
-        cy = y + 14.2
-        parts.append(f'<line x1="{x_lo:.1f}" y1="{cy:.1f}" x2="{x_hi:.1f}" y2="{cy:.1f}" stroke="#0B1F2A" stroke-width="2"/>')
-        parts.append(f'<line x1="{x_lo:.1f}" y1="{cy - 4.5:.1f}" x2="{x_lo:.1f}" y2="{cy + 4.5:.1f}" stroke="#0B1F2A" stroke-width="1.8"/>')
-        parts.append(f'<line x1="{x_hi:.1f}" y1="{cy - 4.5:.1f}" x2="{x_hi:.1f}" y2="{cy + 4.5:.1f}" stroke="#0B1F2A" stroke-width="1.8"/>')
-
-        vx = max(x_hi + 8, left_x + w + 8)
-        parts.append(f'<text x="{vx:.1f}" y="{y + 18.5}" font-family="Menlo, monospace" font-size="13" font-weight="700" fill="{lcol}">{acc:.1f}%</text>')
-
-    parts.append("</svg>")
-    return "\n".join(parts)
-
-
-def build_safety_frontier_svg(methods_data: dict) -> str:
-    """2D Trade-Off Scatter Plot on 60 held-out test dialogues: SMR ↓ vs. Wrong-Value ↓."""
-    W, H = 440, 275
-    pl, pr, pt, pb = 54, 18, 22, 46
-    pw, ph = W - pl - pr, H - pt - pb
-    x_max, y_max = 22.0, 56.0
-
-    def sx(v):
-        return pl + pw * (v / x_max)
-
-    def sy(v):
-        return pt + ph * (1.0 - v / y_max)
-
-    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">']
-    parts.append(f'<rect x="{pl}" y="{sy(10):.1f}" width="{sx(5) - pl:.1f}" height="{pt + ph - sy(10):.1f}" fill="#E6F5F1"/>')
-    parts.append(f'<rect x="{pl + 6}" y="{pt + 4}" width="184" height="19" rx="4" fill="#E6F5F1" stroke="#99DFD3" stroke-width="0.9"/>')
-    parts.append(f'<text x="{pl + 13}" y="{pt + 17}" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.2" font-weight="700" fill="#085A4F">↙ Origin = Zero Stale &amp; Over-Update</text>')
-
-    for step in (0, 5, 10, 15, 20):
-        x = sx(step)
-        parts.append(f'<line x1="{x:.1f}" y1="{pt}" x2="{x:.1f}" y2="{pt + ph}" stroke="#E5EAE8" stroke-width="1"/>')
-        parts.append(f'<text x="{x:.1f}" y="{pt + ph + 16}" text-anchor="middle" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">{step}%</text>')
-    for step in (0, 10, 20, 30, 40, 50):
-        y = sy(step)
-        parts.append(f'<line x1="{pl}" y1="{y:.1f}" x2="{pl + pw}" y2="{y:.1f}" stroke="#E5EAE8" stroke-width="1"/>')
-        parts.append(f'<text x="{pl - 8}" y="{y + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="10.5" fill="#5A6E78">{step}%</text>')
-
-    parts.append(f'<line x1="{pl}" y1="{pt + ph}" x2="{pl + pw}" y2="{pt + ph}" stroke="#102A3A" stroke-width="1.5"/>')
-    parts.append(f'<line x1="{pl}" y1="{pt}" x2="{pl}" y2="{pt + ph}" stroke="#102A3A" stroke-width="1.5"/>')
-    parts.append(f'<text x="{pl + pw/2:.1f}" y="{H - 8}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Under-Updating · Stale Misuse Rate (SMR ↓)</text>')
-    parts.append(f'<text x="15" y="{pt + ph/2:.1f}" text-anchor="middle" transform="rotate(-90 15 {pt + ph/2:.1f})" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#102A3A">Over-Updating · Wrong-Value ↓</text>')
-
-    # Actual 60-dialogue test coords (SMR, Wrong):
-    # stateledger: (1.0, 0.0) | llm_free: (17.5, 49.0) | ablation_no_det: (12.3, 33.2)
-    # full_context: (13.0, 16.6) | rag: (17.0, 13.4) | summary: (18.8, 15.8) | window: (9.3, 5.1)
-    pts = [
-        ("stateledger", "StateLedger (1.0%, 0.0%)", "#0B7A6B", 8.5, 4, -22, "start"),
-        ("llm_free", "B3 Free-Update (17.5%, 49.0%)", "#C84B31", 7.2, -10, 4, "end"),
-        ("ablation_no_det", "−DetExec (12.3%, 33.2%)", "#D97706", 7.0, 10, 4, "start"),
-        ("full_context", "B4 FullCtx", "#3B5978", 6.5, -10, -7, "end"),
-        ("rag", "B2 RAG", "#6B8296", 6.0, -9, 13, "end"),
-        ("summary", "B1 Summary", "#6E808C", 5.8, -10, -10, "end"),
-        ("window", "B0 Window (low recall)", "#8E9EA8", 5.8, 10, 4, "start"),
-    ]
-    for key, lbl, col, rad, dx, dy, anchor in pts:
-        m = methods_data[key]
-        x, y = sx(m["smr"]), sy(m["wrong_value_rate"])
-        stroke = "#FFFFFF" if key != "stateledger" else "#064E3B"
-        sw = 1.6 if key != "stateledger" else 2.4
-        parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad}" fill="{col}" stroke="{stroke}" stroke-width="{sw}"/>')
-        fw = "700" if key in ("stateledger", "llm_free", "ablation_no_det") else "600"
-        parts.append(f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="{fw}" fill="{col}">{_esc(lbl)}</text>')
-
-    parts.append("</svg>")
-    return "\n".join(parts)
-
-
-def build_ledger_bars_svg(methods_data: dict) -> str:
-    """Grouped bar chart of Ledger-level FIR↓, Distractor FIR↓, and MUR↓ on 60 held-out test dialogues."""
-    items = [
-        ("llm_free", "B3 Free-Update\n(−Semantics)"),
-        ("ablation_no_det", "Ablation\n(−DetExec)"),
-        ("stateledger_never", "StateLedger\n(Never Adj)"),
-        ("stateledger", "StateLedger\n(Selective)"),
-        ("stateledger_always", "StateLedger\n(Always Adj)"),
-    ]
-    W, H = 445, 275
-    pl, pr, pt, pb = 46, 12, 34, 48
-    pw, ph = W - pl - pr, H - pt - pb
-    y_max = 100.0
-
-    def sy(v):
-        return pt + ph * (1.0 - v / y_max)
-
-    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">']
-    leg = [("FIR (all) ↓", "#C84B31", 50), ("Distractor FIR ↓", "#E07A5F", 148), ("MUR (missed upd) ↓", "#3B5978", 272)]
-    for lbl, col, lx in leg:
-        parts.append(f'<rect x="{lx}" y="6" width="11" height="11" rx="2.5" fill="{col}"/>')
-        parts.append(f'<text x="{lx + 15}" y="15.5" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="700" fill="#1A2E38">{lbl}</text>')
-
-    for tick in (0, 20, 40, 60, 80, 100):
-        y = sy(tick)
-        parts.append(f'<line x1="{pl}" y1="{y:.1f}" x2="{pl + pw}" y2="{y:.1f}" stroke="#E5EAE8" stroke-width="1"/>')
-        parts.append(f'<text x="{pl - 7}" y="{y + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="10.2" fill="#5A6E78">{tick}%</text>')
-
-    parts.append(f'<line x1="{pl}" y1="{pt + ph}" x2="{pl + pw}" y2="{pt + ph}" stroke="#102A3A" stroke-width="1.5"/>')
-
-    gw = pw / len(items)
-    bw = 17.5
-    for i, (key, lbl) in enumerate(items):
-        led = methods_data[key]["ledger"]
-        cx = pl + (i + 0.5) * gw
-        if key == "stateledger":
-            parts.append(f'<rect x="{pl + i*gw + 3:.1f}" y="{pt - 4}" width="{gw - 6:.1f}" height="{ph + 4}" rx="5" fill="#E6F5F1"/>')
-        vals = [(led["fir"], "#C84B31", -bw - 2.5), (led["distractor_fir"], "#E07A5F", 0), (led["mur"], "#3B5978", bw + 2.5)]
-        for v, col, off in vals:
-            bh = max(2.5, ph * v / y_max)
-            bx = cx + off - bw / 2
-            by = pt + ph - bh
-            parts.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="2.5" fill="{col}"/>')
-            parts.append(f'<text x="{bx + bw/2:.1f}" y="{by - 3.5:.1f}" text-anchor="middle" font-family="Menlo, monospace" font-size="9.5" font-weight="700" fill="{col}">{v:.0f}</text>')
-        l1, l2 = lbl.split("\n")
-        fw = "700" if key == "stateledger" else "600"
-        tc = "#085A4F" if key == "stateledger" else "#1A2E38"
-        parts.append(f'<text x="{cx:.1f}" y="{pt + ph + 16}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" font-weight="{fw}" fill="{tc}">{_esc(l1)}</text>')
-        parts.append(f'<text x="{cx:.1f}" y="{pt + ph + 30}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="9.8" fill="#5A6E78">{_esc(l2)}</text>')
-
-    parts.append("</svg>")
-    return "\n".join(parts)
-
-
-def build_style_and_probes_svg(methods_data: dict) -> str:
-    """Grouped bar chart: 3 Phrasing Styles (Direct / Conv / UNSEEN Indirect) + 3 Hard Probe Slices on 60 test dialogues."""
-    def b_acc(m_key: str, types: list[str]) -> float:
-        bt = methods_data[m_key]["by_type"]
-        ok = sum(bt[t]["ok"] for t in types if t in bt)
-        n = sum(bt[t]["n"] for t in types if t in bt)
-        return 100.0 * ok / n if n else 0.0
-
-    groups = [
-        ("Direct Style\n(20 test)", lambda m: methods_data[m]["by_style"]["direct"]["acc"], False),
-        ("Conversational\n(20 test)", lambda m: methods_data[m]["by_style"]["conversational"]["acc"], False),
-        ("UNSEEN Indirect\n(20 test)", lambda m: methods_data[m]["by_style"]["indirect"]["acc"], True),
-        ("3-Way Existence\n(Neg/Corr/Wdr)", lambda m: b_acc(m, ["temporal_negation", "ever_after_negation", "correction", "ever_after_correction", "evidence_withdrawal"]), False),
-        ("As-Of Date\n(86 probes)", lambda m: b_acc(m, ["as_of"]), False),
-        ("False Premise\n(79 probes)", lambda m: b_acc(m, ["premise"]), False),
-    ]
-    series = [
-        ("stateledger", "StateLedger", "#0B7A6B"),
-        ("full_context", "B4 Full Context", "#3B5978"),
-        ("rag", "B2 Vector RAG", "#7D93A6"),
-        ("llm_free", "B3 Free-Update", "#C84B31"),
-    ]
-    W, H = 740, 248
-    pl, pr, pt, pb = 46, 12, 30, 44
-    pw, ph = W - pl - pr, H - pt - pb
-
-    def sy(v):
-        return pt + ph * (1.0 - v / 100.0)
-
-    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">']
-    for idx, (_, name, col) in enumerate(series):
-        lx = 52 + idx * 168
-        parts.append(f'<rect x="{lx}" y="4" width="12" height="12" rx="3" fill="{col}"/>')
-        parts.append(f'<text x="{lx + 17}" y="14" font-family="Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="700" fill="#1A2E38">{name}</text>')
-
-    for tick in (0, 25, 50, 75, 100):
-        y = sy(tick)
-        parts.append(f'<line x1="{pl}" y1="{y:.1f}" x2="{pl + pw}" y2="{y:.1f}" stroke="#E5EAE8" stroke-width="1"/>')
-        parts.append(f'<text x="{pl - 8}" y="{y + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="11" fill="#5A6E78">{tick}%</text>')
-
-    gw = pw / len(groups)
-    # Highlight unseen indirect group + vertical divider between Style and Probe sections
-    parts.append(f'<rect x="{pl + 2*gw + 4:.1f}" y="{pt - 4}" width="{gw - 8:.1f}" height="{ph + 4}" rx="5" fill="#FFF7ED"/>')
-    parts.append(f'<line x1="{pl + 3*gw:.1f}" y1="{pt - 4}" x2="{pl + 3*gw:.1f}" y2="{pt + ph + 36}" stroke="#B8C7C2" stroke-width="1.2" stroke-dasharray="4,3"/>')
-    parts.append(f'<line x1="{pl}" y1="{pt + ph}" x2="{pl + pw}" y2="{pt + ph}" stroke="#102A3A" stroke-width="1.5"/>')
-
-    bw = 20
-    for bi, (label, fn, is_unseen) in enumerate(groups):
-        cx = pl + (bi + 0.5) * gw
-        for si, (mk, _, col) in enumerate(series):
-            val = fn(mk)
-            off = (si - 1.5) * (bw + 2)
-            bx = cx + off - bw / 2
-            bh = max(2.0, ph * val / 100.0)
-            by = pt + ph - bh
-            parts.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="3" fill="{col}"/>')
-            if si in (0, 3):
-                parts.append(f'<text x="{bx + bw/2:.1f}" y="{by - 3.5:.1f}" text-anchor="middle" font-family="Menlo, monospace" font-size="10.2" font-weight="700" fill="{col}">{val:.0f}</text>')
-        l1, l2 = label.split("\n")
-        tc = "#9A3412" if is_unseen else "#102A3A"
-        parts.append(f'<text x="{cx:.1f}" y="{pt + ph + 16}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.4" font-weight="700" fill="{tc}">{_esc(l1)}</text>')
-        parts.append(f'<text x="{cx:.1f}" y="{pt + ph + 31}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.6" fill="#526875">{_esc(l2)}</text>')
-
-    parts.append("</svg>")
-    return "\n".join(parts)
-
-
-def build_rq2_and_external_svg(methods_data: dict, lme: dict) -> str:
-    """Dual panel SVG: Left = RQ2 Write Cost on 60 Test Dialogues; Right = External STALE + LongMemEval Checks."""
-    never = methods_data["stateledger_never"]
-    sel = methods_data["stateledger"]
-    alw = methods_data["stateledger_always"]
-    trig = sel["usage"]["adjudicator"]["triggers"]
-    cand = sel["usage"]["adjudicator"]["candidate_turns"]
-    trig_pct = 100.0 * trig / max(cand, 1)
-
-    W, H = 740, 212
-    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">']
-
-    # LEFT PANEL: RQ2 on 60 Held-Out Test Dialogues
-    parts.append('<rect x="2" y="2" width="376" height="208" rx="8" fill="#F8FAF9" stroke="#D8E3DF" stroke-width="1.2"/>')
-    parts.append('<text x="15" y="21" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.7" fill="#0B7A6B">RQ2 · 60-DIALOGUE HELD-OUT WRITE COST</text>')
-
-    rows = [
-        ("Never (0 adj · 0%)", never["usage"]["write"]["calls"], never["overall_acc"], "#4A9E91", False),
-        (f"Selective ({trig} adj · {trig_pct:.1f}%)", sel["usage"]["write"]["calls"], sel["overall_acc"], "#0B7A6B", True),
-        ("Always (785 adj · 100%)", alw["usage"]["write"]["calls"], alw["overall_acc"], "#164E63", False),
-    ]
-    max_calls = max(r[1] for r in rows)
-    for i, (lbl, calls, acc, col, hero) in enumerate(rows):
-        y = 40 + i * 48
-        if hero:
-            parts.append(f'<rect x="9" y="{y - 6}" width="362" height="42" rx="6" fill="#E6F5F1"/>')
-        fw = "700" if hero else "600"
-        parts.append(f'<text x="16" y="{y + 10}" font-family="Helvetica Neue, Arial, sans-serif" font-size="11.8" font-weight="{fw}" fill="#102A3A">{_esc(lbl)}</text>')
-        parts.append(f'<text x="364" y="{y + 10}" text-anchor="end" font-family="Menlo, monospace" font-size="11.6" font-weight="700" fill="{col}">{acc:.1f}% · {calls:,} calls</text>')
-        bw = 348 * (calls / max_calls)
-        parts.append(f'<rect x="16" y="{y + 18}" width="348" height="10" rx="5" fill="#E2E8E5"/>')
-        parts.append(f'<rect x="16" y="{y + 18}" width="{bw:.1f}" height="10" rx="5" fill="{col}"/>')
-
-    parts.append('<text x="15" y="197" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" font-weight="700" fill="#085A4F">Selective beats Always (+0.6 pp, p&lt;.05) with −38.4% write calls.</text>')
-
-    # RIGHT PANEL: External Benchmarks (STALE 49 + LongMemEval 78 KU)
-    parts.append('<rect x="390" y="2" width="348" height="208" rx="8" fill="#FAF8F3" stroke="#E2DDD0" stroke-width="1.2"/>')
-    parts.append('<text x="404" y="21" font-family="Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.7" fill="#3B5978">EXTERNAL · STALE [1] &amp; LONGMEMEVAL [2]</text>')
-
-    # STALE (top half)
-    parts.append('<text x="404" y="39" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" font-weight="700" fill="#475569">STALE (49 shared · DeepSeek V4.1F · cost reference)</text>')
-    ext_rows = [
-        ("Full Context (0 write calls)", 24.3, "#8A99A4", 46),
-        ("CUPMem [1] (868 calls/case · 9× tok)", 80.9, "#3B5978", 74),
-    ]
-    for lbl, acc, col, y in ext_rows:
-        parts.append(f'<text x="404" y="{y + 8}" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">{lbl}</text>')
-        parts.append(f'<text x="726" y="{y + 8}" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="{col}">{acc:.1f}%</text>')
-        parts.append(f'<rect x="404" y="{y + 13}" width="322" height="8" rx="4" fill="#E6E4DC"/>')
-        parts.append(f'<rect x="404" y="{y + 13}" width="{322 * acc / 100.0:.1f}" height="8" rx="4" fill="{col}"/>')
-
-    parts.append('<line x1="404" y1="106" x2="726" y2="106" stroke="#DDD6C7" stroke-width="1"/>')
-
-    # LongMemEval (bottom half)
-    lm = lme["methods"]
-    parts.append('<text x="404" y="122" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.4" font-weight="700" fill="#9A3412">LongMemEval KU (78 open-schema · Qwen3-4B · boundary check)</text>')
-    lme_rows = [
-        ("B2 Vector RAG (BGE-M3)", lm["rag"]["acc"], "#6B8296", 129),
-        ("B4 Full Context (oracle sessions)", lm["full_context"]["acc"], "#3B5978", 155),
-        ("StateLedger-Open (no fixed schema)", lm["stateledger_open"]["acc"], "#C84B31", 181),
-    ]
-    for lbl, acc, col, y in lme_rows:
-        parts.append(f'<text x="404" y="{y + 8}" font-family="Helvetica Neue, Arial, sans-serif" font-size="10.8" font-weight="600" fill="#102A3A">{lbl}</text>')
-        parts.append(f'<text x="726" y="{y + 8}" text-anchor="end" font-family="Menlo, monospace" font-size="11" font-weight="700" fill="{col}">{acc:.1f}%</text>')
-        parts.append(f'<rect x="404" y="{y + 13}" width="322" height="8" rx="4" fill="#E6E4DC"/>')
-        parts.append(f'<rect x="404" y="{y + 13}" width="{322 * acc / 100.0:.1f}" height="8" rx="4" fill="{col}"/>')
-
-    parts.append("</svg>")
-    return "\n".join(parts)
-
-
-def main():
-    test_eval = json.loads((ROOT / "results/ledgerdial_test/eval_summary.json").read_text(encoding="utf-8"))
-    err_attr = json.loads((ROOT / "results/ledgerdial_test/error_attribution_stateledger.json").read_text(encoding="utf-8"))
-    dev_eval = json.loads((ROOT / "results/ledgerdial_dev/eval_summary.json").read_text(encoding="utf-8"))
-    lme = json.loads((ROOT / "results/longmemeval_ku/summary.json").read_text(encoding="utf-8"))
-
-    M = test_eval["methods"]
-    P = test_eval["paired_deltas"]
-
-    sl = M["stateledger"]
-    b3 = M["llm_free"]
-    ab = M["ablation_no_det"]
-    fc = M["full_context"]
-    rag = M["rag"]
-    alw = M["stateledger_always"]
-
-    delta_b3 = P["stateledger_vs_llm_free"]["overall"]
-    delta_ab = P["stateledger_vs_ablation_no_det"]["overall"]
-    delta_fc = P["stateledger_vs_full_context"]["overall"]
-    delta_alw = P["stateledger_vs_stateledger_always"]["overall"]
-    write_save_pct = 100.0 * (1.0 - sl["usage"]["write"]["calls"] / alw["usage"]["write"]["calls"])
-
-    table_order = [
-        ("window", "B0 · Window (4t)"),
-        ("summary", "B1 · Rolling Summary"),
-        ("llm_free", "B3 · LLM Free-Update"),
-        ("ablation_no_det", "Ablation (−DetExec)"),
-        ("rag", "B2 · Vector RAG"),
-        ("full_context", "B4 · Full Context (Ref)"),
-        ("stateledger_never", "StateLedger (Never)"),
-        ("stateledger", "StateLedger (Selective)"),
-        ("stateledger_always", "StateLedger (Always)"),
-    ]
-    rows_html = []
-    for key, label in table_order:
-        m = M[key]
-        led = m["ledger"] or {}
-        fir_s = f"{led['fir']:.1f}%" if "fir" in led else "—"
-        mur_s = f"{led['mur']:.1f}%" if "mur" in led else "—"
-        wc = m["usage"]["write"]["calls"]
-        cls = ' class="hero-row"' if key == "stateledger" else (' class="warn-row"' if key in ("llm_free", "ablation_no_det") else "")
-        rows_html.append(
-            f"<tr{cls}>"
-            f"<td>{_esc(label)}</td>"
-            f"<td><b>{m['overall_acc']:.1f}%</b></td>"
-            f"<td>{m['cfa']:.1f}%</td>"
-            f"<td>{m['non_updating_acc']:.1f}%</td>"
-            f"<td>{m['smr']:.1f}%</td>"
-            f"<td>{m['wrong_value_rate']:.1f}%</td>"
-            f"<td>{m['pro']:.1f}%</td>"
-            f"<td>{fir_s}</td>"
-            f"<td>{mur_s}</td>"
-            f"<td>{wc:,}</td>"
-            f"</tr>"
-        )
-
-    arch_svg = build_architecture_svg()
-    bars_svg = build_main_bars_svg(M)
-    frontier_svg = build_safety_frontier_svg(M)
-    ledger_svg = build_ledger_bars_svg(M)
-    probes_svg = build_style_and_probes_svg(M)
-    rq2_svg = build_rq2_and_external_svg(M, lme)
-
-    st = err_attr["stages"]
-    gen_err = st.get("generation_or_judge", 0)
-    tmp_err = st.get("temporal_interval_error", 0)
-    ext_err = st.get("extraction_or_transition_error", 0)
-    ind_ext = err_attr["by_style"].get("indirect", {}).get("extraction_or_transition_error", 0)
-    dev_sl = dev_eval["methods"]["stateledger"]["overall_acc"]
-
-    doc = f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>StateLedger: Lifecycle-Aware Memory Updates for LLM Agents</title>
-<style>
-@page {{ size: 841mm 594mm; margin: 0; }}
-* {{ box-sizing: border-box; }}
-html, body {{
-  margin: 0; padding: 0;
-  background: #ECEAE2;
-  color: #102A3A;
-  font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}}
-main {{
-  width: 841mm;
-  height: 594mm;
-  display: flex;
-  flex-direction: column;
-  background: #F6F4EC;
-  overflow: hidden;
-}}
-
-/* HERO HEADER */
-header {{
-  height: 80mm;
-  background: radial-gradient(circle at 85% 20%, #164153 0%, #0C2330 62%, #081822 100%);
-  color: #FFFFFF;
-  padding: 10mm 18mm 9mm;
-  display: grid;
-  grid-template-columns: 1.78fr 1.07fr;
-  gap: 14mm;
-  align-items: center;
-  border-bottom: 1.4mm solid #0B7A6B;
-}}
-.eyebrow {{
-  display: inline-flex;
-  align-items: center;
-  gap: 5.5mm;
-  font-size: 13pt;
-  font-weight: 700;
-  letter-spacing: 1.8pt;
-  text-transform: uppercase;
-  color: #7CE0CE;
-  margin-bottom: 4mm;
-}}
-.eyebrow span.pill {{
-  background: rgba(11, 122, 107, 0.34);
-  border: 0.35mm solid #2BB39E;
-  padding: 1.1mm 3.4mm;
-  border-radius: 2mm;
-  color: #CCFBF1;
-}}
-h1 {{
-  margin: 0 0 3.2mm;
-  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
-  font-weight: 700;
-  font-size: 54pt;
-  letter-spacing: -1pt;
-  line-height: 1.04;
-  color: #FFFFFF;
-}}
-.subtitle {{
-  margin: 0;
-  font-size: 18.6pt;
-  line-height: 1.3;
-  color: #CBE1E6;
-}}
-.header-right {{
-  display: flex;
-  flex-direction: column;
-  gap: 4.2mm;
-}}
-.authors {{
-  text-align: right;
-  font-size: 15.8pt;
-  font-weight: 700;
-  color: #FFFFFF;
-  letter-spacing: 0.5pt;
-}}
-.authors small {{
-  display: block;
-  font-size: 11.8pt;
-  font-weight: 500;
-  color: #9BC0CC;
-  margin-top: 1mm;
-}}
-.kpi-strip {{
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4mm;
-}}
-.kpi {{
-  background: rgba(255, 255, 255, 0.08);
-  border: 0.35mm solid rgba(153, 246, 228, 0.28);
-  border-top: 1.1mm solid #2BB39E;
-  border-radius: 2.5mm;
-  padding: 3.1mm 3.8mm;
-}}
-.kpi.amber {{ border-top-color: #F59E0B; }}
-.kpi .val {{
-  font-family: Menlo, "SF Mono", monospace;
-  font-size: 25pt;
-  font-weight: 700;
-  line-height: 1.05;
-  color: #FFFFFF;
-}}
-.kpi .lbl {{
-  font-size: 10.2pt;
-  font-weight: 600;
-  color: #B4D7DF;
-  margin-top: 1.2mm;
-  line-height: 1.22;
-}}
-
-/* 3-COLUMN SWISS GRID */
-.body-grid {{
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1.02fr 1.26fr 1.02fr;
-  gap: 9.5mm;
-  padding: 8.5mm 16mm 7.5mm;
-  min-height: 0;
-}}
-.col {{
-  display: flex;
-  flex-direction: column;
-  gap: 8mm;
-  min-height: 0;
-}}
-.card {{
-  background: #FFFFFF;
-  border: 0.35mm solid #D7DFDC;
-  border-radius: 3.5mm;
-  padding: 6mm 7.2mm;
-  box-shadow: 0 1.2mm 3.5mm rgba(11, 31, 42, 0.045);
-  display: flex;
-  flex-direction: column;
-}}
-.card.grow {{ flex: 1; }}
-.card-head {{
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4mm;
-  border-bottom: 0.45mm solid #E5ECE9;
-  padding-bottom: 2.5mm;
-  margin-bottom: 4mm;
-}}
-.kicker {{
-  font-size: 11.2pt;
-  font-weight: 800;
-  letter-spacing: 1.35pt;
-  text-transform: uppercase;
-  color: #0B7A6B;
-}}
-.kicker.red {{ color: #C84B31; }}
-.kicker.blue {{ color: #3B5978; }}
-h2 {{
-  margin: 1mm 0 0;
-  font-family: Georgia, "Iowan Old Style", serif;
-  font-size: 22.8pt;
-  font-weight: 700;
-  line-height: 1.12;
-  color: #0D2330;
-}}
-.subnote {{
-  font-size: 11.4pt;
-  color: #526875;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-}}
-p {{
-  margin: 0 0 3.2mm;
-  font-size: 13.8pt;
-  line-height: 1.36;
-  color: #213744;
-}}
-p:last-child {{ margin-bottom: 0; }}
-code {{
-  font-family: Menlo, "SF Mono", monospace;
-  font-size: 0.9em;
-  background: #F1F5F4;
-  padding: 0.3mm 1.2mm;
-  border-radius: 1mm;
-  color: #0F3944;
-}}
-
-/* TABLES */
-table {{ width: 100%; border-collapse: collapse; }}
-.ex-table th, .ex-table td {{
-  padding: 2.6mm 2.2mm;
-  font-size: 12.8pt;
-  border-bottom: 0.3mm solid #E3E8E6;
-  text-align: left;
-  vertical-align: middle;
-}}
-.ex-table th {{
-  font-size: 10.6pt;
-  text-transform: uppercase;
-  letter-spacing: 0.75pt;
-  color: #4A636E;
-  background: #F4F7F6;
-  font-weight: 700;
-}}
-.tag {{
-  display: inline-block;
-  padding: 0.6mm 2.1mm;
-  border-radius: 1.5mm;
-  font-family: Menlo, monospace;
-  font-size: 10.6pt;
-  font-weight: 700;
-  white-space: nowrap;
-}}
-.tag.yes {{ background: #DCFCE7; color: #166534; }}
-.tag.no {{ background: #FEE2E2; color: #991B1B; }}
-.tag.unk {{ background: #FEF3C7; color: #92400E; }}
-.tag.keep {{ background: #E0F2FE; color: #075985; }}
-
-.rule-grid {{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3mm;
-  margin-top: 4mm;
-}}
-.rule-chip {{
-  background: #F7FAF9;
-  border: 0.3mm solid #D7E5E1;
-  border-left: 1.1mm solid #0B7A6B;
-  border-radius: 1.8mm;
-  padding: 2.4mm 3.2mm;
-  font-size: 11.8pt;
-  line-height: 1.3;
-  color: #1B3540;
-}}
-.rule-chip.amber {{ border-left-color: #D97706; background: #FFFBF4; border-color: #ECDFC8; }}
-.rule-chip b {{ color: #0D2330; display: block; margin-bottom: 0.6mm; font-size: 12pt; }}
-
-.results-table th, .results-table td {{
-  padding: 2.0mm 1.5mm;
-  font-size: 11.8pt;
-  border-bottom: 0.28mm solid #E5ECE9;
-  text-align: right;
-  font-family: Menlo, "SF Mono", monospace;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}}
-.results-table th {{
-  font-family: "Helvetica Neue", Arial, sans-serif;
-  font-size: 10.2pt;
-  font-weight: 700;
-  color: #465E6B;
-  background: #F4F7F6;
-  border-bottom: 0.5mm solid #C5D2CE;
-}}
-.results-table td:first-child, .results-table th:first-child {{
-  text-align: left;
-  font-family: "Helvetica Neue", Arial, sans-serif;
-  font-weight: 600;
-  padding-left: 2.2mm;
-}}
-.results-table tr.hero-row {{
-  background: #E6F5F1;
-  color: #085A4F;
-}}
-.results-table tr.hero-row td {{ font-weight: 700; border-top: 0.5mm solid #0B7A6B; border-bottom: 0.5mm solid #0B7A6B; }}
-.results-table tr.warn-row td:nth-child(5),
-.results-table tr.warn-row td:nth-child(6),
-.results-table tr.warn-row td:nth-child(7),
-.results-table tr.warn-row td:nth-child(8) {{
-  color: #B83B28;
-  font-weight: 700;
-}}
-
-/* CALLOUTS & MINI GRIDS */
-.callout {{
-  background: #F2F9F7;
-  border-left: 1.4mm solid #0B7A6B;
-  border-radius: 0 2mm 2mm 0;
-  padding: 3.2mm 4.2mm;
-  margin-top: 3.2mm;
-  font-size: 12.8pt;
-  line-height: 1.35;
-  color: #13313D;
-}}
-.callout.warn {{
-  background: #FFF7ED;
-  border-left-color: #C84B31;
-}}
-.two-charts {{
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4.5mm;
-  align-items: center;
-}}
-.timeline-box {{
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3.5mm;
-  background: #FAF6EE;
-  border: 0.35mm solid #E5D9C3;
-  border-radius: 2.5mm;
-  padding: 3.2mm 4.2mm;
-  margin-top: 3mm;
-}}
-.timeline-box .step-k {{
-  font-family: Menlo, monospace;
-  font-size: 10.2pt;
-  font-weight: 700;
-  color: #9A3412;
-  margin-bottom: 0.8mm;
-}}
-.timeline-box .step-v {{
-  font-size: 11.6pt;
-  line-height: 1.28;
-  color: #293842;
-}}
-.takeaway-list {{
-  margin: 0;
-  padding-left: 4.8mm;
-  display: flex;
-  flex-direction: column;
-  gap: 2.4mm;
-}}
-.takeaway-list li {{
-  font-size: 12.7pt;
-  line-height: 1.33;
-  color: #1E3440;
-}}
-.bonus-pill {{
-  margin-top: 3.5mm;
-  background: #E6F5F1;
-  border: 0.38mm solid #89D5C6;
-  border-left: 1.4mm solid #0B7A6B;
-  border-radius: 2mm;
-  padding: 2.8mm 3.8mm;
-  font-size: 11.9pt;
-  line-height: 1.32;
-  color: #085A4F;
-}}
-.muted {{ color: #556C78; font-size: 11.3pt; line-height: 1.28; margin-top: 2.5mm; }}
-
-/* FOOTER */
-footer {{
-  height: 22mm;
-  background: #0C2330;
-  color: #B7D2DC;
-  padding: 0 18mm;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10.4pt;
-  border-top: 0.7mm solid #1E4457;
-}}
-footer .refs {{
-  line-height: 1.35;
-  max-width: 66%;
-}}
-footer .meta-right {{
-  text-align: right;
-  font-family: Menlo, monospace;
-  font-size: 9.8pt;
-  color: #99F6E4;
-  line-height: 1.42;
-  white-space: nowrap;
-}}
-</style>
-</head>
-<body>
-<main>
-
-<!-- TOP HERO BANNER -->
-<header>
-  <div>
-    <div class="eyebrow">
-      <span class="pill">AIMS5701 · XJ10 + HJ12</span>
-      <span>Frozen 60-Dialogue Held-Out Benchmark · 787 Probes</span>
-    </div>
-    <h1>StateLedger: Lifecycle-Aware Memory Updates</h1>
-    <p class="subtitle">Separating state-changing from non-state-changing utterances via typed semantic extraction, selective adjudication, and deterministic bitemporal transitions.</p>
-  </div>
-  <div class="header-right">
-    <div class="authors">
-      XIAO Ranyu &nbsp;·&nbsp; WANG Hanwei
-      <small>Team 56 · AIMS5701 Course Project · Topic XJ10 + HJ12</small>
-    </div>
-    <div class="kpi-strip">
-      <div class="kpi">
-        <div class="val">{delta_b3['delta_pp']:+.1f} pp</div>
-        <div class="lbl">Held-Out Test vs. B3<br>(95% CI [{delta_b3['ci95_pp'][0]:+.1f}, {delta_b3['ci95_pp'][1]:+.1f}])</div>
-      </div>
-      <div class="kpi">
-        <div class="val">0.0% PRO</div>
-        <div class="lbl">0.0% Wrong-Value · 1.0% SMR<br>vs. B3 43.2% PRO / 49.0% Wrong</div>
-      </div>
-      <div class="kpi amber">
-        <div class="val">−{write_save_pct:.0f}% Calls</div>
-        <div class="lbl">Selective beats Always ({delta_alw['delta_pp']:+.1f} pp)<br>Only {sl['usage']['adjudicator']['triggers']}/{sl['usage']['adjudicator']['candidate_turns']} turns gated</div>
-      </div>
-    </div>
-  </div>
-</header>
-
-<!-- 3-COLUMN CONTENT GRID -->
-<div class="body-grid">
-
-  <!-- COLUMN 1: PROBLEM + ARCHITECTURE -->
-  <div class="col">
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker red">1 · Problem &amp; Research Questions</div>
-          <h2>Memory Fails in Two Opposite Directions</h2>
-        </div>
-        <span class="subnote">RQ1 Accuracy · RQ2 Cost</span>
-      </div>
-      <p>Long-horizon agents fail via both <strong>under-updating</strong> (using superseded facts) and <strong>over-updating</strong> (falsely invalidating still-valid facts due to recollections, hypotheticals, or third-party mentions). Even when a claim stops holding, <em>world changes</em> and <em>evidence revisions</em> imply opposite historical answers:</p>
-      <table class="ex-table">
-        <thead>
-          <tr><th>Later Utterance (after “I have a cat named Miso”)</th><th>Utterance Type</th><th>Now?</th><th>Ever?</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>“I rehomed Miso last month.”</td><td><code>temporal_update</code></td><td><span class="tag no">No</span></td><td><span class="tag yes">Yes</span></td></tr>
-          <tr><td>“I misspoke — I never had a cat.”</td><td><code>correction</code></td><td><span class="tag no">No</span></td><td><span class="tag no">No</span></td></tr>
-          <tr><td>“I’m not sure that claim is right.”</td><td><code>evidence_withdrawal</code></td><td><span class="tag unk">Unk</span></td><td><span class="tag unk">Unk</span></td></tr>
-          <tr><td>“What if I adopted a dog?” / “My roommate has a dog.”</td><td><code>hypothetical / 3rd</code></td><td><span class="tag keep">Keep</span></td><td><span class="tag keep">Keep</span></td></tr>
-        </tbody>
-      </table>
-      <div class="callout">
-        <strong>Core Hypothesis:</strong> Classifying utterance semantics (M1) and executing <em>deterministic</em> lifecycle transitions reduces false invalidation without increasing stale misuse (<strong>RQ1</strong>), while gating LLM adjudication to ambiguous/conflicting turns lowers write cost (<strong>RQ2</strong>).
-      </div>
-    </div>
-
-    <div class="card grow">
-      <div class="card-head">
-        <div>
-          <div class="kicker">2 · StateLedger Architecture</div>
-          <h2>Typed Extraction + Deterministic Ledger</h2>
-        </div>
-        <span class="subnote">M1 · M3 · M4</span>
-      </div>
-      {arch_svg}
-      <div class="rule-grid">
-        <div class="rule-chip">
-          <b>Bitemporal Auditability</b>
-          Stores <code>[valid_from, valid_to)</code> + <code>recorded_date</code> + <code>source_turn</code>. Zero silent deletes; full transition audit log.
-        </div>
-        <div class="rule-chip">
-          <b>Deterministic Calendar Math</b>
-          Resolves relative dates (“about a week ago”) via exact Python date offsets instead of error-prone 4B mental math.
-        </div>
-        <div class="rule-chip amber">
-          <b>Principled M4 Selective Gate</b>
-          Invokes LLM adjudication <em>only</em> on implicit clues, low confidence, active conflicts, or retraction mismatches.
-        </div>
-        <div class="rule-chip">
-          <b>MemTrapBench Minimal M3 Read</b>
-          Passes only the single intent-filtered target record + premise verdict, cutting dev generation errors from 23 → 0.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- COLUMN 2: MAIN RESULTS + TWO-AXIS FRONTIER -->
-  <div class="col">
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker">3 · Frozen Held-Out Test Benchmark · LedgerDial v2</div>
-          <h2>StateLedger Beats All 8 Baselines on 60 Held-Out Dialogues</h2>
-        </div>
-        <span class="subnote">60 dialogues · 787 probes · 95% CI</span>
-      </div>
-      {bars_svg}
-      <table class="results-table" style="margin-top:2.8mm">
-        <thead>
-          <tr>
-            <th>Method (Frozen · Shared Qwen3-4B)</th>
-            <th>Overall↑</th>
-            <th>CFA↑</th>
-            <th>NonUpd↑</th>
-            <th>SMR↓</th>
-            <th>Wrong↓</th>
-            <th>PRO↓</th>
-            <th>FIR↓</th>
-            <th>MUR↓</th>
-            <th>W-Calls</th>
-          </tr>
-        </thead>
-        <tbody>
-          {''.join(rows_html)}
-        </tbody>
-      </table>
-      <p class="muted">Frozen at commit <code>8c110a5</code> after dev tuning (dev: <strong>{dev_sl:.1f}%</strong>). All 9 methods share <code>Qwen3-4B-Instruct-2507</code> (4-bit MLX, temp=0), <code>BAAI/bge-m3</code> embedding, and <code>gemini-3.1-flash-lite</code> judge. CIs use 10k dialogue-clustered bootstrap draws.</p>
-    </div>
-
-    <div class="card grow">
-      <div class="card-head">
-        <div>
-          <div class="kicker red">4 · Dual-Error Safety Frontier &amp; Ablation Proof</div>
-          <h2>Both Typed Semantics AND Deterministic Execution Are Required</h2>
-        </div>
-        <span class="subnote">Answer &amp; Ledger Error Planes</span>
-      </div>
-      <div class="two-charts">
-        <div>{frontier_svg}</div>
-        <div>{ledger_svg}</div>
-      </div>
-      <div class="callout warn">
-        <strong>Headline Ablation (−DetExec vs. StateLedger on 60 Held-Out Dialogues):</strong> Giving the 4B LLM the <em>exact same M1 semantic event labels</em> while letting it edit version JSON directly (<code>−DetExec</code>) yields <strong>{ab['overall_acc']:.1f}%</strong> accuracy, <strong>{ab['ledger']['fir']:.1f}% FIR</strong> (<strong>{ab['ledger']['distractor_fir']:.1f}%</strong> on distractors!), and <strong>{ab['ledger']['mur']:.1f}% MUR</strong> — losing <strong>{delta_ab['delta_pp']:.1f} pp</strong> (95% CI [{delta_ab['ci95_pp'][0]:+.1f}, {delta_ab['ci95_pp'][1]:+.1f}]) to deterministic execution.
-      </div>
-    </div>
-  </div>
-
-  <!-- COLUMN 3: GENERALIZATION + RQ2/EXTERNAL + TAKEAWAYS -->
-  <div class="col">
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker">5 · Unseen Phrasing Generalization &amp; Error Attribution</div>
-          <h2>Consistent Gains Across Direct, Conv &amp; Unseen Indirect Styles</h2>
-        </div>
-        <span class="subnote">3 styles × 20 · 787 probes</span>
-      </div>
-      {probes_svg}
-      <div class="timeline-box">
-        <div>
-          <div class="step-k">GENERATION · {gen_err}/787</div>
-          <div class="step-v"><strong>99.7%</strong> M3 generation fidelity (only {gen_err} gen/judge errors across 787 probes).</div>
-        </div>
-        <div>
-          <div class="step-k">TEMPORAL · {tmp_err}/787</div>
-          <div class="step-v">As-of date accuracy <strong>83.7%</strong> vs. FullCtx 52.3%, RAG 26.7%, B3 47.7%.</div>
-        </div>
-        <div>
-          <div class="step-k">EXTRACTION · {ext_err}/787</div>
-          <div class="step-v"><strong>69%</strong> ({ind_ext}/{ext_err}) occur in unseen <em>indirect</em> clues; only 2 in <em>direct</em>.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker blue">6 · RQ2 Cost &amp; External Checks (STALE + LongMemEval)</div>
-          <h2>Gated Adjudication Wins on Cost; Open Schema Is Next Frontier</h2>
-        </div>
-        <span class="subnote">RQ2 + Transfer Checks</span>
-      </div>
-      {rq2_svg}
-    </div>
-
-    <div class="card grow">
-      <div class="card-head">
-        <div>
-          <div class="kicker">7 · Scientific Takeaways &amp; Honest Boundary Conditions</div>
-          <h2>What Works Decisively — And Where Boundaries Lie</h2>
-        </div>
-        <span class="subnote">Zero Cherry-Picking</span>
-      </div>
-      <ul class="takeaway-list">
-        <li><strong>RQ1 confirmed on 60 frozen held-out dialogues:</strong> StateLedger reaches <strong>{sl['overall_acc']:.1f}%</strong> — beating B3 by <strong>{delta_b3['delta_pp']:+.1f} pp</strong>, RAG by <strong>+14.0 pp</strong>, and Full Context by <strong>{delta_fc['delta_pp']:+.1f} pp</strong>, with <strong>0.0% Wrong-Value</strong>, <strong>0.0% PRO</strong>, and <strong>1.0% SMR</strong>.</li>
-        <li><strong>RQ2 selective gating beats unconditional adjudication:</strong> Gating only <strong>9.9%</strong> of candidate turns cuts write calls <strong>−38.4%</strong> AND significantly outperforms Always-Adjudicate (<strong>90.0% vs. 89.3%</strong>, CI [{delta_alw['ci95_pp'][0]:+.2f}, {delta_alw['ci95_pp'][1]:+.2f}]) by avoiding spurious second-guessing on clear turns.</li>
-        <li><strong>Honest external boundary (LongMemEval KU, n=78):</strong> Without a fixed slot schema, naive open-key extraction scores <strong>{lme['methods']['stateledger_open']['acc']:.1f}%</strong> vs. RAG <strong>{lme['methods']['rag']['acc']:.1f}%</strong> and FullCtx <strong>{lme['methods']['full_context']['acc']:.1f}%</strong> — directly replicating Deng &amp; Sinchaisri [5] and motivating hybrid RAG + schema-normalized M2 future work.</li>
-      </ul>
-      <div class="bonus-pill">
-        <strong>3-Way Existence Mastery (Held-Out Test, 121 probes):</strong> <code>temporal_negation</code> <b>100%</b> · <code>ever_after_negation</code> <b>95%</b> · <code>correction</code> <b>100%</b> · <code>ever_after_correction</code> <b>100%</b> · <code>evidence_withdrawal</code> <b>100%</b> · <code>premise</code> <b>98.7%</b> (78/79).
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<!-- FOOTER -->
-<footer>
-  <div class="refs">
-    <strong>References:</strong> [1] Chao et al., <em>STALE / CUPMem</em>, arXiv:2605.06527 (2026) · [2] Wu et al., <em>LongMemEval</em>, ICLR 2025 · [3] Chhikara et al., <em>Mem0</em>, arXiv:2504.19413 · [4] Rasmussen et al., <em>Zep/Graphiti</em>, arXiv:2501.13956 · [5] Deng &amp; Sinchaisri, <em>Stale, Misattributed, or Late</em>, arXiv:2610.10265 · [6] Sun &amp; He, <em>StateAuditor</em>, arXiv:2608.01619 · [7] <em>Memory Trust Gap</em>, arXiv:2609.01852.
-  </div>
-  <div class="meta-right">
-    Backbone: Qwen3-4B-Instruct-2507 (4-bit MLX) · Embed: BAAI/bge-m3 · Judge: gemini-3.1-flash-lite<br>
-    Artifacts: results/ledgerdial_test/eval_summary.json · results/longmemeval_ku/ · results/stale50_{{full_context,cupmem}}/
-  </div>
-</footer>
-
-</main>
-</body>
-</html>
+POSTER = ROOT / "docs/poster"
+EVIDENCE = ROOT / "docs/report/evidence"
+SL, B3, B4 = "stateledger", "llm_free", "full_context"
+NEVER, ALWAYS = "stateledger_never", "stateledger_always"
+NAMES = {"window": "B0 · Window", "summary": "B1 · Summary", "rag": "B2 · RAG", B3: "B3 · Free",
+         B4: "B4 · Full", "ablation_no_det": "Rewrite", NEVER: "Never", SL: "Selective", ALWAYS: "Always"}
+
+
+def read(path: Path) -> list:
+    with path.open() as file:
+        return list(csv.DictReader(file))
+
+
+def read_study(folder: Path, split: str) -> dict:
+    rows = read(folder / f"{split}-counts.csv")
+    contrasts = read(folder / f"{split}-contrasts.csv")
+    pairs = {(c["left"], c["right"], c["metric"]): c for c in contrasts}
+    fields = ("n", "ok", "current_ok", "current_n", "stale_bad", "stale_n", "pro_bad", "pro_n",
+              "false_invalidations", "fir_checks", "missed_updates", "required_updates", "write_calls",
+              "read_calls", "source_matches", "source_checks", "matched_at_risk", "matched_lost")
+    methods = {}
+    for m in sorted({r["method"] for r in rows}):
+        subset = [r for r in rows if r["method"] == m]
+        methods[m] = {k: sum(int(r[k]) for r in subset) for k in fields}
+    locations = read(folder / f"{split}-retention.csv")
+    states = {m: [sum(int(r[f"{m}_{p}"]) for r in locations) for p in ("before", "after")] for m in (SL, B3)}
+    if len(locations) != 120 or methods[SL]["matched_at_risk"] != methods[B3]["matched_at_risk"]:
+        raise ValueError("Mismatched preservation checks")
+    for k, a in (("overall", "ok"), ("smr", "stale_bad"), ("fir", "false_invalidations")):
+        if int(pairs[SL, B3, k]["a"]) != methods[SL][a] or int(pairs[SL, B3, k]["b"]) != methods[B3][a]:
+            raise ValueError("Mismatched score and contrast")
+    return dict(methods=methods, contrasts=pairs, states=states)
+
+
+def num(value, digits: int = 1) -> str:
+    return f"{float(value):.{digits}f}".replace("-", "−")
+
+
+def delta(c: dict, digits: int = 1) -> str:
+    return ("+" if float(c["pp"]) > 0 else "") + num(c["pp"], digits)
+
+
+def ci(c: dict, digits: int = 1) -> str:
+    return f"[{num(c['lo'],digits)}, {num(c['hi'],digits)}]"
+
+
+def pct(r: dict, a: str = "ok", n: str = "n") -> str:
+    return f"{100*r[a]/r[n]:.1f}%"
+
+
+def grid(head: list, rows: list, extra: str = "", bold: tuple = ()) -> str:
+    h = "".join(f"<th>{s}</th>" for s in head)
+    body = []
+    for i, row in enumerate(rows):
+        if len(row) != len(head):
+            raise ValueError("Inconsistent poster table")
+        cells = "".join(f"<td>{v}</td>" for v in row)
+        body.append('<tr class="' + ("key" if i in bold else "") + '">' + cells + '</tr>')
+    return f'<table class="{extra}"><thead><tr>{h}</tr></thead><tbody>{"".join(body)}</tbody></table>'
+
+
+def block(number: str, topic: str, title: str, content: str, extra: str = "") -> str:
+    return (f'<section class="block {extra}"><div class="kicker"><span>{number}</span>{topic}</div>'
+            f'<h2>{title}</h2>{content}</section>')
+
+
+def preservation(states: dict, tr) -> str:
+    before, after = tr("Before", "干扰前"), tr("After", "干扰后")
+    lines = [f'<svg viewBox="0 0 960 435" role="img" aria-label="{tr("Correct active values", "正确的活动值数量")}">',
+             '<g fill="#415c67" font-size="25" text-anchor="middle">',
+             f'<text x="293" y="25">{before}</text><text x="762" y="25">{after}</text>']
+    for n in (0, 30, 60, 90, 120):
+        y = 406 - 2.91*n
+        lines.extend([f'<text x="46" y="{y+9}" text-anchor="end">{n}</text>',
+                      f'<path d="M66 {y} H939" stroke="#bccfcd" stroke-dasharray="5 6" stroke-width="1.5"/>'])
+    lines.append('</g>')
+    for m, label, color in ((B3, "B3", "#a1411d"), (SL, "Selective", "#006b60")):
+        a, b = states[m]
+        y1, y2 = 406-2.91*a, 406-2.91*b
+        dash = 'stroke-dasharray="16 8"' if m == B3 else ""
+        lines += [f'<path d="M293 {y1} L762 {y2}" stroke="#edf6f3" stroke-width="15"/>',
+                  f'<path d="M293 {y1} L762 {y2}" stroke="{color}" stroke-width="7" {dash}/>',
+                  f'<g fill="{color}">']
+        for x, y in ((293, y1), (762, y2)):
+            lines.append(f'<circle cx="{x}" cy="{y}" r="10"/>' if m == SL else
+                         f'<rect x="{x-9}" y="{y-9}" width="18" height="18"/>')
+        lines += [f'<text x="267" y="{y1+10}" font-weight="bold" font-size="30" text-anchor="end">{label} · {a}</text>',
+                  f'<text x="789" y="{y2+16}" font-size="46" font-weight="bold">{b}</text>', '</g>']
+    return "".join(lines) + "</svg>"
+
+
+def timeline(tr) -> str:
+    labels = (tr("Valid from", "生效日"), tr("Asked date", "查询日"), tr("Reported", "报告日"))
+    return f"""<figure><svg viewBox="0 0 810 219" role="img" aria-label="{tr("Late report of a job change","换工作后补报")}">
+      <g font-size="24" fill="#465e68" text-anchor="middle">
+        <text x="285" y="28">{labels[0]}</text><text x="445" y="28">{labels[1]}</text><text x="621" y="28">{labels[2]}</text>
+        <text x="285" y="59">{tr("23 Feb","2 月 23 日")}</text><text x="445" y="59">{tr("5 Mar","3 月 5 日")}</text><text x="621" y="59">{tr("16 Mar","3 月 16 日")}</text>
+      </g>
+      <path d="M285 70 V189 M445 70 V189 M621 70 V189" stroke="#7e9699" stroke-width="2" stroke-dasharray="4 4"/>
+      <g font-weight="bold" font-size="26" fill="#122e3b">
+        <text x="0" y="114">{tr("Valid time","有效时间")}</text>
+        <text x="0" y="176">{tr("Recorded","写入时间")}</text>
+      </g>
+      <path d="M158 105H285M158 167H621" stroke="#355d87" stroke-width="10"/>
+      <path d="M285 105H796M621 167H796" stroke="#006b60" stroke-width="10"/>
+      <g fill="#006b60"><circle cx="285" cy="105" r="10"/><circle cx="621" cy="167" r="10"/></g>
+      <g font-size="24" font-weight="bold" text-anchor="middle">
+       <text x="225" y="94" fill="#355d87">A</text><text x="538" y="94" fill="#006b60">B</text>
+       <text x="382" y="156" fill="#355d87">A</text><text x="710" y="156" fill="#006b60">B</text>
+       <text x="404" y="213" fill="#465e68">A = Orbital Freight　 ·　 B = Lumen Analytics</text>
+      </g></svg></figure>"""
+
+
+def problem(tr) -> str:
+    answer = grid([tr("What the user says next", "用户的新说法"), tr("Now?", "现在"), tr("Ever?", "曾经")],
+                  [[tr("I gave my rabbit away.", "兔子已送人，现在没养宠物。"), tr("No", "没有"), tr("Yes", "养过")],
+                   [tr("I was wrong. I never had a pet.", "我说错了，从未养过宠物。"), tr("No", "没有"), tr("No", "没有")],
+                   [tr("I take that claim back.", "先撤回原来的说法，得再核实。"), tr("Unknown", "未知"), tr("Unknown", "未知")]],
+                  extra="example")
+    return block("01", tr("Research question", "研究问题"),
+                 tr("Which facts should change?", "哪句话应该改变记忆？"),
+                 f"""<p>{tr("A user reports owning a rabbit. Three later statements require three different answers about pet ownership.", "用户说自己养了一只兔子。下面三种后续说法，要求系统区分现在是否养宠物和过去是否养过。")}</p>
+                 {answer}<p>{tr("Can an agent retain facts that still hold while avoiding obsolete ones when it answers?", "面对回忆、假设和他人的经历，智能体能否保留仍有效的事实，同时避免拿过期信息回答？")}</p>""")
+
+
+def method(tr) -> str:
+    steps = [
+        tr("Extract the person, attribute, value and kind of statement from this turn.", "从本轮提取人物、属性、取值和话语类别。"),
+        tr("Selective reviews uncertain candidates. A change closes the old version. A correction retracts it.", "Selective 仅复核存疑候选。事实变化时结束旧版本，纠错时撤销错误记录。"),
+        tr("Choose the version that answers the question and pass its evidence to the generator.", "按问题的意图与日期选取版本，把已筛选的证据交给回答模型。")]
+    items = "".join(f'<div class="action"><b>{i}</b><span>{t}</span></div>' for i, t in enumerate(steps, 1))
+    return block("02", tr("Method", "方法"), tr("A ledger with two clocks", "一本账，记录两种时间"),
+                 items + timeline(tr) + '<p class="annotation">' +
+                 tr("On 16 March the user reports a job change about three weeks earlier. The ledger estimates 23 February and revises its answer for 5 March. Trace replication-19-p10.",
+                    "3 月 16 日，用户说约三周前换了工作。系统把生效日估为 2 月 23 日，进而修正了对 3 月 5 日雇主的判断。见 replication-19-p10。") + '</p>', 'timelines')
+
+
+def design(tr) -> str:
+    return block("03", tr("Protocol", "设计"), tr("Two samples of LedgerDial", "两组独立生成的 LedgerDial 对话"), f"""
+        <p>{tr("Each sample has 60 synthetic English dialogues and eight attributes. The original 787 questions include pilot cases. We fixed the main comparisons before generating 784 new questions.", "两组各含 60 段英文合成对话，涵盖八类属性。原评测有 787 题，部分对话曾用于试跑。固定主比较后另生成 784 题做同分布复验。")}</p>
+        <p class="annotation">{tr("Nine systems share Qwen3-4B-Instruct-2507 (4-bit). B3 freely selects add, update, delete or no change. Gemini 3.1 Flash-Lite grades answers. Stored states are checked directly.", "九种方法共用四位量化的 Qwen3-4B-Instruct-2507。B3 由模型自行选择增删改或保持。程序检查状态，Gemini 3.1 Flash-Lite 评判回答。")}</p>""")
+
+
+def retention(d: dict, tr) -> str:
+    sl, free = (d["methods"][m] for m in (SL, B3))
+    matched, s, b = sl["matched_at_risk"], sl["matched_lost"], free["matched_lost"]
+    return block("04", tr("Replication  ·  120 paired checks", "复验  ·  120 个干扰位置"),
+                 tr("What survives a distraction?", "干扰后还剩多少正确事实？"),
+                 '<p>' + tr("We check the same fact just before and after a recollection, hypothetical or remark about someone else.",
+                            "在用户回忆往事、提出假设或转述他人情况的前后，检查同一属性的当前值。") +
+                 '</p><figure>' + preservation(d["states"], tr) +
+                 '<figcaption>' + tr("Correct active values, out of 120. The same distraction follows each method’s own history.",
+                                     "纵轴为 120 个位置中活动值正确的个数。两种方法收到完全相同的用户消息。") + '</figcaption></figure>' +
+                 '<p class="stat">' + tr(
+                     f"Of the <b>{matched}</b> facts both stored correctly, Selective lost <b>{s}</b> and B3 lost <b class='orange'>{b}</b>.",
+                     f"双方在干扰前都记对了 <b>{matched}</b> 处。干扰后，按需裁决的 Selective 丢失 <b>{s}</b> 处，B3 丢失 <b class='orange'>{b}</b> 处。") +
+                 '</p>', "tone retention")
+
+
+def accuracy(d: dict, tr) -> str:
+    guided = d["instructions"]["qwen"]["a"]
+    guided_ok = d["guided"]["ok"]
+    phi = d["instructions"]["phi"]
+    pairs = d["contrasts"]
+    sl, b3 = d["methods"][SL], d["methods"][B3]
+    rows = []
+    for m, title, a, b in [
+            ("fir", tr("Active fact error ↓", "活动事实错误率 ↓"), "false_invalidations", "fir_checks"),
+            ("smr", tr("Stale misuse ↓", "过期误用率 ↓"), "stale_bad", "stale_n"),
+            ("mur", tr("Missed update ↓", "更新错误率 ↓"), "missed_updates", "required_updates"),
+            ("cfa", tr("Current fact ↑", "当前事实正确率 ↑"), "current_ok", "current_n"),
+            ("overall", tr("All answers ↑", "总体正确率 ↑"), "ok", "n")]:
+        c = pairs[SL, B3, m]
+        rows.append([title, pct(sl, a, b), pct(b3, a, b), delta(c), ci(c)])
+    tab = grid([tr("Measure", "指标"), "Selective", "B3", "Δ", "95% CI"], rows, bold=(0,1))
+    return block("05", tr("Paired outcomes", "配对结果"),
+                 tr("Stored state and final answers", "分别核查账本状态和最终回答"),
+                 tab + '<p class="annotation">' + tr(
+                     f"Differences are Selective minus B3 in percentage points. Intervals resample 60 whole dialogues 10,000 times. The two primary rates use {sl['fir_checks']:,} active checks and {sl['stale_n']} questions with an obsolete value.",
+                     f"差值为 Selective 减去 B3，单位为百分点。区间按 60 段对话整簇重采样 10,000 次。前两个主要指标分别有 {sl['fir_checks']:,} 个检查点及 {sl['stale_n']} 道含过期值的问题。") +
+                 '</p><p>' + tr(
+                     f"Selective answered <b>{sl['ok']}/{sl['n']}</b> correctly, versus <b>{b3['ok']}</b> for B3, <b>{d['methods'][B4]['ok']}</b> for full context and <b>{d['methods']['rag']['ok']}</b> for retrieval.",
+                     f"Selective 答对 <b>{sl['ok']}/{sl['n']}</b> 题，B3 <b>{b3['ok']}</b> 题，全文 <b>{d['methods'][B4]['ok']}</b> 题，检索 <b>{d['methods']['rag']['ok']}</b> 题。") +
+                 '</p><p class="poster-only">' + tr(
+                     f"Selective used an obsolete value <b>{sl['stale_bad']}</b> times and B3 did so <b>{b3['stale_bad']}</b> times. Their active-state error counts were <b>{sl['false_invalidations']}</b> and <b>{b3['false_invalidations']}</b>.",
+                     f"过期误用为 <b>{sl['stale_bad']} 对 {b3['stale_bad']}</b> 次，活动事实出错 <b>{sl['false_invalidations']} 对 {b3['false_invalidations']}</b> 次。") +
+                 '</p><p>' + tr(
+                     f"Extra writing instructions raised B3 to <b>{guided_ok}</b> correct answers and cut Qwen’s state errors to <b>{guided}</b>. On Phi-4-mini they raised errors from {phi['b']} to {phi['a']}.",
+                     f"只补充写入说明，B3 在 Qwen 上答对 <b>{guided_ok}</b> 题，活动错误降至 <b>{guided}</b> 次。换成 Phi-4-mini，同一说明却让错误从 {phi['b']} 升至 {phi['a']} 次。") + '</p>')
+
+
+def budget(d: dict, tr) -> str:
+    methods = d["methods"]
+    peak, used = methods[ALWAYS]["write_calls"], methods[SL]["write_calls"]
+    save = num((1 - used / peak) * 100)
+    cells = []
+    for m in (NEVER, SL, ALWAYS):
+        n = methods[m]["write_calls"]
+        color = "selected" if m == SL else ""
+        cells.append(f'<span>{NAMES[m]}</span><div class="track {color}"><span style="width:{n/peak:.4%}"></span></div>'
+                     f'<strong>{n:,}</strong>')
+    return block("06", tr("Cost of review", "裁决开销"),
+                 tr(f"{save}% fewer calls than Always", f"比全量裁决少调用 {save}%"),
+                 '<p>' + tr("We compare reviewing no candidate, reviewing uncertain ones and reviewing every candidate.",
+                            "比较从不裁决、仅对存疑候选裁决，以及复核全部候选这三种策略。") +
+                 '</p><div class="trade">' + "".join(cells) + '</div><p>' +
+                 tr(f"Selective saves <b>{peak-used}</b> calls versus Always and adds <b>{used-methods[NEVER]['write_calls']}</b> versus Never. Accuracy is {pct(methods[SL])} for Selective and {pct(methods[NEVER])} for Never.",
+                    f"Selective 比 Always 少调用 <b>{peak-used}</b> 次，比 Never 多调用 <b>{used-methods[NEVER]['write_calls']}</b> 次。Selective 与 Never 的正确率分别为 {pct(methods[SL])} 和 {pct(methods[NEVER])}。") +
+                 '</p><p class="poster-only annotation">' +
+                 tr(f"The paired accuracy difference versus Never is {delta(d['contrasts'][SL,NEVER,'overall'],2)} points, with a 95% interval of {ci(d['contrasts'][SL,NEVER,'overall'],2)}.",
+                    f"相对 Never，正确率配对差为 {delta(d['contrasts'][SL,NEVER,'overall'],2)} 个百分点，95% 区间为 {ci(d['contrasts'][SL,NEVER,'overall'],2)}。") + '</p>')
+
+
+def wording(details: dict, tr) -> str:
+    p = details["premises"]
+    words = [(tr("M3 · original", "原始问句"), p["original"]), (tr("M3 · reworded", "改写后"), p["rephrased"]),
+             (tr("Assisted", "加检索辅助"), p["assisted"])]
+    rows = [[name, f"{m['routes']}/784", f"{m['both']}/78", f"{details['wording'][key]['num']}/784"]
+            for (name, m), key in zip(words, (SL + "_original", SL, "assisted"), strict=True)]
+    return block("07", tr("Language sensitivity", "表述敏感性"),
+                 tr("The same facts in new words", "换个问法，能否识别正确前提？"),
+                 '<p>' + tr("For each old premise, we also test a true one. The reader must reject one and support the other.",
+                            "把问题中的过期前提换为正确值，再问一次。只有既能驳回旧前提又能认可正确前提，才算整组成功。") +
+                 '</p>' + grid([tr("Reader", "读取器"), tr("Route", "解析正确"), tr("Both", "两项都对"), tr("Correct", "答对")], rows) +
+                 '<p class="annotation">' +
+                 tr("Route checks slot, intent and date. The Both column requires two correct premise checks. Correct counts final answers. Assistance uses BGE-M3 over 22 templates and checks stored values.",
+                    "解析检查属性、意图和日期。最后一列统计最终答对数。辅助方法用 BGE-M3 检索 22 个已知模板，再核对账本各版本。") + '</p>')
+
+
+def transfer(details: dict, tr) -> str:
+    rows = []
+    for label, m in ((tr("Raw retrieval", "原话检索"), "rag"), (tr("Open ledger", "开放账本"), "stateledger_open"),
+                     (tr("Combined", "两者合用"), "hybrid"), (tr("All user text", "全部用户发言"), "all_user")):
+        rows.append([label, f"{details['lme'][m]['num']}/78", num(details["stale"][m]["Overall"]) + "%"])
+    return block("08", tr("Transfer", "外部检验"), tr("Beyond eight attributes", "超出八种预设属性后"),
+                 grid([tr("Evidence", "证据"), "LongMemEval", "STALE"], rows) +
+                 '<p class="annotation">' + tr(
+                     "A separate adapter extracts free-form topics. LongMemEval uses selected knowledge-update sessions. STALE averages six type-by-task cells over 50 histories.",
+                     "独立适配器从会话抽取开放主题。LongMemEval 使用已选出证据会话的知识更新题。STALE 取 50 个样例中六个类别与任务组合的宏平均。") + '</p>')
+
+
+def references(tr) -> str:
+    return tr("Sources", "来源") + "　 " + ' · '.join([
+        '<a href="https://arxiv.org/abs/2504.19413">Chhikara et al. (2025), Mem0</a>',
+        '<a href="https://arxiv.org/abs/2501.13956">Rasmussen et al. (2025), Zep</a>',
+        '<a href="https://arxiv.org/abs/2410.10813">Wu et al. (2024), LongMemEval</a>',
+        '<a href="https://arxiv.org/abs/2605.06527">Chao et al. (2026), STALE</a>'])
+
+
+def scoreboard(d: dict, tr) -> str:
+    rows = []
+    for m, name in NAMES.items():
+        r = d["methods"][m]
+        rows.append([name, f"{r['ok']}/{r['n']}", pct(r), pct(r,"current_ok","current_n"),
+                     pct(r,"stale_bad","stale_n"), pct(r,"pro_bad","pro_n"), f"{r['write_calls']:,}"])
+    return block("05B", tr("Nine methods", "九种方法"), tr("The replication in full", "复验全部方法"),
+                 grid([tr("Method", "方法"), tr("Correct", "答对"), "Acc.", "CFA", "SMR", "PRO", "W"], rows, bold=(7,)) +
+                 '<p class="annotation">' + tr(
+                     "CFA measures current facts. SMR counts stale endorsements among probes with stale references. PRO restricts SMR to correction and withdrawal probes. W counts write requests, including embedding batches.",
+                     "CFA 衡量当前事实正确率。SMR 是带过期线索题目的误用率。PRO 限定在纠错与撤回题中。W 为写入请求数，含向量批次。") + '</p>')
+
+
+def evidence_detail(d: dict, tr) -> str:
+    pairs, m = d["contrasts"], d["methods"]
+    sl = m[SL]
+    notes = tr(f"Among {sl['source_checks']:,} correctly stored active values, {sl['source_matches']:,} also match the source turn. Across all {sl['fir_checks']:,} checks, the joint rate is {pct(sl,'source_matches','fir_checks')}.",
+               f"在 {sl['source_checks']:,} 个活动值正确的检查点中，有 {sl['source_matches']:,} 个同时命中来源轮次。计入所有 {sl['fir_checks']:,} 个检查点，联合匹配率为 {pct(sl,'source_matches','fir_checks')}。")
+    rows = []
+    for other in (NEVER, ALWAYS):
+        c = pairs[SL,other,"overall"]
+        rows.append([f"Selective − {NAMES[other]}", delta(c,2), ci(c,2), c["nonzero"], num(c["p"],4)])
+    tab = grid([tr("Contrast", "比较"), "Δ", "95% CI", tr("Nonzero", "净差非零"), "p"], rows)
+    return block("06B", tr("Evidence and uncertainty", "来源与不确定性"),
+                 tr("Is extra review worthwhile?", "额外复核值得吗？"), tab +
+                 '<p class="annotation">' + tr(
+                     "Accuracy differences in percentage points, with the number of non-tied histories and two-sided exact label-exchange probabilities. The study specified no equivalence margin.",
+                     "正确率差值以百分点计，另列净差非零的对话数和双侧精确标签交换概率。实验未预先设置等效界值。") +
+                 '</p><p>' + notes + '</p>')
+
+
+def page(title: str, subtitle: str, parts: list, i: int, tr) -> str:
+    return f"""<article class="sheet"><header><div class="line">
+      <div class="above">StateLedger　 /　 AIMS5701　 /　 XJ10</div>
+      <div class="authors">XIAO Ranyu　·　WANG Hanwei</div></div>
+      <h1>{title}</h1><p>{subtitle}</p></header>
+      <main>{''.join(parts)}</main>
+      <footer><span>{tr("Team 56　 ·　 Research summary", "第 56 组　 ·　 研究摘要")}</span><span>{i} / 4</span></footer></article>"""
+
+
+def handout(d: dict, details: dict, tr) -> str:
+    one = page(tr("When should an agent revise a fact?", "智能体何时应该改写一条事实？"),
+               tr("StateLedger manages current and past versions of facts in conversation.", "StateLedger 在多轮对话中记录当前值与历史版本。"),
+               [problem(tr), method(tr), design(tr)], 1, tr)
+    two = page(tr("A fact can be known and then lost", "曾经记对的事实也会丢失"),
+               tr("We separate initial coverage from subsequent losses.", "把既有缺失和干扰引发的新增损失分开。"),
+               [retention(d, tr), accuracy(d, tr)], 2, tr)
+    three = page(tr("What does review cost?", "额外复核的成本和收益"),
+                 tr("The comparison uses the same questions and the same generation model.", "对比使用完全相同的问题和生成模型。"),
+                 [scoreboard(d, tr), budget(d, tr), evidence_detail(d, tr)], 3, tr)
+    start = details["phi"]["paired"]["start_llm_free"]
+    extra = block("09", tr("Interpretation", "解释"), tr("Limits of the evidence", "证据的适用范围"),
+                  '<p>' + tr(
+                     f"With Phi-4-mini, first-write errors fall from {start['b']} for B3 to {start['a']} for Selective over {start['den']} versions. Only writing was tested on Phi.",
+                     f"换用 Phi-4-mini 只测写入。在 {start['den']} 个版本中，B3 初次记错 {start['b']} 个，Selective 初次记错 {start['a']} 个。") +
+                  '</p><p>' + tr("The two samples share an English generator, attributes and question families. Some original histories informed development. The replication tests the same distribution. Automatic judging and AI-assisted audits still require independent human validation.",
+                             "两组数据共享英文生成器、属性和问题家族。原评测有部分对话在开发时试跑过。复验检验同一分布下的重复性。自动判分与 AI 辅助复核仍需独立人工验证。") +
+                  '</p><p class="source">' + references(tr) + '</p>')
+    four = page(tr("What changes outside the templates?", "离开原问句模板后"),
+                tr("Question rewording and transfer probe different limitations.", "问题改写和外部迁移分别检验不同局限。"),
+                [wording(details, tr), transfer(details, tr), extra], 4, tr)
+    return one + two + three + four
+
+
+def landscape(d: dict, details: dict, tr) -> str:
+    title = tr("When should a conversational agent revise a fact?", "对话智能体何时应该改写一条事实？")
+    claim = tr("With Qwen, StateLedger protects known facts against later distractions. Most of its state errors begin at first mention.",
+               "在 Qwen 上，StateLedger 更能保住干扰前已经记对的事实。它的活动事实错误主要源于第一次写入。")
+    end = tr("A gain on short, synthetic dialogues does not establish reliable memory for open-ended conversations.",
+             "短篇合成对话中的收益只能支持受控条件下的结论。开放对话仍需分别验证抽取、检索与证据使用。")
+    return f"""<article class="sheet"><header><div class="line">
+       <div class="above">AIMS5701　 /　 XJ10　 /　 {tr("Agent memory updates", "智能体记忆更新")}</div>
+       <div class="authors">XIAO Ranyu　 ·　 WANG Hanwei　　 /　　 {tr("Team 56", "第 56 组")}</div>
+       </div><div class="title"><h1>StateLedger</h1><strong>{title}</strong></div><p>{claim}</p></header>
+       <main class="columns">
+        <div class="column">{problem(tr)}{method(tr)}{design(tr)}</div>
+        <div class="column">{retention(d,tr)}{accuracy(d,tr)}</div>
+        <div class="column">{budget(d,tr)}{wording(details,tr)}{transfer(details,tr)}</div>
+       </main><footer><div class="line"><div class="lead">{end}</div>
+       <div class="source">{tr("Research report", "配套研究报告")}　 /　 docs/report/</div></div>
+       <p>{references(tr)}</p></footer></article>"""
+
+
+def document(d: dict, details: dict, language: str, size: str) -> str:
+    def tr(en, cn):
+        return cn if language == "zh" else en
+    page_size = "841mm 594mm" if size == "a1" else "210mm 297mm"
+    body = (landscape if size == "a1" else handout)(d, details, tr)
+    return f"""<!DOCTYPE html>
+<html lang="{language}"><head><meta charset="utf-8">
+<title>StateLedger — {tr("Agent memory updates", "对话智能体的记忆更新")}</title>
+<style>@page {{ size:{page_size}; margin:0; }}
+{(POSTER / "print.css").read_text()}</style></head><body class="{size}">{body}</body></html>
 """
-    out_html = ROOT / "docs/poster/stateledger.html"
-    out_html.write_text(doc, encoding="utf-8")
-    print(f"Wrote final A1 poster HTML -> {out_html} ({len(doc):,} bytes)")
+
+
+def main(default: str = "a1"):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--format", choices=("a1", "a4"), default=default)
+    args = parser.parse_args()
+    d = read_study(EVIDENCE, "replication")
+    policy = json.loads((EVIDENCE / "policy.json").read_text())["result"]
+    d["instructions"] = {k: policy[k]["effects"]["fir_policy"] for k in ("qwen", "phi")}
+    def scores(name):
+        return json.loads((EVIDENCE / f"{name}-scores.json").read_text())
+    d["guided"] = policy["qa"]["totals"]["policy"]
+    phrasing = scores("wording")
+    details = dict(premises=phrasing["premises"], wording=phrasing["all"]["methods"],
+                   lme=scores("lme")["all"]["methods"],
+                   stale=scores("stale")["official"], phi=scores("phi")["phi"])
+    for lang in ("en", "zh"):
+        stem = "stateledger" + ("_a4" if args.format == "a4" else "") + ("_zh" if lang == "zh" else "")
+        file = POSTER / f"{stem}.html"
+        file.write_text(document(d, details, lang, args.format), encoding="utf-8")
+        print(file)
 
 
 if __name__ == "__main__":

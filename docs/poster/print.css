@@ -1,0 +1,97 @@
+* { box-sizing: border-box; }
+:root {
+  --ink:#122e3b; --sl:#006b60; --b3:#a1411d; --blue:#355d87; --muted:#495f68;
+  --light:#d2dfdf; --wash:#edf6f3; --paper:#fffefa;
+}
+html,body { margin:0; padding:0; font-weight:400; color:var(--ink); line-height:1.31;
+  background:#dce5e5; font-family:"Arial",sans-serif; font-variant-numeric:tabular-nums;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+[lang="zh"] body {font-family:"PingFang SC","Noto Sans CJK SC",sans-serif; line-height:1.47;}
+.sheet { overflow:hidden; margin:0 auto; background:var(--paper); position:relative; break-after:page;
+  display:flex; flex-direction:column; }
+.sheet:last-child { break-after:auto; }
+.a1 .sheet { width:840.5mm; height:593.5mm; font-size:20.2pt; }
+.a4 .sheet { width:209.8mm; height:296.8mm; font-size:11.2pt; }
+.a4 .poster-only { display:none; }
+header { color:white; background:var(--ink); flex:none; }
+.a1 header { padding:12mm 19mm 11mm; border-bottom:2.8mm solid #5ac4ae; }
+.line { display:flex; align-items:baseline; justify-content:space-between; gap:1.2em; }
+.above { font-weight:700; color:#9ee3d1; text-transform:uppercase; font-size:.9em; letter-spacing:.095em; }
+.authors { font-size:1em; font-weight:500; }
+h1,h2,h3,p,figure,small { margin:0; }
+h1,h2 { line-height:1.08; font-family:"Georgia","Times New Roman","Songti SC",serif; }
+h1 { font-size:3.72em; letter-spacing:-.044em; }
+.a1 .title { display:flex; align-items:baseline; gap:1.8em; margin:.95em 0 .8em; }
+.a1 .title strong { font-size:2.23em; font-weight:500; letter-spacing:-.025em; line-height:1.1; }
+.a1 header p { color:#e0eeec; font-size:1.14em; letter-spacing:.006em; }
+.columns { display:grid; grid-template-columns: .96fr 1.2fr 1fr; flex:1; min-height:0; padding:13mm 19mm 12mm; gap:17mm; }
+.column { display:flex; flex-direction:column; justify-content:space-between; gap:1.35em; min-width:0; }
+.column+.column { position:relative; }
+.column+.column::before { content:""; position:absolute; top:0; left:-8.5mm; bottom:0; width:.32mm; background:var(--light); }
+.block { flex:none; }
+.kicker { display:flex; align-items:center; gap:.75em; margin-bottom:.55em;
+  color:var(--sl); font-size:.82em; font-weight:bold; letter-spacing:.095em; text-transform:uppercase; }
+.kicker:after { flex:1; content:""; height:.06em; background:var(--light); }
+.kicker span { color:var(--muted); }
+h2 { font-size:1.52em; letter-spacing:-.018em; margin-bottom:.5em; }
+h3 { font-size:1.08em; line-height:1.22; color:var(--ink); }
+p+p, p+figure, figure+p { margin-top:.68em; }
+figcaption { font-size:.86em; color:var(--muted); margin-top:.6em; }
+.lead { font-weight:600; }
+.highlight { color:var(--sl); font-weight:bold; }
+.orange { color:var(--b3); }
+em { font-family:"Georgia","Songti SC",serif; }
+table { width:100%; border-collapse:collapse; font-size:.93em; white-space:nowrap; margin:.8em 0; }
+th,td { padding:.41em .35em; text-align:right; border-bottom:.05em solid var(--light); }
+th { color:var(--muted); font-size:.86em; font-weight:600; border-top:.075em solid var(--light); }
+td:first-child, th:first-child { padding-left:.2em; text-align:left; }
+td:last-child, th:last-child { padding-right:.2em; }
+tr.key td { color:var(--sl); font-weight:bold; background:#e2f1eb; }
+.quote { border-left:.22em solid var(--sl); padding:.3em 0 .36em .78em; margin:.9em 0; color:var(--ink); }
+.quote strong { display:inline-block; margin-right:.32em; color:var(--sl); }
+.example td { white-space:normal; }
+.example td:first-child { width:55%; }
+.action { display:grid; grid-template-columns:1.04em 1fr; gap:.6em; margin:.65em 0; }
+.action b { color:var(--sl); }
+.tone { background:var(--wash); padding:1em; }
+.tone .kicker:after { background:#bcd1ce; }
+.stat { font-size:1.05em; }
+.a1 .stat { font-size:1.23em; margin-top:.72em; }
+.a1 .stat b { font-size:1.14em; }
+.stat b { color:var(--sl); }
+.annotation { font-size:.88em; color:var(--muted); }
+svg { display:block; width:100%; height:auto; overflow:visible; font-family:inherit; }
+.trade { display:grid; grid-template-columns:5.5em 1fr 3.05em; gap:.42em .5em; line-height:1.16; align-items:center; margin:.8em 0; }
+.trade strong { font-size:.93em; text-align:right; }
+.trade .track { height:.64em; background:#e0e7e5; }
+.trade .track span { height:100%; display:block; background:#81939b; }
+.trade .selected span { background:var(--sl); }
+.source { font-size:.78em; color:var(--muted); }
+footer { flex:none; background:#e9f1ef; color:var(--ink); }
+.a1 footer { padding:5.7mm 19mm 6mm; }
+.a1 footer p { font-size:.84em; color:var(--muted); margin-top:.43em; }
+footer a { text-decoration:none; color:inherit; }
+footer .lead { font-size:1.04em; }
+.a4 header { padding:8mm 12mm; }
+.a4 header h1 { font-size:2.05em; margin:.44em 0 .25em; letter-spacing:-.02em; }
+.a4 .above,.a4 .authors { font-size:.8em; }
+.a4 header p { font-size:.92em; color:#e0eeec; }
+.a4 main { padding:9mm 12mm; gap:1.35em; display:flex; flex-direction:column; justify-content:space-between; flex:1; min-height:0; }
+.a4 .block h2 { font-size:1.37em; }
+.a4 figure { max-width:100%; }
+.a4 .retention svg { max-height:61mm; }
+.a4 .timelines svg { max-height:42mm; }
+.a4 footer { display:flex; justify-content:space-between; font-size:.86em; padding:4mm 12mm; }
+.a4 table { font-size:.98em; }
+.a4 .sheet:nth-of-type(3) table { font-size:.95em; margin:.65em 0; }
+.a4 .sheet:nth-of-type(3) :is(th,td) { padding-block:.205em; }
+.a4 .sheet:nth-of-type(3) main { padding-block:8mm; gap:1em; line-height:1.31; }
+.a4 .source { font-size:.9em; text-wrap:balance; }
+.a4 .source a { color:var(--sl); text-decoration:underline; text-underline-offset:.18em; white-space:nowrap; }
+[lang="zh"] .a1 .column { font-size:1.04em; }
+[lang="zh"] .a1 .retention svg { width:89%; margin-inline:auto; }
+[lang="zh"] h1, [lang="zh"] h2 { font-family:"Georgia","Songti SC","Noto Serif CJK SC",serif; }
+[lang="zh"] h2 { line-height:1.2; }
+[lang="zh"] .kicker { letter-spacing:.04em; }
+@media screen { .sheet { margin:20px auto; box-shadow:0 7px 28px #001b2528; } }
+@media print { body { background:white; } }
