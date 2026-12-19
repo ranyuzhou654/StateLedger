@@ -1,0 +1,170 @@
+{
+  "lme": {
+    "n": 78,
+    "methods": {
+      "rag": {
+        "correct": 64,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 64,
+        "upper": 64
+      },
+      "stateledger_open": {
+        "correct": 37,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 37,
+        "upper": 37,
+        "gap": [
+          -27,
+          -27
+        ]
+      },
+      "hybrid": {
+        "correct": 56,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 56,
+        "upper": 56,
+        "gap": [
+          -8,
+          -8
+        ]
+      },
+      "all_active": {
+        "correct": 36,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 36,
+        "upper": 36,
+        "gap": [
+          -28,
+          -28
+        ]
+      },
+      "all_versions": {
+        "correct": 42,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 42,
+        "upper": 42,
+        "gap": [
+          -22,
+          -22
+        ]
+      },
+      "untruncated": {
+        "correct": 58,
+        "at_limit": 1,
+        "uncertain": 1,
+        "lower": 57,
+        "upper": 58,
+        "gap": [
+          -7,
+          -6
+        ]
+      },
+      "all_user": {
+        "correct": 63,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 63,
+        "upper": 63,
+        "gap": [
+          -1,
+          -1
+        ]
+      }
+    }
+  },
+  "stale": {
+    "n": 150,
+    "methods": {
+      "rag": {
+        "correct": 18,
+        "at_limit": 4,
+        "uncertain": 4,
+        "lower": 18,
+        "upper": 22
+      },
+      "stateledger_open": {
+        "correct": 25,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 25,
+        "upper": 25,
+        "gap": [
+          3,
+          7
+        ]
+      },
+      "hybrid": {
+        "correct": 17,
+        "at_limit": 1,
+        "uncertain": 1,
+        "lower": 17,
+        "upper": 18,
+        "gap": [
+          -5,
+          0
+        ]
+      },
+      "all_user": {
+        "correct": 13,
+        "at_limit": 3,
+        "uncertain": 3,
+        "lower": 13,
+        "upper": 16,
+        "gap": [
+          -9,
+          -2
+        ]
+      }
+    }
+  },
+  "stale_history": {
+    "n": 150,
+    "methods": {
+      "rag": {
+        "correct": 18,
+        "at_limit": 4,
+        "uncertain": 12,
+        "lower": 15,
+        "upper": 27
+      },
+      "stateledger_open": {
+        "correct": 25,
+        "at_limit": 0,
+        "uncertain": 0,
+        "lower": 25,
+        "upper": 25,
+        "gap": [
+          -2,
+          10
+        ]
+      },
+      "hybrid": {
+        "correct": 17,
+        "at_limit": 1,
+        "uncertain": 3,
+        "lower": 16,
+        "upper": 19,
+        "gap": [
+          -11,
+          4
+        ]
+      },
+      "all_user": {
+        "correct": 13,
+        "at_limit": 3,
+        "uncertain": 9,
+        "lower": 13,
+        "upper": 22,
+        "gap": [
+          -14,
+          7
+        ]
+      }
+    }
+  }
+}
