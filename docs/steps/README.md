@@ -96,3 +96,4 @@
 | 89 | [核算 STALE 四种条件与输出上限影响](89-stale-transfer-results.md) | 2026-12-19 |
 | 90 | [分离记录组织和展示历史的影响](90-store-view-results.md) | 2026-12-19 |
 | 91 | [评估空候选补读带来的答题收益与误用风险](91-recovery-answers.md) | 2026-12-19 |
+| 92 | [单列双属性补读的问答验证方案](92-named-answer-protocol.md) | 2026-12-19 |
