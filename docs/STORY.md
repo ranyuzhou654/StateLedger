@@ -1,7 +1,6 @@
 # 一个会"记错事"的助手：StateLedger 的故事
 
-> 这份文档用讲故事的方式说明项目在做什么、为什么要做、打算怎么做。
-> 技术细节以 [PROJECT_PROPOSAL.md](PROJECT_PROPOSAL.md) 为准。2026-10-20 按外部评审意见修订（见 [Step 06](steps/06-proposal-revision.md)）。
+> 这是 2026-10-20 的选题故事，保留了当时的设想和[原方案](PROJECT_PROPOSAL.md)。现在已经完成原评测与复验。只改最后一句的对照中，四种方法都能处理 120 次明确的变更，真正拉开差距的是应当保持原值的情况。见[续写实验](steps/83-continuation-results.md)、[项目总览](PROJECT_STATUS.md)和[完整报告](report/StateLedger-Report-ZH.pdf)。
 
 ---
 
@@ -112,4 +111,4 @@
 
 ---
 
-*进展：STALE 上的两个对手已经跑完（Step 04），LedgerDial 的第一版已经生成（Step 05）。LedgerDial 已按新的话语分类重新生成（Step 07）。下一步是写评测器和课程规定的几个对手。具体进展记录在 [`docs/steps/`](steps/) 里。*
+*本文保留选题时的故事。实测结果与各项限制见[项目总览](PROJECT_STATUS.md)及[研究报告](report/StateLedger-Report-ZH.pdf)。*

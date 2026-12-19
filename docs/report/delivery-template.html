@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>StateLedger · Team 56</title>
+<style>
+:root{--ink:#122f3c;--teal:#00685b;--dim:#45616d;--rust:#a64423;--cold:#315e91;--line:#c5d5d5}
+*{box-sizing:border-box}
+body{margin:0;background:#fcfcf9;color:var(--ink);font:16px/1.65 "Avenir Next","PingFang SC",system-ui,sans-serif}
+html[lang=en] [lang=zh-CN],html[lang=zh-CN] [lang=en]{display:none}
+main{max-width:1160px;margin:auto;padding:28px 5% 50px}
+header,footer,.file,.meta{display:flex;align-items:center;justify-content:space-between;gap:18px}
+header{padding-bottom:14px;border-bottom:2px solid var(--teal);color:var(--teal);font-weight:650;letter-spacing:.08em;font-size:.86rem}
+button{font:inherit;background:none;border:1px solid var(--line);padding:5px 13px;border-radius:3px;cursor:pointer;color:var(--teal)}
+button:hover{border-color:var(--teal)}
+a{color:var(--teal);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:var(--rust)}
+:focus-visible{outline:3px solid #c85c20;outline-offset:4px}
+h1{font:bold clamp(3.3rem,8vw,6.4rem)/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.055em;margin:0}
+h2{font-weight:680;line-height:1.33;font-size:1.36rem;margin:0 0 17px;letter-spacing:-.015em}
+p{margin:0 0 15px}
+.intro{padding:26px 0 24px;border-bottom:1px solid var(--line)}
+.meta{align-items:baseline;flex-wrap:wrap;gap:4px 15px}
+.by,.subtitle{color:var(--dim)}
+.by{font-size:.94rem}
+.subtitle{font:600 1.35rem/1.45 "Avenir Next","PingFang SC",system-ui,sans-serif;margin:.5rem 0 0}
+section{display:grid;gap:5%;grid-template-columns:1.14fr 1fr;padding:28px 0;border-bottom:1px solid var(--line)}
+.file{border-top:1px solid var(--line);padding:13px 0}
+.file:last-of-type{border-bottom:1px solid var(--line)}
+.file strong,.file small{display:block}
+.file small,.note,footer{font-size:.87rem;color:var(--dim)}
+.file a{font-size:.97rem;font-weight:600}
+.links{display:flex;align-items:baseline;gap:16px;flex-shrink:0}
+h2 a{font-size:.91rem;font-weight:500;margin-left:.8em;white-space:nowrap}
+.scores{font-size:.93rem;margin:12px 0 8px;font-variant-numeric:tabular-nums}
+thead{color:var(--dim)}
+table{border-collapse:collapse;width:100%}
+td,th{text-align:right;font-weight:500;border-bottom:1px solid var(--line);padding:6px 0}
+td:first-child,th:first-child{text-align:left;padding-right:6px}
+td:nth-child(2){color:var(--teal);font-weight:700}
+.note{line-height:1.55}
+.note:last-child,article p:last-child{margin-bottom:0}
+ol{padding-left:1.45em;line-height:1.55;margin-bottom:0}
+li{padding:0 0 11px 5px}
+li::marker{color:var(--dim);font-size:.85rem}
+li:last-child{padding-bottom:0}
+.bar{display:flex;align-items:center;gap:8px;line-height:22px;font-size:.87rem;font-weight:600;margin:9px 0;font-variant-numeric:tabular-nums}
+.bar span{width:77px}.bar b{width:30px;text-align:right}
+.bar div{flex:1;display:flex;align-items:center;height:17px}
+.bar i{height:100%;display:block;background:var(--cold)}
+.bar i+i{background:var(--rust)}
+.key{display:flex;gap:16px;margin-top:13px;font-size:.82rem;color:var(--dim);flex-wrap:wrap}
+.key b::before{content:"";display:inline-block;background:var(--cold);width:11px;height:11px;margin-right:7px}
+.key b+b::before{background:var(--rust)}
+footer{padding-top:15px}
+@media(max-width:810px){main{padding:18px 6% 28px}section{grid-template-columns:1fr;gap:25px;padding:22px 0}header,footer{font-size:.76rem;gap:8px}.subtitle{font-size:1.12rem}.file{gap:8px}.file a{font-size:.91rem}.links{gap:10px}.scores{font-size:.9rem}.by{font-size:.85rem}.intro{padding:17px 0}h2{font-size:1.17rem}.key{gap:9px}h2 a{display:inline-block;margin-left:.3em}}
+@media print{body{background:white}main{padding:0}header button{display:none}section{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header><span>AIMS5701 &nbsp; / &nbsp; XJ10 &nbsp; / &nbsp; TEAM 56</span><button id="switch" type="button"><span lang="zh-CN">English</span><span lang="en">中文</span></button></header>
+<div class="intro">
+<div class="meta"><h1>StateLedger</h1><div class="by">XIAO Ranyu &nbsp; · &nbsp; WANG Hanwei</div></div>
+<p class="subtitle"><span lang="zh-CN">对话智能体何时应该改写一条事实？</span><span lang="en">When should a conversational agent revise a fact?</span></p>
+</div>
+<section>
+<article>
+<h2><span lang="zh-CN">报告与海报</span><span lang="en">Report and posters</span></h2>
+<div class="file"><div><strong><span lang="zh-CN">学术报告</span><span lang="en">Research report</span></strong><small><span lang="zh-CN">研究问题、方法、结果与附录</span><span lang="en">Design, results and appendices</span></small></div>
+<div class="links"><a href="StateLedger-Report-ZH.pdf">中文</a><a href="StateLedger-Report.pdf">English</a></div></div>
+<div class="file"><div><strong><span lang="zh-CN">一页研究摘要</span><span lang="en">One-page brief</span></strong><small><span lang="zh-CN">核心问题、九种方法与结论</span><span lang="en">Nine methods and key findings</span></small></div>
+<div class="links"><a href="StateLedger-Brief-ZH.pdf">中文</a><a href="StateLedger-Brief.pdf">English</a></div></div>
+<div class="file"><div><strong><span lang="zh-CN">学术海报</span><span lang="en">Academic poster</span></strong><small><span lang="zh-CN">A1 横版，单页打印</span><span lang="en">A1 landscape, single sheet</span></small></div>
+<div class="links"><a href="StateLedger-Poster-A1-ZH.pdf">中文</a><a href="StateLedger-Poster-A1.pdf">English</a></div></div>
+<div class="file"><div><strong><span lang="zh-CN">四页讲义</span><span lang="en">Four-page handout</span></strong><small><span lang="zh-CN">A4 竖版，适合普通打印机</span><span lang="en">A4 portrait for desktop printing</span></small></div>
+<div class="links"><a href="StateLedger-Handout-A4-ZH.pdf">中文</a><a href="StateLedger-Handout-A4.pdf">English</a></div></div>
+</article>
+<article>
+<h2><span lang="zh-CN">复验结果</span><span lang="en">Replication results</span></h2>
+<p lang="zh-CN">同一生成器产生的 60 段新对话。比较按需裁决的 StateLedger 与自由选择四种记忆操作的 B3。</p>
+<p lang="en">Sixty new synthetic dialogues from the same generator. Selective review is compared with B3, which chooses among four memory operations.</p>
+<table class="scores">
+<thead><tr><th><span lang="zh-CN">指标</span><span lang="en">Measure</span></th><th>Selective</th><th>B3</th></tr></thead>
+<tbody>
+<tr><td><span lang="zh-CN">答对</span><span lang="en">Correct</span> ↑</td><td>705/784</td><td>521/784</td></tr>
+<tr><td><span lang="zh-CN">过期值误用</span><span lang="en">Stale use</span> ↓</td><td>8/394</td><td>74/394</td></tr>
+<tr><td><span lang="zh-CN">状态检查错误</span><span lang="en">State errors</span> ↓</td><td>259/2,042</td><td>511/2,042</td></tr>
+</tbody></table>
+<p class="note" lang="zh-CN">正确率差 +23.47 个百分点，按对话配对的 95% 区间为 [19.54, 27.32]。另给 B3 补充写入说明后，答对数升至 614，过期误用降至 45 次。</p>
+<p class="note" lang="en">Accuracy difference +23.47 points, paired 95% interval [19.54, 27.32]. With extra writing instructions B3 answers 614 correctly and makes 45 stale uses.</p>
+</article>
+</section>
+<section>
+<article>
+<h2><span lang="zh-CN">逐题追溯</span><span lang="en">Inspect the evidence</span><a href="StateLedger-Trace.html"><span lang="zh-CN">查看全部 1,571 题</span><span lang="en">All 1,571 probes</span> ↗</a></h2>
+<p class="note" lang="zh-CN">打开案例后拖动时间轴，比较同一问题在不同轮次的证据。查看器可中英文切换。</p>
+<p class="note" lang="en">Move the timeline in the bilingual viewer to inspect the same question after an earlier turn.</p>
+<ol>
+<li><a href="StateLedger-Trace.html#replication-01-p9"><span lang="zh-CN">回忆旧工作时，系统还记得现任雇主吗？</span><span lang="en">Does a past job displace a current employer?</span></a></li>
+<li><a href="StateLedger-Trace.html#replication-19-p10"><span lang="zh-CN">一条迟到的消息为何改变了过去的答案？</span><span lang="en">How does a late report change an earlier answer?</span></a></li>
+<li><a href="StateLedger-Trace.html#replication-29-p2"><span lang="zh-CN">用户没说入职日期，标准答案从哪里来？</span><span lang="en">What if the start date is missing?</span></a></li>
+</ol>
+</article>
+<article>
+<h2><span lang="zh-CN">错误在什么时候出现？</span><span lang="en">When did the errors start?</span></h2>
+<div class="bar"><span>Selective</span><div><i style="width:49.119%"></i><i style="width:1.566%"></i></div><b>259</b></div>
+<div class="bar"><span>B3-P</span><div><i style="width:60.274%"></i><i style="width:14.873%"></i></div><b>384</b></div>
+<div class="bar"><span>B3</span><div><i style="width:34.834%"></i><i style="width:65.166%"></i></div><b>511</b></div>
+<div class="key"><b><span lang="zh-CN">起点已错</span><span lang="en">Wrong at first</span></b><b><span lang="zh-CN">起点对，后来错</span><span lang="en">Wrong after a correct start</span></b></div>
+<p class="note" lang="zh-CN">B3-P 仅给 B3 增加写入说明。起点正确、后来出错的检查点从 333 降到 76，起点就错的却从 178 增至 308。详见附录 G、L。</p>
+<p class="note" lang="en">B3-P only adds writing instructions to B3. Errors after a correct start fall from 333 to 76, while errors after a wrong start rise from 178 to 308. See Appendices G and L.</p>
+</article>
+</section>
+<footer><span lang="zh-CN">合成英文对话 · 自动判分 · 结果只在研究条件下成立</span><span lang="en">Synthetic English dialogues · Automated grading · Results are specific to this setting</span><span>2026.12</span></footer>
+</main>
+<script>
+document.querySelector("#switch").addEventListener("click",()=>{
+ document.documentElement.lang = document.documentElement.lang === "en" ? "zh-CN" : "en"
+})
+</script>
+</body>
+</html>
