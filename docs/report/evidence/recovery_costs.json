@@ -1,0 +1,134 @@
+{
+  "test": {
+    "counts": {
+      "stateledger_recover": [
+        64,
+        61
+      ],
+      "names_only": [
+        120,
+        18
+      ],
+      "stateledger": [
+        269,
+        3
+      ],
+      "stateledger_never": [
+        265,
+        3
+      ]
+    },
+    "equal_cost": {
+      "stateledger_recover": 125,
+      "names_only": 138,
+      "stateledger": 272,
+      "stateledger_never": 268
+    },
+    "regions": [
+      {
+        "from": "0",
+        "methods": [
+          "stateledger_recover"
+        ]
+      },
+      {
+        "from": "56/43",
+        "methods": [
+          "names_only"
+        ]
+      },
+      {
+        "from": "29/3",
+        "methods": [
+          "stateledger_never"
+        ]
+      }
+    ]
+  },
+  "replication": {
+    "counts": {
+      "stateledger_recover": [
+        84,
+        100
+      ],
+      "names_only": [
+        117,
+        20
+      ],
+      "stateledger": [
+        259,
+        8
+      ],
+      "stateledger_never": [
+        267,
+        2
+      ]
+    },
+    "equal_cost": {
+      "stateledger_recover": 184,
+      "names_only": 137,
+      "stateledger": 267,
+      "stateledger_never": 269
+    },
+    "regions": [
+      {
+        "from": "0",
+        "methods": [
+          "stateledger_recover"
+        ]
+      },
+      {
+        "from": "33/80",
+        "methods": [
+          "names_only"
+        ]
+      },
+      {
+        "from": "25/3",
+        "methods": [
+          "stateledger_never"
+        ]
+      }
+    ]
+  },
+  "phi": {
+    "counts": {
+      "stateledger_recover": [
+        504,
+        35
+      ],
+      "names_only": [
+        506,
+        28
+      ],
+      "stateledger": [
+        509,
+        69
+      ],
+      "stateledger_never": [
+        565,
+        28
+      ]
+    },
+    "equal_cost": {
+      "stateledger_recover": 539,
+      "names_only": 534,
+      "stateledger": 578,
+      "stateledger_never": 593
+    },
+    "regions": [
+      {
+        "from": "0",
+        "methods": [
+          "stateledger_recover"
+        ]
+      },
+      {
+        "from": "2/7",
+        "methods": [
+          "names_only"
+        ]
+      }
+    ]
+  }
+}

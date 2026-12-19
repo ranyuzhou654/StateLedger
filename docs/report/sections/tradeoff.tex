@@ -1,0 +1,32 @@
+\startsec{O}{\lang{Sensitivity analysis}{敏感性分析}}{\lang{How costly is a false assertion?}{如果误填比漏记更严重，应该怎样选择？}}
+\ifCN
+开发集补读接受了 12 条记录。两条城市、三条雇主都对应当轮应新增的事实。其余七条都把闲聊写成了爱好。我们据此只允许补写居住城市和雇主，第一次抽取仍可写入八类属性。这项限制在查看 A、R 和 Phi 的补读结果之前固定，复用全部写入调用，只重放写入。
+\else
+Of 12 additions on development, two cities and three employers matched newly established facts. The other seven turned small talk into hobbies. We therefore limited second-pass additions to residence and employer. The first pass still covers all eight attributes. We fixed the restriction before examining Retry results on A, R and Phi and replayed only the writes at unchanged cost.
+\fi
+
+\tcap{O1}{\lang{Restricting the second pass to two attributes}{将第二遍的写入限制在两类属性}}
+\input{generated/named_scores}
+\note{\lang{Match counts additions corresponding to a new user version on that turn. FIR and Extra show error counts, then differences from Never in percentage points with paired 95\% intervals. The zero interval reflects zero observed change across 60 histories.}{命中指补写值与当轮新增用户版本相符。FIR 和误填列为错误数。后两列为相对 Never 的百分点差及配对 95\% 区间。零宽区间只表示样本中 60 段均无差异。}}
+
+\ifCN
+限制属性仍会写错。在 \code{replication-06} 第 0 轮，用户请系统代拟面试后的跟进邮件，系统把 “job” 填入雇主栏。Qwen 复验中原有 26 条来自闲聊的补写，限制后仍有 4 条。取值在原文中出现，不足以证明归属关系。
+\else
+On turn 0 of \code{replication-06}, a request to draft a follow-up email after a job interview produced “job” as the employer. The restriction reduced additions from filler turns from 26 to four on R with Qwen. A word in the source can still be assigned to the wrong attribute.
+\fi
+
+\hsub{\lang{Comparing four writing policies}{四种写入策略的取舍}}
+\ifCN
+在相同检查点上，令 $L$ 等于活动事实错误数加上 $\lambda$ 倍的空属性误填数。活动错误包括漏记与错值。假设 $\lambda=1$，Qwen 复验中 Never、Selective、完整补读和受限补读的 $L$ 分别为 269、267、184 和 137。原评测中后两者的次序相反，分别为 125 和 138。
+\else
+At identical checkpoints let $L$ count errors on active facts, including omissions and wrong values, plus $\lambda$ times the number of false fills. At $\lambda=1$, Qwen on R has $L=269$ for Never, 267 for Selective, 184 for Retry and 137 for the restricted version. The last two reverse order on A, with 125 and 138.
+\fi
+
+\input{generated/cost_bands}
+\fcap{O1}{\lang{Policy minimizing observed $L$ on a log scale. Labels mark ties, rounded to two decimals. Selective never attains the minimum here. Cost excludes calls, latency and answer errors.}{横轴为对数刻度。条带标出样本内 $L$ 最低的方法，交点保留两位小数。Selective 在图中没有取得最低值。未计调用、延迟及回答错误。}}
+
+\ifCN
+Qwen 复验中，限制补写多出 33 次活动错误，少 80 次误填。两者在 $\lambda=33/80$ 时持平。若 $\lambda>25/3$，Never 更低。一次错误可能持续多轮。交点随样本和检查频率改变，仅用于展示权重的影响。
+\else
+Restricting Retry on R adds 33 active errors and removes 80 false fills with Qwen. The two tie at $\lambda=33/80$. Never wins above $25/3$. One mistake can persist across checks. The crossings depend on sampling and check frequency and only illustrate the effect of weighting.
+\fi

@@ -1,0 +1,16 @@
+\startsec{N}{\lang{Exploratory follow-up}{补充实验}}{\lang{What if the extractor returns nothing?}{第一次抽取为空时，再读一遍有用吗？}}
+\ifCN
+第 12 节发现，很多错题源于漏抽。我们据此设计补读策略，在再次推理前固定规则（\code{aa4de16}）。它沿用 Never 的写法。若没有任何候选，用短提示再读一遍当轮用户消息，允许返回一个当前事实。取值必须在原话中完整出现，且该用户的这一属性从未有过记录。保留原回答器和判分方式。已见过 A、R 及 Phi 的基线结果。
+\else
+After observing missed extractions in Section 12, we fixed a follow-up rule before new inference (\code{aa4de16}). Retry follows Never but reads the user message once more with a short prompt when no candidate is found. It can add one current fact. The value must occur verbatim ignoring case and the user attribute must have no prior record. We retain the original reader and judge. We had already seen the A, R and Phi baselines.
+\fi
+
+\tcap{N1}{\lang{Retry against direct execution and selective review}{空候选补读与直接执行、按需裁决的比较}}
+\input{generated/recovery_scores}
+\note{\lang{Counts and paired differences in percentage points with 95\% intervals. Extra counts errors on empty slots. Initial counts versions wrong at first write. The two Qwen rows for answers measure correct responses and stale use.}{表列计数、配对差值及 95\% 区间，差值单位为百分点。误填指参考状态为空却写入当前值。初写错误按版本计数。Qwen 的问答指标分别为答对和过期误用。}}
+
+\tcap{N2}{\lang{Requests and tokens for the Retry system}{补读系统的请求次数和 token}}
+\input{generated/recovery_cost}
+\note{\lang{Reread counts empty turns. Added counts accepted facts, including additions on filler turns. W and R count all write and read calls, including retries.}{重读列统计第一遍抽取为空的轮次。补写列统计实际接受的事实，其中来自闲聊的单列。W、R 分别为该系统全部写入、读取请求数，含重试。}}
+
+\input{sections/recovery-reading}
