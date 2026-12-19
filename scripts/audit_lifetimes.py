@@ -47,7 +47,7 @@ def classify(d: dict, stores: dict) -> list:
     for v in windows(d):
         row = dict(group=v["group"], source=v["source"], last=v["end"], slot=v["slot"],
                    versions=1, checks=len(v["checks"]), exposed=int(bool(v["checks"])))
-        for m in (SL, B3):
+        for m in stores:
             for suffix in ("", "_strict"):
                 def hit(t):
                     value = observed[m][t].get(v["slot"], {}).get("value")

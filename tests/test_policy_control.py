@@ -46,6 +46,11 @@ def test_unchanged_b3_as_control_gives_zero_and_reproduces_reference_counts():
     assert res["effects"]["lost_policy"]["a"] == 73
     assert res["effects"]["lost_stateledger"]["a"] == 1
     assert res["effects"]["lost_stateledger"]["den"] == 89
+    data = res["totals"]
+    assert data[audit.B3] == data[audit.NEW]
+    assert data[audit.B3]["from_hit"] == 333 and data[audit.B3]["from_miss"] == 178
+    assert data[audit.SL]["from_hit"] == 8 and data[audit.SL]["from_miss"] == 251
+    assert data[audit.NEW]["versions"] == 665 and data[audit.NEW]["end_miss"] == 155
 
 
 def test_equal_answers_must_share_the_same_judgment():
@@ -60,3 +65,18 @@ def test_equal_answers_must_share_the_same_judgment():
     same.pop(d["probes"][0]["id"])
     with pytest.raises(ValueError, match="incomplete"):
         audit.check_answers(d, t, same)
+
+
+def test_instruction_interaction_uses_the_same_histories_for_both_effects():
+    def scored(base, policy, n):
+        return {name: dict(false_invalidations=val, fir_checks=n)
+                for name, val in ((audit.B3, base), (audit.NEW, policy))}
+
+    qwen = [scored(2, 1, 4), scored(1, 2, 6)]
+    phi = [scored(1, 2, 4), scored(3, 1, 6)]
+    draws = [[0, 0], [0, 1], [1, 1]]
+    assert audit.instruction_interaction(qwen, phi, draws) == dict(net=-1, den=10, pp=-10., lo=-50., hi=50.)
+    assert audit.instruction_interaction(qwen, qwen, draws)["pp"] == 0
+    phi[0][audit.B3]["fir_checks"] += 1
+    with pytest.raises(ValueError, match="Mismatched"):
+        audit.instruction_interaction(qwen, phi, draws)

@@ -5,10 +5,11 @@ import json
 import random
 from collections import Counter
 
+from scripts.audit_lifetimes import classify
 from scripts.audit_preservation import B3, SL, distractors
 from scripts.audit_writers import reference
 from scripts.replay_diagnostics import recount
-from scripts.verify_report import ROOT, EVIDENCE, FIELDS, paired
+from scripts.verify_report import ROOT, EVIDENCE, FIELDS, limits, paired
 from stateledger.ledger import audit_ledger_dialogue
 from stateledger.ledgerdial.diagnostics import dense_checkpoints
 from stateledger.ledgerdial.explorer import archive_trace, load_trace
@@ -23,14 +24,27 @@ def digest(path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def collect(histories: list) -> tuple:
+def collect_writes(histories: list) -> tuple:
     runs = {key: ROOT / "results" / name for key, name in RUNS.items()}
     meta = {k: dict(config=json.loads((f/"config.json").read_text()),
                     usage=json.loads((f/"usage_summary.json").read_text())) for k, f in runs.items()}
     rows = {k: list(map(json.loads, (f/"traces_policy.jsonl").read_text().splitlines())) for k, f in runs.items()}
-    qwen = runs["qwen"]
     if (runs["phi"]/"answers_policy.jsonl").exists():
         raise ValueError("Unexpected Phi answers")
+    packed = []
+    for d, q, p in zip(histories, rows["qwen"], rows["phi"], strict=True):
+        item = dict(id=d["id"], answers={})
+        for name, trace in (("qwen", q), ("phi", p)):
+            if trace["dialogue"] != d["id"] or trace["method"] != NEW:
+                raise ValueError("Incorrect trace or method")
+            item[name] = dict(records=trace["records"], usage=trace["usage"])
+        packed.append(item)
+    return meta, packed
+
+
+def collect(histories: list) -> tuple:
+    meta, packed = collect_writes(histories)
+    qwen = ROOT / "results" / RUNS["qwen"]
     report = json.loads((qwen/"eval_summary.json").read_text())
     meta["judge"] = report["judge"]["model"]
     meta["expected"] = {k: report["methods"][NEW][k] for k in ("overall_ok", "overall_n", "smr_bad", "smr_n")}
@@ -42,19 +56,12 @@ def collect(histories: list) -> tuple:
                 or any(grade[k] != v for k, v in answer.items())):
             raise ValueError("Reordered, missing or duplicate grade")
         keyed[grade["probe"]] = grade
-    packed = []
-    for d, q, p in zip(histories, rows["qwen"], rows["phi"], strict=True):
-        item = dict(id=d["id"], answers={})
-        for name, trace in (("qwen", q), ("phi", p)):
-            if trace["dialogue"] != d["id"] or trace["method"] != NEW:
-                raise ValueError("Incorrect trace or method")
-            item[name] = dict(records=trace["records"], usage=trace["usage"])
+    for d, item in zip(histories, packed, strict=True):
         for probe in d["probes"]:
             g = keyed.pop(probe["id"])
             if g["dialogue"] != d["id"] or any(g[k] != probe[k] for k in ("type", "slot", "gold", "stale", "wrong")):
                 raise ValueError("Incorrect question assignment")
             item["answers"][probe["id"]] = {k: g[k] for k in ("answer", *FLAGS)}
-        packed.append(item)
     if keyed:
         raise ValueError("Extraneous verdicts")
     return meta, packed
@@ -113,6 +120,18 @@ def measure(d: dict, base: dict, run: dict) -> dict:
         for field in ("calls", "prompt_tokens", "completion_tokens"):
             c[field] = cost[field]
         scores[m] = c
+    # Follow-up partition after observing the effect of instructions. Keep the frozen FIR denominator.
+    for version in classify(d, stores):
+        for m in stores:
+            c = scores[m]
+            c["versions"] += 1
+            c["version_loss"] += version[m+"_lost"]
+            for k in ("start_miss", "recovered", "end_miss", "from_hit", "from_miss"):
+                c[k] += version[m+"_"+k]
+    for c in scores.values():
+        if (c["from_hit"]+c["from_miss"] != c["false_invalidations"]
+                or c["start_miss"]+c["version_loss"]-c["recovered"] != c["end_miss"]):
+            raise ValueError("Inconsistent version partition")
     # Use a common set of targets for all three writers to keep the denominator fixed.
     original = distractors(d, stores)
     altered = distractors(d, {SL: stores[SL], B3: stores[NEW]})
@@ -140,9 +159,41 @@ def contrasts(rows: list, fields: dict, draws: list) -> dict:
     return report
 
 
+def instruction_interaction(qwen: list, phi: list, draws: list) -> dict:
+    """The Phi instruction effect minus the Qwen effect on the very same histories."""
+    num, den = FIELDS["fir"]
+    changes, sizes = [], []
+    for q, p in zip(qwen, phi, strict=True):
+        if len({arm[m][den] for arm in (q, p) for m in (B3, NEW)}) != 1:
+            raise ValueError("Mismatched cross-model checkpoint counts")
+        sizes.append(q[B3][den])
+        changes.append((p[NEW][num] - p[B3][num]) - (q[NEW][num] - q[B3][num]))
+    lo, hi = limits(changes, sizes, draws)
+    return dict(net=sum(changes), den=sum(sizes), pp=round(100*sum(changes)/sum(sizes), 3), lo=lo, hi=hi)
+
+
+def audit_writes(folder, histories: list, meta: dict, records: list) -> dict:
+    if len(histories) != 60:
+        raise ValueError("Expected 60 histories")
+    rng = random.Random(0)
+    draws = [rng.choices(range(len(histories)), k=len(histories)) for _ in range(10_000)]
+    result, paired_rows = {}, {}
+    for key, base in (("qwen", reference(folder)), ("phi", load_trace(folder/"phi-writers.jsonl.xz"))):
+        check_usage(key, meta[key], records, histories)
+        rows = [measure(d, t, dict(r[key], id=r["id"])) for d, t, r in zip(histories, base, records, strict=True)]
+        paired_rows[key] = rows
+        result[key] = contrasts(rows, dict(fir=FIELDS["fir"], mur=FIELDS["mur"], retention=("lost", "common"),
+                                           strict=("strict_miss", "expected_live"), extra=("spurious_live", "expected_empty"),
+                                           from_hit=("from_hit", "fir_checks"), from_miss=("from_miss", "fir_checks"),
+                                           start=("start_miss", "versions"), end=("end_miss", "versions")), draws)
+    result["interaction"] = instruction_interaction(paired_rows["qwen"], paired_rows["phi"], draws)
+    return result
+
+
 def audit(folder, histories: list, meta: dict, records: list) -> dict:
-    if meta["judge"] != "gemini-3.1-flash-lite" or len(histories) != 60:
-        raise ValueError("Different sample or grading model")
+    if meta["judge"] != "gemini-3.1-flash-lite":
+        raise ValueError("Different grading model")
+    result = audit_writes(folder, histories, meta, records)
     rng = random.Random(0)
     draws = [rng.choices(range(len(histories)), k=len(histories)) for _ in range(10_000)]
     prior = [r for r in load_trace(folder/"primary-trace.jsonl.xz") if r["split"] == "replication"]
@@ -152,21 +203,25 @@ def audit(folder, histories: list, meta: dict, records: list) -> dict:
     if [total[k] for k in ("ok", "n", "stale_bad", "stale_n")] != [
             meta["expected"][k] for k in ("overall_ok", "overall_n", "smr_bad", "smr_n")]:
         raise ValueError("Answer recount differs from the original grader summary")
-    result = dict(qa=qa)
-    for key, base in (("qwen", reference(folder)), ("phi", load_trace(folder/"phi-writers.jsonl.xz"))):
-        check_usage(key, meta[key], records, histories)
-        rows = [measure(d, t, dict(r[key], id=r["id"])) for d, t, r in zip(histories, base, records, strict=True)]
-        result[key] = contrasts(rows, dict(fir=FIELDS["fir"], mur=FIELDS["mur"], retention=("lost", "common"),
-                                            strict=("strict_miss", "expected_live"), extra=("spurious_live", "expected_empty")), draws)
+    result["qa"] = qa
     return result
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--export", action="store_true", help="Rebuild the archive from the original two runs")
-    ap.add_argument("--check-runs", action="store_true", help="Compare exports to both raw trials")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--export", action="store_true", help="Rebuild the archive from the original two runs")
+    mode.add_argument("--check-runs", action="store_true", help="Compare exports to both raw trials")
+    mode.add_argument("--writes-only", action="store_true", help="Recount both raw writing runs before grading")
     args = ap.parse_args()
     histories = list(map(json.loads, SOURCE.read_text().splitlines()))
+    if args.writes_only:
+        result = audit_writes(EVIDENCE, histories, *collect_writes(histories))
+        out = ROOT / "results/final_analysis"
+        out.mkdir(parents=True, exist_ok=True)
+        (out/"policy_writes.json").write_text(json.dumps(result, indent=2)+"\n")
+        print("Phi minus Qwen instruction effect on FIR", result["interaction"])
+        return
     if args.export:
         meta, records = collect(histories)
         result = audit(EVIDENCE, histories, meta, records)
