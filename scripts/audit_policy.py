@@ -47,6 +47,7 @@ def collect(histories: list) -> tuple:
     qwen = ROOT / "results" / RUNS["qwen"]
     report = json.loads((qwen/"eval_summary.json").read_text())
     meta["judge"] = report["judge"]["model"]
+    meta["matches"] = report["primary_matches"]
     meta["expected"] = {k: report["methods"][NEW][k] for k in ("overall_ok", "overall_n", "smr_bad", "smr_n")}
     predictions = list(map(json.loads, (qwen/"answers_policy.jsonl").read_text().splitlines()))
     grades = list(map(json.loads, (qwen/"judged_policy.jsonl").read_text().splitlines()))
@@ -190,6 +191,40 @@ def audit_writes(folder, histories: list, meta: dict, records: list) -> dict:
     return result
 
 
+def verify_matches(prior: list, records: list, summary: dict) -> dict:
+    """Reconstruct same-probe reuse and check the reported alternatives against other histories."""
+    originals, decisions = {}, {}
+    matched = set()
+    for d, r in zip(prior, records, strict=True):
+        for q in d["questions"]:
+            key = q["id"]
+            answer = r["answers"][key]["answer"]
+            query = (q["question"], q["type"], q["gold"], tuple(q["stale"]), tuple(q["wrong"]), answer)
+            originals[key] = (query, r["answers"][key])
+            if any(a["answer"] == answer for a in q["answers"].values()):
+                matched.add(key)
+            for old in q["answers"].values():
+                signature = (*query[:-1], old["answer"])
+                decisions.setdefault(signature, set()).add(tuple(old[k] for k in FLAGS))
+    if summary["matched"] != len(matched):
+        raise ValueError("Wrong number of exact primary matches")
+    seen = set()
+    shift = dict.fromkeys(FLAGS, 0)
+    for conflict in summary["conflicts"]:
+        key = conflict["probe"]
+        query, current = originals[key]
+        same, other = conflict["same"], conflict["cache"]
+        if (key in seen or key not in matched or current["answer"] != conflict["answer"]
+                or same != {k: current[k] for k in FLAGS} or same == other
+                or set(other) != set(FLAGS) or any(type(v) is not bool for v in other.values())
+                or tuple(other[k] for k in FLAGS) not in decisions[query]):
+            raise ValueError("Invalid alternate cross-probe judgment")
+        seen.add(key)
+        for k in FLAGS:
+            shift[k] += int(other[k])-int(same[k])
+    return dict(same_probe=len(matched), conflicting=len(seen), global_cache_minus_same=shift)
+
+
 def audit(folder, histories: list, meta: dict, records: list) -> dict:
     if meta["judge"] != "gemini-3.1-flash-lite":
         raise ValueError("Different grading model")
@@ -203,6 +238,9 @@ def audit(folder, histories: list, meta: dict, records: list) -> dict:
     if [total[k] for k in ("ok", "n", "stale_bad", "stale_n")] != [
             meta["expected"][k] for k in ("overall_ok", "overall_n", "smr_bad", "smr_n")]:
         raise ValueError("Answer recount differs from the original grader summary")
+    if meta["matches"]["primary_sha256"] != digest(folder/"primary-trace.jsonl.xz"):
+        raise ValueError("Changed primary answers")
+    qa["reused"] = verify_matches(prior, records, meta["matches"])
     result["qa"] = qa
     return result
 

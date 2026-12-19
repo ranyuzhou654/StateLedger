@@ -153,6 +153,35 @@ def score_batches(batches: list, endpoint: dict, workers: int, min_interval: flo
                 job.cancel()
 
 
+def reuse_primary(model: str, jobs: dict, cached: dict, primary: list) -> dict:
+    """Enforce the frozen same-probe rule before consulting cross-probe cache entries."""
+    if model != "gemini-3.1-flash-lite" or hashlib.sha256(JUDGE_PROMPT.encode()).hexdigest() != FROZEN_PROMPT_SHA:
+        raise ValueError("Primary judgments require the original grading model and rubric")
+    original = {(d["id"], q["id"]): q for d in primary for q in d["questions"]}
+    if len(original) != sum(len(d["questions"]) for d in primary):
+        raise ValueError("Repeated primary question")
+    fields = ("correct", "used_stale", "used_wrong")
+    summary = {"matched": 0, "conflicts": []}
+    for job, question in jobs.items():
+        key, answer = job
+        q = original.get(key)
+        if (not q or q["judge"] != question.get("judge") or
+                any(q[k] != question[k] for k in ("question", "type", "gold", "stale", "wrong", "slot"))):
+            raise ValueError("Changed or missing primary question")
+        matches = [a for a in q["answers"].values() if a["answer"] == answer]
+        if not matches:
+            continue
+        if not all(map(valid_grade, matches)) or len({tuple(v[k] for k in fields) for v in matches}) != 1:
+            raise ValueError("Conflicting grades within the original probe")
+        same = {k: matches[0][k] for k in fields}
+        summary["matched"] += 1
+        if job in cached and any(cached[job][k] != same[k] for k in fields):
+            summary["conflicts"].append(dict(probe=key[1], answer=answer, same=same,
+                                              cache={k: cached[job][k] for k in fields}))
+        cached[job] = dict(same, reason=matches[0].get("reason", ""))
+    return summary
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
@@ -162,6 +191,8 @@ def main():
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--min-interval", type=float, default=0.0,
                     help="Minimum seconds between batch starts when using one worker")
+    ap.add_argument("--match-primary", action="store_true",
+                    help="Give same-question LedgerDial judgments precedence over cross-question cache hits")
     ap.add_argument("--check-cache", action="store_true", help="Estimate outstanding judge work without contacting the API")
     args = ap.parse_args()
     if args.batch_size <= 0 or args.workers <= 0 or args.min_interval < 0 or (args.min_interval and args.workers != 1):
@@ -201,7 +232,6 @@ def main():
         return judge_cache_dir / f"{item_cache_key(judge_model, p, ans)}.json"
 
     verdicts = {}
-    uncached_keys = []
     for jk, p in unique_jobs.items():
         cp = _item_cache_path(judge_ep["model"], p, jk[1])
         if cp.exists():
@@ -212,7 +242,13 @@ def main():
                     continue
             except json.JSONDecodeError:
                 pass
-        uncached_keys.append(jk)
+    comparison = {}
+    if args.match_primary:
+        from stateledger.ledgerdial.explorer import load_trace
+        path = ROOT / "docs/report/evidence/primary-trace.jsonl.xz"
+        comparison = reuse_primary(judge_ep["model"], unique_jobs, verdicts, load_trace(path))
+        comparison["primary_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    uncached_keys = [jk for jk in unique_jobs if jk not in verdicts]
 
     ordered_keys = sorted(uncached_keys, key=lambda jk: hashlib.sha256(f"{jk[0]}|{jk[1]}".encode()).hexdigest())
     batches = []
@@ -223,6 +259,8 @@ def main():
     print(json.dumps(dict(methods=methods, predictions=sum(map(len, all_rows_by_method.values())),
                           jobs=len(unique_jobs), cached=len(verdicts), remaining=len(uncached_keys),
                           batches=len(batches), batch_size=args.batch_size)))
+    if comparison:
+        print("Matched primary judgments:", json.dumps(comparison))
     if args.check_cache:
         return
     judge_usage_recs = []
@@ -414,6 +452,8 @@ def main():
         "methods": summary_methods,
         "paired_deltas": paired,
     }
+    if comparison:
+        report["primary_matches"] = comparison
     (args.run / "eval_summary.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Compact console summary table
