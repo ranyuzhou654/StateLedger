@@ -1,0 +1,17 @@
+\hsub{\lang{Where the additional answers come from}{历史版本帮到了哪些问题？}}
+\ifCN
+固定账本追加非活动版本后，答对数净增 100，时间题贡献 84。开放账本只增加 14 题，时间题多答对 18 题，其余少答对 4 题。两种账本从追加历史中获得的总体收益相差 10.97 个百分点 [7.93, 13.96]。只看时间题，相差 30.00 点 [21.76, 38.43]。误用率的交互区间跨零。
+
+仅展示活动项时，固定账本在时间题上答对 33/220，开放账本为 38/220。只把属性名固定下来，仍然难以恢复历史。即使可见所有版本，通用答题器也只从固定账本答对 117 道时间题，原系统使用 M3 时为 190 道。最后这两种条件还改变了日期信息和提示，不能把 73 题的差距只归因于读取逻辑。
+\else
+History adds 100 correct answers to the fixed store, 84 on time probes. The open store gains 14, consisting of 18 more on time and four fewer elsewhere. The two gains differ by 10.97 points [7.93, 13.96] overall and 30.00 points [21.76, 38.43] on time probes. The interaction interval for stale use spans zero.
+
+With active records alone, the fixed and open stores answer only 33 and 38 of 220 time questions correctly. Fixed names alone do little to recover the past. Even with all fixed versions, the generic reader gets 117 time questions right, versus 190 for the original M3 system. That comparison also changes date information and the prompt. We cannot attribute the entire 73-answer gap to reader logic.
+\fi
+
+\hsub{\lang{Coverage and resource use}{写入覆盖和开销}}
+\ifCN
+开放适配器处理 1,056 轮，记录 722 条，其中 420 条结束时仍活动。440 轮未写入。两种写入器分别用 1,163 和 1,134 次调用，开放适配器的 78 次重试计在内。追加历史分别多读 96,615 和 115,272 个 token。四种输入均没有回答达到生成上限。
+\else
+Over 1,056 turns the adapter writes 722 records, leaving 420 active. It writes nothing on 440 turns. Fixed and open writing require 1,163 and 1,134 calls, including 78 retries for the adapter. History adds 96,615 and 115,272 read tokens respectively. No answer reaches the output cap.
+\fi

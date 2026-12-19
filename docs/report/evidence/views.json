@@ -1,0 +1,385 @@
+{
+  "audit": {
+    "sessions": 1056,
+    "retries": 78,
+    "attempts_at_limit": 0,
+    "final_at_limit": 0,
+    "invalid_schema": 0,
+    "empty_sessions": 440,
+    "truncated_sessions": 0,
+    "active": 420,
+    "written": 722,
+    "merged_topics": 146
+  },
+  "totals": {
+    "fixed_active": {
+      "n": 784,
+      "ok": 528,
+      "current_n": 446,
+      "current_ok": 401,
+      "stale_n": 394,
+      "stale_bad": 64,
+      "wrong_n": 253,
+      "pro_n": 76,
+      "revision_ok": 89,
+      "revision_n": 116,
+      "rest_ok": 495,
+      "rest_n": 564,
+      "prompt_tokens": 238320,
+      "completion_tokens": 17934,
+      "calls": 784,
+      "ordinary_ok": 238,
+      "ordinary_n": 250,
+      "time_n": 220,
+      "premise_ok": 72,
+      "premise_n": 78,
+      "distraction_ok": 96,
+      "distraction_n": 120,
+      "wrong_bad": 39,
+      "time_ok": 33,
+      "pro_bad": 1
+    },
+    "fixed_all": {
+      "n": 784,
+      "ok": 628,
+      "current_n": 446,
+      "current_ok": 402,
+      "stale_n": 394,
+      "stale_bad": 59,
+      "wrong_n": 253,
+      "pro_n": 76,
+      "revision_ok": 100,
+      "revision_n": 116,
+      "rest_ok": 511,
+      "rest_n": 564,
+      "prompt_tokens": 331920,
+      "completion_tokens": 20949,
+      "calls": 784,
+      "ordinary_ok": 238,
+      "ordinary_n": 250,
+      "time_ok": 117,
+      "time_n": 220,
+      "premise_ok": 76,
+      "premise_n": 78,
+      "distraction_ok": 97,
+      "distraction_n": 120,
+      "wrong_bad": 15,
+      "pro_bad": 2
+    },
+    "open_active": {
+      "n": 784,
+      "ok": 390,
+      "current_n": 446,
+      "current_ok": 294,
+      "stale_n": 394,
+      "stale_bad": 92,
+      "wrong_n": 253,
+      "wrong_bad": 23,
+      "pro_n": 76,
+      "revision_ok": 67,
+      "revision_n": 116,
+      "rest_ok": 352,
+      "rest_n": 564,
+      "prompt_tokens": 251138,
+      "completion_tokens": 21091,
+      "calls": 784,
+      "ordinary_ok": 193,
+      "ordinary_n": 250,
+      "time_ok": 38,
+      "time_n": 220,
+      "premise_ok": 36,
+      "premise_n": 78,
+      "distraction_n": 120,
+      "distraction_ok": 56,
+      "pro_bad": 26
+    },
+    "open_all": {
+      "n": 784,
+      "ok": 404,
+      "current_n": 446,
+      "current_ok": 281,
+      "stale_n": 394,
+      "stale_bad": 92,
+      "wrong_n": 253,
+      "pro_n": 76,
+      "revision_ok": 68,
+      "revision_n": 116,
+      "rest_ok": 348,
+      "rest_n": 564,
+      "prompt_tokens": 362559,
+      "completion_tokens": 24942,
+      "calls": 784,
+      "ordinary_ok": 184,
+      "ordinary_n": 250,
+      "time_ok": 56,
+      "time_n": 220,
+      "premise_ok": 46,
+      "premise_n": 78,
+      "distraction_n": 120,
+      "wrong_bad": 34,
+      "distraction_ok": 50,
+      "pro_bad": 26
+    }
+  },
+  "usage": {
+    "fixed_active": {
+      "write": {
+        "calls": 1163,
+        "prompt_tokens": 1248434,
+        "completion_tokens": 107380
+      },
+      "read": {
+        "calls": 784,
+        "prompt_tokens": 238320,
+        "completion_tokens": 17934
+      }
+    },
+    "fixed_all": {
+      "write": {
+        "calls": 1163,
+        "prompt_tokens": 1248434,
+        "completion_tokens": 107380
+      },
+      "read": {
+        "calls": 784,
+        "prompt_tokens": 331920,
+        "completion_tokens": 20949
+      }
+    },
+    "open_active": {
+      "write": {
+        "calls": 1134,
+        "prompt_tokens": 407725,
+        "completion_tokens": 35162
+      },
+      "read": {
+        "calls": 784,
+        "prompt_tokens": 251138,
+        "completion_tokens": 21091
+      }
+    },
+    "open_all": {
+      "write": {
+        "calls": 1134,
+        "prompt_tokens": 407725,
+        "completion_tokens": 35162
+      },
+      "read": {
+        "calls": 784,
+        "prompt_tokens": 362559,
+        "completion_tokens": 24942
+      }
+    }
+  },
+  "identical": {},
+  "effects": {
+    "overall": {
+      "fixed_open_active": {
+        "clusters": 60,
+        "a": 528,
+        "b": 390,
+        "den": 784,
+        "pp": "17.602",
+        "lo": "14.049",
+        "hi": "21.282",
+        "p": "7.869260799e-13",
+        "nonzero": 52
+      },
+      "fixed_open_all": {
+        "clusters": 60,
+        "a": 628,
+        "b": 404,
+        "den": 784,
+        "pp": "28.571",
+        "lo": "25.287",
+        "hi": "31.918",
+        "p": "6.938893904e-18",
+        "nonzero": 58
+      },
+      "fixed_history": {
+        "clusters": 60,
+        "a": 628,
+        "b": 528,
+        "den": 784,
+        "pp": "12.755",
+        "lo": "10.465",
+        "hi": "15.109",
+        "p": "1.687538997e-14",
+        "nonzero": 51
+      },
+      "open_history": {
+        "clusters": 60,
+        "a": 404,
+        "b": 390,
+        "den": 784,
+        "pp": "1.786",
+        "lo": "-0.643",
+        "hi": "4.145",
+        "p": "0.181026094",
+        "nonzero": 38
+      },
+      "interaction": {
+        "den": 784,
+        "pp": "10.969",
+        "lo": "7.925",
+        "hi": "13.956"
+      }
+    },
+    "smr": {
+      "fixed_open_active": {
+        "clusters": 60,
+        "a": 64,
+        "b": 92,
+        "den": 394,
+        "pp": "-7.107",
+        "lo": "-10.633",
+        "hi": "-3.667",
+        "p": "0.0003996183514",
+        "nonzero": 35
+      },
+      "fixed_open_all": {
+        "clusters": 60,
+        "a": 59,
+        "b": 92,
+        "den": 394,
+        "pp": "-8.376",
+        "lo": "-12.690",
+        "hi": "-4.167",
+        "p": "0.0004619541069",
+        "nonzero": 40
+      },
+      "fixed_history": {
+        "clusters": 60,
+        "a": 59,
+        "b": 64,
+        "den": 394,
+        "pp": "-1.269",
+        "lo": "-4.315",
+        "hi": "1.759",
+        "p": "0.5148227811",
+        "nonzero": 25
+      },
+      "open_history": {
+        "clusters": 60,
+        "a": 92,
+        "b": 92,
+        "den": 394,
+        "pp": "0.000",
+        "lo": "-3.686",
+        "hi": "3.876",
+        "p": "1",
+        "nonzero": 35
+      },
+      "interaction": {
+        "den": 394,
+        "pp": "-1.269",
+        "lo": "-5.556",
+        "hi": "2.895"
+      }
+    },
+    "time": {
+      "fixed_open_active": {
+        "clusters": 60,
+        "a": 33,
+        "b": 38,
+        "den": 220,
+        "pp": "-2.273",
+        "lo": "-7.477",
+        "hi": "3.226",
+        "p": "0.5068282634",
+        "nonzero": 27
+      },
+      "fixed_open_all": {
+        "clusters": 60,
+        "a": 117,
+        "b": 56,
+        "den": 220,
+        "pp": "27.727",
+        "lo": "21.333",
+        "hi": "34.071",
+        "p": "4.124558473e-10",
+        "nonzero": 43
+      },
+      "fixed_history": {
+        "clusters": 60,
+        "a": 117,
+        "b": 33,
+        "den": 220,
+        "pp": "38.182",
+        "lo": "31.696",
+        "hi": "44.651",
+        "p": "5.995204333e-15",
+        "nonzero": 53
+      },
+      "open_history": {
+        "clusters": 60,
+        "a": 56,
+        "b": 38,
+        "den": 220,
+        "pp": "8.182",
+        "lo": "1.786",
+        "hi": "14.623",
+        "p": "0.02111190872",
+        "nonzero": 36
+      },
+      "interaction": {
+        "den": 220,
+        "pp": "30.000",
+        "lo": "21.759",
+        "hi": "38.426"
+      }
+    },
+    "rest": {
+      "fixed_open_active": {
+        "clusters": 60,
+        "a": 495,
+        "b": 352,
+        "den": 564,
+        "pp": "25.355",
+        "lo": "20.988",
+        "hi": "29.749",
+        "p": "1.754152379e-14",
+        "nonzero": 53
+      },
+      "fixed_open_all": {
+        "clusters": 60,
+        "a": 511,
+        "b": 348,
+        "den": 564,
+        "pp": "28.901",
+        "lo": "24.468",
+        "hi": "33.513",
+        "p": "1.110223025e-16",
+        "nonzero": 54
+      },
+      "fixed_history": {
+        "clusters": 60,
+        "a": 511,
+        "b": 495,
+        "den": 564,
+        "pp": "2.837",
+        "lo": "0.544",
+        "hi": "5.018",
+        "p": "0.02174761146",
+        "nonzero": 29
+      },
+      "open_history": {
+        "clusters": 60,
+        "a": 348,
+        "b": 352,
+        "den": 564,
+        "pp": "-0.709",
+        "lo": "-3.220",
+        "hi": "1.776",
+        "p": "0.680458948",
+        "nonzero": 28
+      },
+      "interaction": {
+        "den": 564,
+        "pp": "3.546",
+        "lo": "0.528",
+        "hi": "6.526"
+      }
+    }
+  }
+}

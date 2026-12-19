@@ -1,0 +1,17 @@
+\startsec{M}{\lang{Store comparison}{账本对照}}{\lang{Two stores answering the same questions}{换掉写入器，仍然问同样的问题}}
+
+\ifCN
+外部检验同时换了数据和实现。为拆开这两项变化，我们在复验 R 上追加四组对照。固定属性账本沿用 Selective 的写入。开放适配器把每一轮用户发言当作一次带日期的会话，自行命名主题。对每个账本，先给出全部活动记录，再做一组追加非活动版本及其状态的实验。两种方法均给出记录日，省略推断的生效日、证据原句和 M3 的判断。四组共用 Qwen、同一回答提示和评分器，无向量检索。
+\else
+The external tests change both data and implementation. In a follow-up on R we reuse Selective’s fixed store and run the open adapter on the same user turns, one dated session per turn. Each writer supplies all active facts. A second view appends inactive versions and their status. Both show recording dates and omit inferred validity dates, quotations and M3 decisions. The four conditions share Qwen, one answer prompt and one judge. No retrieval cap applies.
+\fi
+
+\tcap{M1}{\lang{Correct answers by family, stale uses and reading cost}{五组问题的正确数、过期误用次数与读取开销}}
+\input{generated/views}
+\note{\lang{Each view answers 784 probes. Family sizes in order are 250 ordinary, 220 time, 120 distraction, 116 revision and 78 premise questions (Appendix H). Stale uses have 394 opportunities. Read tokens sum inputs and outputs.}{每组共 784 题。五类问题依次为普通当前题 250 道、历史和日期 220 道、干扰 120 道、修订 116 道、前提 78 道，分组同附录 H。误用另计，分母为 394。读取 token 包括输入和输出。}}
+
+\tcap{M2}{\lang{Differences in percentage points with paired 95\% intervals}{配对差值与 95\% 区间，单位为百分点}}
+\input{generated/view_effects}
+\note{\lang{The interaction is the effect of appending history in the fixed store minus the same effect in the open store. We resample all four conditions together by dialogue. The 564 other probes exclude past-value and date queries. Lower stale use is better.}{交互为固定账本追加历史的变化减去开放账本的同一变化。按对话同时抽取四个条件。其余 564 题排除历史和日期问题。过期误用差越低越好。}}
+
+\input{sections/views-reading}

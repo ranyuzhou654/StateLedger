@@ -42,3 +42,38 @@ def test_same_serialization_with_and_without_history():
 def test_cost_counts_logical_work_once():
     item = dict(calls=2, cached_calls=1, prompt_tokens=57, completion_tokens=14)
     assert cost([item, item]) == dict(calls=4, prompt_tokens=114, completion_tokens=28)
+
+
+def test_same_draws_for_both_history_increments():
+    from scripts.audit_store_views import METHODS, measure
+
+    # Each condition has the same denominator within a history, but history sizes differ.
+    def row(values, n):
+        return {m: dict(n=n, ok=k) for m, k in zip(METHODS, values, strict=True)}
+
+    rows = [row([1, 2, 1, 0], 2), row([2, 2, 1, 2], 3)]
+    draws = [[0, 0], [1, 0], [1, 1]]
+    summary = measure(rows, draws, "overall")
+    assert summary["fixed_history"]["pp"] == "20.000"
+    assert summary["open_history"]["pp"] == "0.000"
+    assert summary["interaction"] == dict(den=5, pp="20.000", lo="-33.333", hi="100.000")
+    rows[0]["fixed_active"]["n"] += 1
+    import pytest
+    with pytest.raises(ValueError, match="Unpaired"):
+        measure(rows, draws, "overall")
+
+
+def test_view_grades_are_partitioned_and_consistent_with_other_answers():
+    import pytest
+    from scripts.audit_store_views import record_grade
+
+    seen = {}
+    p = dict(type="as_of", id="q", wrong=[], stale=["Lima"])
+    v = dict(answer="Paris", correct=True, used_stale=False, used_wrong=False)
+    c = record_grade(p, v, seen)
+    assert c["time_ok"] == c["time_n"] == c["stale_n"] == 1
+    assert c["rest_n"] == c["stale_bad"] == 0
+    f = record_grade(dict(p, type="current_after_update"), v, {})
+    assert f["ordinary_ok"] == f["rest_ok"] == 1
+    with pytest.raises(ValueError, match="inconsistent verdict"):
+        record_grade(p, dict(v, correct=False), seen)

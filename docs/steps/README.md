@@ -94,3 +94,4 @@
 | 87 | [控制官方 STALE 判分的批次间隔](87-stale-batch-pacing.md) | 2026-12-19 |
 | 88 | [追踪补充说明缩小了哪类问题的差距](88-policy-breakdown.md) | 2026-12-19 |
 | 89 | [核算 STALE 四种条件与输出上限影响](89-stale-transfer-results.md) | 2026-12-19 |
+| 90 | [分离记录组织和展示历史的影响](90-store-view-results.md) | 2026-12-19 |
