@@ -290,6 +290,7 @@ class StateLedgerMemory(BaseMemory):
         data, recs = llm.chat_json(
             [{"role": "system", "content": self._extract_prompt}, {"role": "user", "content": payload}],
             self.ep, temperature=0.0, max_tokens=512,
+            empty_on_invalid=self.adjudicate_mode == "recover",
         )
         self.write_records.extend(recs)
         events = data.get("events") or []
@@ -321,7 +322,7 @@ class StateLedgerMemory(BaseMemory):
         events = self._extract(turn, day, user)
         if not events and self.adjudicate_mode == "recover":
             response, records = llm.chat_json(recovery.messages(user), self.ep, temperature=0.0,
-                                              max_tokens=recovery.LIMIT)
+                                              max_tokens=recovery.LIMIT, empty_on_invalid=True)
             self.write_records.extend(records)
             event, _ = recovery.proposal(self.ledger, user, response)
             if event:

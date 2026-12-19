@@ -125,8 +125,9 @@ def chat(messages: list, model: str, base_url=None, api_key=None,
     return {**record, "cached": False}
 
 
-def chat_json(messages: list, ep: dict, temperature: float = 0.0, max_tokens: int = 1024) -> tuple:
-    """Call chat() expecting a JSON object; retries on malformed JSON with a distinct cache key."""
+def chat_json(messages: list, ep: dict, temperature: float = 0.0, max_tokens: int = 1024,
+              *, empty_on_invalid: bool = False) -> tuple:
+    """Retry malformed JSON. Recovery can opt into the batch runner's empty-result convention."""
     records = []
     last_exc = None
     params = {"temperature": temperature, "max_tokens": max_tokens, **ep, "response_format": {"type": "json_object"}}
@@ -150,6 +151,8 @@ def chat_json(messages: list, ep: dict, temperature: float = 0.0, max_tokens: in
                 except json.JSONDecodeError:
                     pass
             last_exc = exc
+    if empty_on_invalid:
+        return {}, records
     raise ValueError(f"LLM returned invalid JSON after retries: {last_exc}")
 
 

@@ -75,3 +75,30 @@ def test_batch_excludes_gold_assistant_and_future_turns_and_checks_original():
     assert [len(costs) for costs in records[0]] == [1, 1]
     with pytest.raises(ValueError, match="Never"):
         fill([d], [[[], []]], [[[], []]], [("wrong", {})], Fixed())
+
+
+def test_invalid_json_after_three_attempts_is_charged_and_recovered_only_on_opt_in(monkeypatch):
+    requests = []
+    def fake(messages, **kwargs):
+        requests.append((messages, kwargs))
+        text = '{"slot":"residence.city","value":"Austin"}' if kwargs["max_tokens"] == 96 else '{"unfinished":'
+        return {"text": text, "usage": {"prompt_tokens": 12, "completion_tokens": 3}}
+    monkeypatch.setattr(llm, "chat", fake)
+    main = build_memory("stateledger_never", {"model": "unused"})
+    with pytest.raises(ValueError, match="invalid JSON"):
+        main.ingest(0, "2026-03-01", "My new home is in Austin.", "")
+    assert len(requests) == 3
+    mem = build_memory("stateledger_recover", {"model": "unused"})
+    mem.ingest(0, "2026-03-01", "My new home is in Austin.", "")
+    assert requests[:3] == requests[3:6]
+    assert not any("empty_on_invalid" in kw for _, kw in requests)
+    assert mem.usage()["write"]["calls"] == 4 and len(requests) == 7
+    assert mem.ledger.current_value("residence.city") == "Austin"
+
+
+def test_recovery_does_not_swallow_endpoint_errors(monkeypatch):
+    def failed(*args, **kwargs):
+        raise ConnectionError("offline")
+    monkeypatch.setattr(llm, "chat", failed)
+    with pytest.raises(ConnectionError, match="offline"):
+        build_memory("stateledger_recover", {}).ingest(0, "2026-03-01", "Hello", "")
