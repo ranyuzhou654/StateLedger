@@ -1,0 +1,9 @@
+\ifCN
+在 Qwen 上，增加说明后 B3 多答对 93 题，原来与 Selective 相差的 184 题中约一半可由这段说明追回。Selective 仍多答对 91 题，少用旧值 37 次。相同提示干预在 Phi 上增加 124 次活动错误。两种骨干的写入效应相差 12.29 点 [6.39, 18.03]。这是事后比较。附录 G 将 Qwen 的错误按初写情况拆开。
+
+365 个 B3-P 回答与本题至少一种主方法逐字相同，沿用同题原判。其中两题在跨题缓存中有不同判决。改用后者会少答对 1 题，多误用 2 次干扰值，旧值误用次数不变。
+\else
+Guidance adds 93 correct answers on Qwen, closing about half of B3’s 184-answer gap. Selective still gets 91 more right and makes 37 fewer stale uses. On Phi the guidance adds 124 active-state errors. The writing effects differ by 12.29 points [6.39, 18.03] across backbones in a post hoc comparison. Appendix G separates Qwen errors by initial acquisition.
+
+For 365 B3-P answers identical to a primary answer on that probe we reuse its verdict. Two verdicts conflict with the cross-probe cache. Using that cache would cost one correct answer and add two distractor uses, with no change in stale uses.
+\fi

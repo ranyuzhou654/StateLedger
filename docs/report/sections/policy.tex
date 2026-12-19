@@ -1,0 +1,16 @@
+\startsec{L}{\lang{Prompt sensitivity}{提示词敏感性}}{\lang{Would clearer instructions be enough?}{只改写入提示，能缩小多少差距？}}
+\ifCN
+B3 定义了四种操作，却没有说明如何处理回忆、假设和撤回。我们在看到原比较后，先固定一段补充说明，随后在 R 运行。B3-P 与 B3 使用相同的模型、存储、四个动作和读取器。B3-P 要求保留当前有效信息，忽略他人的情况和假设，区分撤回与明确否定，纠正错误时先删除再新增。写入仍直接读取本轮消息及当前状态，无需额外抽取或裁决。
+\else
+B3 defines four actions but offers little guidance on when to use them. After seeing the original results we fixed one extra paragraph and ran it on R. B3-P keeps the same model, store, actions and reader. It directs B3 to protect present facts, ignore hypotheticals and others’ circumstances, distinguish withdrawal from explicit absence, and delete before adding a correction. It still reads only the current message, date and current state in a single writing stage.
+\fi
+
+\tcap{L1}{\lang{Four-action writing with and without guidance, compared with Selective}{四操作写入在增加说明前后与按需裁决的比较}}
+\input{generated/policy_control}
+\note{\lang{Raw counts and paired differences in points with 95\% intervals. Loss uses only targets correct for all three writers before a distraction. Strict and Extra count errors. The final block counts correct answers, then correct current facts, then three types of misuse. Only Qwen answers questions.}{每行列出原始计数，差值及 95\% 区间以百分点计。丢失只对干扰前三种写入器均正确的目标计数。严格与误填为错误数。最后一组依次为答对题数、当前事实答对数及三种误用次数。仅 Qwen 回答问题。}}
+
+\tcap{L2}{\lang{B3-P requests and token counts}{补充说明后的调用与 token 用量}}
+\input{generated/policy_cost}
+\note{\lang{Write calls include retries. See Tables B1 and I1 for the other methods. All systems keep their original token limits.}{写入调用含重试。其他方法见表 B1 和表 I1。各系统沿用原生成上限。}}
+
+\input{sections/policy-reading}
