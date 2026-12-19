@@ -151,3 +151,33 @@ def test_stale_checkpoint_depends_on_answers_model_and_grading_code(monkeypatch,
     prompt.write_text("prompt")
     answers["data"][0]["response"] = "changed"
     assert judge.input_digest(answers, "judge") != key
+
+def test_serial_batch_pacing_excludes_time_spent_judging_and_reuses_checkpoint(monkeypatch, tmp_path):
+    import json
+    from scripts import judge_stale as judge
+
+    data = [dict(uid=str(i)) for i in range(21)]
+    answers = dict(summary=dict(method="a", model="m"), data=data)
+    clock, waits, calls = [1], [], []
+    scores = {f"{key}_eval": {"pass": True} for key in stale_eval.DIM_NAMES}
+
+    def official(path, output, method, model, concurrency):
+        calls.append(clock[0])
+        clock[0] += 7 if len(calls) == 1 else 70
+        return [dict(uid=r["uid"], judge_meta={}, evaluation=scores)
+                for r in json.loads(path.read_text())["data"]]
+
+    def advance(duration):
+        waits.append(duration)
+        clock[0] += duration
+
+    monkeypatch.setattr(judge, "run_official", official)
+    monkeypatch.setattr(judge.time, "sleep", advance)
+    monkeypatch.setattr(judge.time, "monotonic", lambda: clock[0])
+    done = judge.collect(tmp_path, answers, "judge", "id", 1, 0, 61)
+    assert len(done) == 21 and calls == [1, 62, 132] and waits == [54]
+    assert done == judge.collect(tmp_path, answers, "judge", "id", 1, 0, 61)
+    assert len(calls) == 3 and waits == [54]
+    for bad in (-1, float("inf"), float("nan")):
+        with pytest.raises(ValueError, match="interval"):
+            judge.collect(tmp_path, answers, "judge", "id", 1, 0, bad)

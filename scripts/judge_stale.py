@@ -10,6 +10,7 @@ dims, so we re-judge only those items in slower rounds and merge them back.
 import argparse
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -57,7 +58,10 @@ def input_digest(answers: dict, model: str) -> str:
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
 
-def collect(run_dir: Path, answers: dict, model: str, digest: str, concurrency: int, retries: int) -> list:
+def collect(run_dir: Path, answers: dict, model: str, digest: str, concurrency: int, retries: int,
+            batch_interval: float = 0) -> list:
+    if not math.isfinite(batch_interval) or batch_interval < 0:
+        raise ValueError("Expected a finite nonnegative batch interval")
     order = [r["uid"] for r in answers["data"]]
     if not order or len(order) != len(set(order)):
         raise ValueError("Expected a nonempty set of unique STALE IDs")
@@ -70,6 +74,7 @@ def collect(run_dir: Path, answers: dict, model: str, digest: str, concurrency: 
                 if row["uid"] in accepted or row["uid"] not in order or not valid_result(row):
                     raise ValueError("Invalid STALE checkpoint")
                 accepted[row["uid"]] = row
+    next_start = 0
     for attempt in range(retries + 1):
         pending = [r for r in answers["data"] if r["uid"] not in accepted]
         if not pending:
@@ -83,6 +88,12 @@ def collect(run_dir: Path, answers: dict, model: str, digest: str, concurrency: 
             expected = {r["uid"] for r in chunk}
             batch = run_dir / "judge_batch.json"
             llm._atomic_write(batch, json.dumps(dict(summary=answers["summary"], data=chunk), ensure_ascii=False))
+            # Serial calls can still exceed the provider quota when inference is fast.
+            remaining = next_start - time.monotonic()
+            if remaining > 0:
+                print(f"Waiting {remaining:.1f} s before the next STALE batch", flush=True)
+                time.sleep(remaining)
+            next_start = time.monotonic() + batch_interval
             rows = run_official(batch, run_dir / "judge_batch_eval.json", answers["summary"]["method"],
                                 model, concurrency if not attempt else 1)
             ids = [r["uid"] for r in rows]
@@ -101,6 +112,8 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--concurrency", type=int, default=10)
     ap.add_argument("--retry-rounds", type=int, default=5)
+    ap.add_argument("--batch-interval", type=float,
+                    help="Minimum seconds between ten-history batches (61 for serial Gemini 3.1 Flash Lite, else 0)")
     args = ap.parse_args()
 
     run_dir = ROOT / "results" / args.run
@@ -111,7 +124,10 @@ def main():
     if args.concurrency <= 0 or args.retry_rounds < 0:
         ap.error("Expected positive concurrency and nonnegative retries")
     digest = input_digest(answers, judge["model"])
-    details = collect(run_dir, answers, judge["model"], digest, args.concurrency, args.retry_rounds)
+    interval = args.batch_interval
+    if interval is None:
+        interval = 61 if args.concurrency == 1 and judge["model"] == "gemini-3.1-flash-lite" else 0
+    details = collect(run_dir, answers, judge["model"], digest, args.concurrency, args.retry_rounds, interval)
     llm._atomic_write(run_dir / "judge_details.json", json.dumps(details, ensure_ascii=False, indent=1))
     uid_type = {r["uid"]: r["type"] for r in answers["data"]}
     table = stale_eval.accuracy_table(details, uid_type)
