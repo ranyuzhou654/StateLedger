@@ -1,0 +1,9 @@
+\ifCN
+在两种方法回答正确性不同的 37 道题中，RAG 单独答对 32 题，开放账本单独答对 5 题。去掉活动事实的检索上限只改对 1 题、改错 2 题。再加入历史版本则改对 7 题、改错 1 题，较全部活动项增加 7.69 个百分点 [1.25, 15.19]。加入检索原话比默认账本多答对 19 题，但比单用原话少 8 题，后一个差值的区间跨过零。
+
+保留全部用户发言和取五条原话只差 1 题。去掉双方全文的截断后，答对数从 52 增至 58，差 7.69 点 [−3.53, 18.92]。对这批已有证据的会话，新增上下文的收益取决于加入的是哪类证据。
+\else
+RAG alone gets 32 questions right that the open ledger misses. The reverse holds for five. Removing the active-entry cap fixes one and breaks two. Adding historical versions to all active entries fixes seven and breaks one (+7.69 points [1.25, 15.19]). The hybrid gains 19 over the default ledger but trails RAG by eight, with the latter interval spanning zero.
+
+Using all user turns instead of retrieving five costs one correct answer. Removing truncation from the two-speaker transcript raises the count from 52 to 58 (+7.69 points [−3.53, 18.92]). In these selected sessions the value of more context depends on which evidence is added.
+\fi
