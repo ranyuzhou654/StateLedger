@@ -1,0 +1,118 @@
+{
+  "llm_free": {
+    "write": 460934,
+    "read": 714023,
+    "full": 1153092,
+    "n": 784,
+    "histories": 60,
+    "cheaper": 26,
+    "break_even": {
+      "value": 13.7174,
+      "ci": [
+        12.9275,
+        14.5867
+      ]
+    },
+    "total_change": {
+      "value": 1.8962,
+      "ci": [
+        -0.3792,
+        4.2343
+      ]
+    },
+    "read_saving": {
+      "value": 38.0775,
+      "ci": [
+        36.2748,
+        39.8851
+      ]
+    }
+  },
+  "stateledger_never": {
+    "write": 1245287,
+    "read": 348781,
+    "full": 1153092,
+    "n": 784,
+    "histories": 60,
+    "cheaper": 0,
+    "break_even": {
+      "value": 20.2307,
+      "ci": [
+        19.6584,
+        20.8685
+      ]
+    },
+    "total_change": {
+      "value": 38.2429,
+      "ci": [
+        34.7163,
+        41.8887
+      ]
+    },
+    "read_saving": {
+      "value": 69.7525,
+      "ci": [
+        68.8176,
+        70.6221
+      ]
+    }
+  },
+  "stateledger": {
+    "write": 1355814,
+    "read": 348936,
+    "full": 1153092,
+    "n": 784,
+    "histories": 60,
+    "cheaper": 0,
+    "break_even": {
+      "value": 22.0305,
+      "ci": [
+        21.4293,
+        22.6637
+      ]
+    },
+    "total_change": {
+      "value": 47.8416,
+      "ci": [
+        44.0989,
+        51.7807
+      ]
+    },
+    "read_saving": {
+      "value": 69.7391,
+      "ci": [
+        68.8075,
+        70.6083
+      ]
+    }
+  },
+  "stateledger_always": {
+    "write": 2040771,
+    "read": 348936,
+    "full": 1153092,
+    "n": 784,
+    "histories": 60,
+    "cheaper": 0,
+    "break_even": {
+      "value": 33.1603,
+      "ci": [
+        31.999,
+        34.4044
+      ]
+    },
+    "total_change": {
+      "value": 107.2434,
+      "ci": [
+        101.4218,
+        113.3188
+      ]
+    },
+    "read_saving": {
+      "value": 69.7391,
+      "ci": [
+        68.8077,
+        70.6083
+      ]
+    }
+  }
+}

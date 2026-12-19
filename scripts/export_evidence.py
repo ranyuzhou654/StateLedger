@@ -3,8 +3,10 @@ import argparse
 import csv
 import hashlib
 import json
+import lzma
 from pathlib import Path
 
+from trace_extras import collect_wording
 from verify_report import EVIDENCE, FIELDS, intervention_sources, query_costs, read_csv, verify, verify_gate, verify_grouped
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,14 +102,44 @@ def export(split: str, dest: Path) -> None:
     verify(dest, split)
 
 
+def transfer_record(tag: str, results: dict, dest: Path) -> None:
+    folder = ROOT / f"results/transfer_{tag}"
+    config = results["run"]["config"]
+    record = dict(config=config, answers={}, timing=json.loads((folder / "timing.json").read_text()))
+    if tag == "lme":
+        record["judge"] = results["judge"]
+        record["distinct_grades"] = results["distinct_grades"]
+        record["tail_verdicts_sha256"] = digest(ROOT / "results/longmemeval_ku/judged_full_context.jsonl")
+    else:
+        record["judge"] = results["summary"]["rag"]["judge"]
+        record["official_sha256"] = digest(ROOT / "external/STALE/STALE/Evaluation/full_eval_performance.py")
+    for method, meta in results["run"]["methods"].items():
+        checks = {k: v for k, v in meta.items() if k != "usage"}
+        answers = folder / method / "answers.json"
+        if json.loads(answers.read_text())["summary"] != meta:
+            raise ValueError(f"New prediction metadata for {tag}/{method}")
+        verdicts = folder / (f"judged_{method}.jsonl" if tag == "lme" else f"{method}/judge_details.json")
+        checks.update(answers_sha256=digest(answers), verdicts_sha256=digest(verdicts))
+        if tag == "stale":
+            summary = results["summary"][method]
+            if any(checks[k] != summary[k] for k in ("answers_sha256", "verdicts_sha256")):
+                raise ValueError(f"External files changed for {tag}/{method}")
+            checks["judge_usage"] = summary["judge_usage"]
+        record["answers"][method] = checks
+    (dest / f"{tag}-run.json").write_text(json.dumps(record, indent=2) + "\n")
+
+
 def export_grouped(tag: str, dest: Path) -> None:
     results = json.loads((ANALYSIS / f"{tag}.json").read_text())
     keys = ("all", "answerable", "active_control", "version_control", "truncation_control",
             "against_user_text", "pairs", "official")
     selected = {k: results[k] for k in keys if k in results}
+    if tag in ("lme", "stale"):
+        transfer_record(tag, results, dest)
     if tag == "contrast":
         selected["existence"] = results["by_set"]["existence"]
-        selected.update({key: results[key] for key in ("current", "ever")})
+        selected.update({key: results[key] for key in ("current", "ever", "pairs_full", "existence_full")})
+        selected.update(results["condition"])
     if tag in ("lme", "lme_replay", "stale"):
         usage = {m: row["usage"] for m, row in results["run"]["methods"].items()}
         if tag.startswith("lme"):
@@ -125,6 +157,9 @@ def export_grouped(tag: str, dest: Path) -> None:
         selected = results
         checks = ROOT / "results/ledgerdial_wording/route_checks.jsonl"
         write_csv(dest / "wording-routes.csv", list(map(json.loads, checks.read_text().splitlines())))
+        with lzma.open(dest / "wording-answers.jsonl.xz", "wt", encoding="utf-8", newline="\n") as out:
+            for row in collect_wording(checks.parent):
+                out.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
     (dest / f"{tag}-scores.json").write_text(json.dumps(selected, indent=2) + "\n")
     (dest / f"{tag}.csv").write_bytes((ANALYSIS / f"{tag}.csv").read_bytes())
     if tag in ("contrast", "wording"):
@@ -150,6 +185,8 @@ def main():
     parser.add_argument("--splits", nargs="+", choices=(*all_sets, "lme_replay"), default=all_sets)
     args = parser.parse_args()
     args.dest.mkdir(parents=True, exist_ok=True)
+    if set(args.splits) & {"lme", "stale"} and args.dest.resolve() != EVIDENCE.resolve():
+        (args.dest / "input-budget.json").write_bytes((EVIDENCE / "input-budget.json").read_bytes())
     for split in args.splits:
         if split in ("test", "replication"):
             export(split, args.dest)
@@ -158,7 +195,17 @@ def main():
         else:
             export_grouped(split, args.dest)
     if set(args.splits) >= set(all_sets):
+        for source in (ANALYSIS / "boundaries.json", ANALYSIS / "calendar.json",
+                       ANALYSIS / "recovery.json", ANALYSIS / "recovery.jsonl.xz", ANALYSIS / "recovery_costs.json",
+                       ANALYSIS / "named-answers.json", ANALYSIS / "named-answers.jsonl.xz",
+                       ANALYSIS / "views.json", ANALYSIS / "views.jsonl.xz",
+                       ANALYSIS / "policy.json", ANALYSIS / "policy.jsonl.xz", ANALYSIS / "output-limits.json",
+                       ROOT / "results/calendar_trial/calendar-qwen.jsonl.xz",
+                       ROOT / "results/calendar_trial/calendar-phi.jsonl.xz"):
+            (args.dest / source.name).write_bytes(source.read_bytes())
         (args.dest / "cache-timing.json").write_bytes((ROOT / "results/cache_benchmark/results.json").read_bytes())
+        (args.dest / "phi-scores.json").write_bytes((ANALYSIS / "ledgerdial_phi.json").read_bytes())
+        (args.dest / "phi-writers.jsonl.xz").write_bytes((ROOT / "results/ledgerdial_phi/writers.jsonl.xz").read_bytes())
     paths = sorted(p for p in args.dest.iterdir() if p.suffix in (".csv", ".sha256", ".json", ".xz"))
     (args.dest / "SHA256SUMS").write_text("".join(f"{digest(p)}  {p.name}\n" for p in paths))
 

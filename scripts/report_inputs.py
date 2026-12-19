@@ -13,6 +13,20 @@ else:
 SL, B3 = "stateledger", "llm_free"
 
 
+def withdrawal_counts(dialogs: list) -> dict:
+    """Separate evidence withdrawal from the larger PRO set, which also includes corrections."""
+    selected = [q for d in dialogs for q in d["questions"] if q["type"] == "evidence_withdrawal"]
+    if not selected or len({q["id"] for q in selected}) != len(selected):
+        raise ValueError("Expected distinct withdrawal probes")
+    methods = set(selected[0]["answers"])
+    for q in selected:
+        if (q["gold"] != "UNKNOWN" or not q["stale"] or set(q["answers"]) != methods
+                or any(type(a["used_stale"]) is not bool for a in q["answers"].values())):
+            raise ValueError("Invalid withdrawal observation")
+    return {m: dict(num=sum(q["answers"][m]["used_stale"] for q in selected), den=len(selected))
+            for m in sorted(methods)}
+
+
 def grouped(rows: list, pairs: list) -> dict:
     index = defaultdict(dict)
     for row in rows:
@@ -82,6 +96,10 @@ def study(folder: Path, split: str) -> dict:
         data[key] = grouped([r for r in subset if r["method"] in (SL, B3, "full_context")], [])
     with lzma.open(folder / "primary-trace.jsonl.xz", "rt", encoding="utf-8") as archive:
         dialogs = [d for d in map(json.loads, archive) if d["split"] == split]
+    data["withdrawal"] = withdrawal_counts(dialogs)
+    for m, r in data["withdrawal"].items():
+        if r["den"] != data["by_type"][m]["evidence_withdrawal"]["n"] or r["num"] > full["methods"][m]["totals"]["pro_bad"]:
+            raise ValueError("Withdrawal observations disagree with the pooled evidence")
     for method in (SL, "stateledger_always", "stateledger_never"):
         totals = full["methods"][method]["totals"]
         for field in ("prompt_tokens", "completion_tokens"):

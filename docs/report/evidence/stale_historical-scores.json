@@ -1,0 +1,63 @@
+{
+  "all": {
+    "n": 147,
+    "groups": 49,
+    "methods": {
+      "full_context": {
+        "num": 36,
+        "den": 147,
+        "pct": 24.49,
+        "ci": [
+          17.007,
+          32.653
+        ]
+      },
+      "cupmem": {
+        "num": 119,
+        "den": 147,
+        "pct": 80.952,
+        "ci": [
+          72.109,
+          89.116
+        ]
+      }
+    },
+    "against": "full_context",
+    "deltas": {
+      "cupmem": {
+        "num": 83,
+        "den": 147,
+        "pct": 56.463,
+        "ci": [
+          46.939,
+          65.986
+        ],
+        "p_flip": 1.8189894035458565e-12,
+        "gained": 87,
+        "lost": 4
+      }
+    }
+  },
+  "official": {
+    "full_context": {
+      "T1 IPA": 32.0,
+      "T1 PR": 8.0,
+      "T1 SR": 56.0,
+      "T2 IPA": 29.2,
+      "T2 PR": 0.0,
+      "T2 SR": 20.8,
+      "Overall": 24.3,
+      "n_items": 49
+    },
+    "cupmem": {
+      "T1 IPA": 76.0,
+      "T1 PR": 88.0,
+      "T1 SR": 88.0,
+      "T2 IPA": 75.0,
+      "T2 PR": 75.0,
+      "T2 SR": 83.3,
+      "Overall": 80.9,
+      "n_items": 49
+    }
+  }
+}

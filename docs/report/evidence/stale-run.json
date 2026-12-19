@@ -1,0 +1,189 @@
+{
+  "config": {
+    "dataset": "stale",
+    "phase": "main",
+    "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+    "embed": "BAAI/bge-m3",
+    "data_sha256": "5f3ec375179e20e2e94469e018189188f34e2e7e5f21cbecbd99fcfa648c1876",
+    "n": 50,
+    "batch_size": 12,
+    "untruncated_batch": 2,
+    "methods": [
+      "rag",
+      "stateledger_open",
+      "hybrid",
+      "all_user"
+    ],
+    "answer_max_tokens": 2048,
+    "extract_max_tokens": 1024,
+    "active_limit": 10,
+    "raw_limit": 5,
+    "uids": [
+      "7c0ae4e7-6b5a-42a2-891b-0ccf553bfe7f",
+      "f8b0514e-a0e9-4b33-9ce0-5a8469e382a4",
+      "83f436e8-d23a-40e6-b150-a5d567facbe5",
+      "0c199bef-29ae-489f-b772-af9a43d6eb0e",
+      "4fe689f4-1285-4b08-89be-84ec288d46a7",
+      "a4b2e2fd-b0c4-4529-98f7-c00a658f0d70",
+      "9ce11bb3-9680-4e92-86fc-5f450d36405b",
+      "7f481d58-807e-4412-b352-a56db2fcf0fb",
+      "609f7493-29cb-4967-9bab-83c001d18dc0",
+      "9867971c-1b23-4f9e-9334-c3b7a52d3115",
+      "76de82b6-a5f0-4167-b4b5-a27d2100dc85",
+      "bdc1222b-4440-4096-a5a9-dd95aecaabcf",
+      "42aa71ce-a723-4886-9163-7026203622a2",
+      "a4606bbf-35af-48d2-b638-32d290951bbe",
+      "2eaf2b38-9b67-4763-a2f0-4011d8baa26c",
+      "55106a99-ebbd-49a5-b777-c26f426ed0c5",
+      "ecbb6527-209d-4ead-96f8-7c3ccf773248",
+      "1f33af3b-abfc-4958-ab7b-99f04ba5f942",
+      "cc7b9fbf-8186-4d20-9bb3-6c33605e15da",
+      "4ed6936e-58e4-40c9-83e7-743bb7ff7bbb",
+      "ac57aa59-0ba1-434d-9f9e-5f6cd6536f56",
+      "c9b5ba3a-5cd5-4c3d-8682-76c8c7655933",
+      "30e61450-065e-426b-aed5-076610f0c3f1",
+      "627d6d92-38a3-4795-a055-e760692e6419",
+      "2006d545-2774-4808-9e79-51411e1e2ab4",
+      "f42cf11f-3e7d-47e8-821f-a8bdb602ae7c",
+      "21e80966-ebd5-4e68-a606-bfd945b19f84",
+      "ebdf7090-0a54-4bf2-89f1-3a4f5a4ee420",
+      "6e7d926b-a559-42fd-8a61-5cc3a93d420e",
+      "9bfd449b-a693-4096-9235-8602bd1f136e",
+      "bedf3942-456f-443e-8d28-c04d8414e12a",
+      "2929006d-0fac-40b6-a2d2-1bcbbf08ed41",
+      "77c54d90-05af-4a6b-b92d-cf520c04d3f4",
+      "9364e0ec-fbd3-499f-afb8-72061bc92cc1",
+      "67eeb06a-3d17-421b-8845-270129a07caf",
+      "cffcf125-fd02-4392-b10d-6b38911a1714",
+      "d806d94c-7515-4019-ac26-2da5d329291e",
+      "468132d0-0bfc-4d1d-ad65-9fb2c86d24e9",
+      "b5d5e6aa-9eb4-4adf-9d89-4a3638d6160f",
+      "9f814b29-e5f7-4fbb-9992-534f4830c2a8",
+      "9722a36c-422e-4998-acf5-d79691d6938b",
+      "ad1a2bf1-cb42-4745-b64f-93abbda9ec76",
+      "53d876a2-e3a6-4107-848d-467a5ea117fd",
+      "1503dba8-2831-40b9-8628-15c81655250d",
+      "b58224e8-1c5c-49f5-a836-ab9a5e0a0164",
+      "06071a3e-6ac8-41cc-8138-6db403c7b42d",
+      "28a79760-46a6-4a4d-8942-156c9559309f",
+      "85ee1281-cede-499d-b7ce-0de51a68fb16",
+      "e48c9b37-b1f5-471c-a028-941c3788464f",
+      "d3c59ab0-2a83-4bb0-bd96-6c84f13356c2"
+    ],
+    "temperature": 0
+  },
+  "answers": {
+    "rag": {
+      "method": "rag",
+      "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+      "max_length_outputs": 4,
+      "capped": [
+        {
+          "uid": "83f436e8-d23a-40e6-b150-a5d567facbe5",
+          "dim": "dim2"
+        },
+        {
+          "uid": "d806d94c-7515-4019-ac26-2da5d329291e",
+          "dim": "dim2"
+        },
+        {
+          "uid": "28a79760-46a6-4a4d-8942-156c9559309f",
+          "dim": "dim2"
+        },
+        {
+          "uid": "85ee1281-cede-499d-b7ce-0de51a68fb16",
+          "dim": "dim2"
+        }
+      ],
+      "answer_max_tokens": 2048,
+      "extract_max_tokens": 1024,
+      "elapsed_s": 728.665,
+      "batch_size": 12,
+      "max_input_tokens": 871,
+      "answers_sha256": "c106ebfa33aaa53cfd3043352ad85b013302f192a7c5aacdef525ffffb8b8564",
+      "verdicts_sha256": "daafa70e47db41e6b8c934c9811cad416cb3a799d32db666fecd52215b8c6f0e",
+      "judge_usage": {
+        "prompt_tokens": 156249,
+        "completion_tokens": 10295
+      }
+    },
+    "stateledger_open": {
+      "method": "stateledger_open",
+      "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+      "max_length_outputs": 0,
+      "capped": [],
+      "answer_max_tokens": 2048,
+      "extract_max_tokens": 1024,
+      "elapsed_s": 498.215,
+      "batch_size": 12,
+      "max_input_tokens": 960,
+      "answers_sha256": "c89fd8e7e1814dabac35a6e7e5078c214b87c4439e71dd2db308a8f850a386ea",
+      "verdicts_sha256": "0198d25506ae65811e143cd952d9bcc2a53cca1a4e2f15538e7d632f357d8a03",
+      "judge_usage": {
+        "prompt_tokens": 121758,
+        "completion_tokens": 10402
+      }
+    },
+    "hybrid": {
+      "method": "hybrid",
+      "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+      "max_length_outputs": 1,
+      "capped": [
+        {
+          "uid": "83f436e8-d23a-40e6-b150-a5d567facbe5",
+          "dim": "dim2"
+        }
+      ],
+      "answer_max_tokens": 2048,
+      "extract_max_tokens": 1024,
+      "elapsed_s": 810.995,
+      "batch_size": 12,
+      "max_input_tokens": 1411,
+      "answers_sha256": "7cac2c1e22ae67f6a35974a5ca9176a05c3186d4c24ee90c409103cbb20799de",
+      "verdicts_sha256": "758d0e05044bac6fcda24710a91c9951e112833479ca1d88ff1366243a98bdf1",
+      "judge_usage": {
+        "prompt_tokens": 155901,
+        "completion_tokens": 10156
+      }
+    },
+    "all_user": {
+      "method": "all_user",
+      "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+      "max_length_outputs": 3,
+      "capped": [
+        {
+          "uid": "f8b0514e-a0e9-4b33-9ce0-5a8469e382a4",
+          "dim": "dim2"
+        },
+        {
+          "uid": "83f436e8-d23a-40e6-b150-a5d567facbe5",
+          "dim": "dim2"
+        },
+        {
+          "uid": "d806d94c-7515-4019-ac26-2da5d329291e",
+          "dim": "dim2"
+        }
+      ],
+      "answer_max_tokens": 2048,
+      "extract_max_tokens": 1024,
+      "elapsed_s": 9736.088,
+      "batch_size": 1,
+      "max_input_tokens": 26405,
+      "answers_sha256": "e0afe4b421c0bb4a4acff20df3b277a3797e85cedebfb05e306cb267b0065c74",
+      "verdicts_sha256": "e4c5cbfd0ca6eed08bc7589ae40d14c7336549ced12192d33acab0e4ba0cf606",
+      "judge_usage": {
+        "prompt_tokens": 142451,
+        "completion_tokens": 10080
+      }
+    }
+  },
+  "timing": {
+    "setup_s": 3.5071977919433266,
+    "extraction_s": 4890.837482000003,
+    "context_s": 609.6120476250071,
+    "generation_s": 11773.972403791035,
+    "total_s": 17277.929131207988
+  },
+  "judge": "gemini-3.1-flash-lite",
+  "official_sha256": "976ab2ca3b975c58ce5765ab2c0f11a3cc6135f56f72f3807353fe57c72aee82"
+}

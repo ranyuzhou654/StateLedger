@@ -63,6 +63,22 @@ const {pathToFileURL}=require("node:url")
     if(count===1571){
       await page.selectOption('#split','replication')
       assert.equal(await page.locator('.q').count(),784)
+      const extra=await page.locator('#mode option[value=history]').count()
+      if(extra){
+        for(const [filter,answers] of [["retry",3],["filler",3],["guided",2],["reworded",4],["history",4]]){
+          await page.selectOption('#mode',filter)
+          const panel=page.locator("#"+filter+"Panel")
+          const changed=await page.locator('.q').count()
+          assert.ok(changed>0 && changed<=784)
+          assert.ok(await panel.evaluate(node=>node.open))
+          assert.equal(await panel.locator('.answer').count(),answers)
+          for(const width of [390,1210]){
+            await page.setViewportSize({width,height:880})
+            assert.equal(await page.locator('#detail').evaluate(e=>e.scrollWidth-e.clientWidth),0)
+          }
+          console.log(filter,changed,"changed questions")
+        }
+      }
       await page.selectOption('#mode','risk')
       assert.equal(await page.locator('.q').count(),394)
       await page.selectOption('#mode','abstain')
@@ -74,9 +90,10 @@ const {pathToFileURL}=require("node:url")
       await page.locator('#at').focus()
       await page.keyboard.press("Home")
       for(let i=0;i<17;i++)await page.keyboard.press("ArrowRight")
-      assert.deepEqual(await page.locator('#compare b').allTextContents(),["Cedar & Pine Studio","Cedar & Pine Studio"])
+      const guided=extra?["Cedar & Pine Studio"]:[]
+      assert.deepEqual(await page.locator('#compare b').allTextContents(),["Cedar & Pine Studio","Cedar & Pine Studio",...guided])
       await page.keyboard.press("ArrowRight")
-      assert.deepEqual(await page.locator('#compare b').allTextContents(),["Cedar & Pine Studio","Lumen Analytics"])
+      assert.deepEqual(await page.locator('#compare b').allTextContents(),["Cedar & Pine Studio","Lumen Analytics",...guided])
       assert.ok((await page.locator('#valueAt').innerText()).includes('Cedar & Pine Studio'))
     }
     assert.deepEqual(errors,[])

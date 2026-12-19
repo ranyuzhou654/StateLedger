@@ -1,0 +1,36 @@
+{
+  "all": {
+    "histories": 60,
+    "questions": 99,
+    "probes": 784,
+    "ceiling": 295,
+    "swaps": 46256,
+    "methods": {
+      "stateledger": {
+        "own": 696,
+        "swapped": 7470
+      },
+      "llm_free": {
+        "own": 488,
+        "swapped": 6099
+      }
+    }
+  },
+  "varying": {
+    "histories": 60,
+    "questions": 37,
+    "probes": 715,
+    "ceiling": 226,
+    "swaps": 42185,
+    "methods": {
+      "stateledger": {
+        "own": 642,
+        "swapped": 7015
+      },
+      "llm_free": {
+        "own": 432,
+        "swapped": 5615
+      }
+    }
+  }
+}

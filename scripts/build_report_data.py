@@ -1,6 +1,7 @@
 """Typeset the verified score tables and paired estimates used by both PDF editions."""
 import argparse
 import json
+import tempfile
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -92,6 +93,44 @@ def table(rows: list, small: bool = False, group: str = "") -> str:
     return "\n".join(lines + [r"\tblend", r"\end{tabular*}\par}"])
 
 
+def retention(folder: Path) -> dict:
+    """The cover uses every event. Table 5 conditions on two initially correct values."""
+    sources = {name: read_csv(folder / f"{s}-retention.csv") for name, s in (("A", "test"), ("R", "replication"))}
+    macros = []
+    types = (("historical", "Recollection", "过去的经历"), ("hypothetical", "Hypothetical", "假设情况"),
+             ("third_party", "Third party", "他人情况"), ("all", "All matched", "合计"),
+             ("strict", "Stricter value rule", "严格值匹配"))
+    for letter, events in sources.items():
+        if len(events) != 120 or {r["kind"] for r in events} != {x[0] for x in types[:3]}:
+            raise ValueError("Unexpected retention events")
+        for m, label in ((SL, "Selective"), (B3, "Free")):
+            for time in ("before", "after"):
+                n = sum(int(r[f"{m}_{time}"]) for r in events)
+                macros.append("\\def\\" + label + time.title() + letter + "{" + str(n) + "}")
+    side = [lang("Matched", "均正确"), "Selective", "B3"]
+    rows = [[lang("Distractor", "干扰类型"), *side, *side]]
+    for kind, en, zh in types:
+        cells = [hi(lang(en, zh)) if kind == "all" else lang(en, zh)]
+        suffix = "_strict" if kind == "strict" else ""
+        for events in sources.values():
+            selected = [r for r in events if kind in ("all", "strict") or r["kind"] == kind]
+            matched = [r for r in selected if all(int(r[m+"_before"+suffix]) for m in (SL, B3))]
+            lost = [str(sum(1-int(r[m+"_after"+suffix]) for r in matched)) for m in (SL, B3)]
+            cells.append(f"{len(matched)}/{len(selected)}")
+            cells.extend([hi(lost[0]), r"\textbf{" + lost[1] + "}"] if kind == "all" else lost)
+        rows.append(cells)
+    group = (r"& \multicolumn{3}{c}{\lang{Original (A)}{原评测 A}} & \multicolumn{3}{c}{\lang{Replication (R)}{复验 R}}\\"
+             "\n" + r"\cmidrule(lr){2-4}\cmidrule(l){5-7}")
+    provenance = [["", lang("Known target", "有明确答案"), lang("Record found", "有支持记录"),
+                   lang("Value correct", "值正确"), lang("+ Source correct", "再要求来源正确"),
+                   lang("+ Exact span", "再要求原文吻合")]]
+    for split, label in LABEL.items():
+        probes = read_csv(folder / f"{split}-provenance.csv")
+        columns = ("cited", "correct", "joint", "verbatim")
+        provenance.append([label, len(probes), *(sum(int(p[k]) for p in probes) for k in columns)])
+    return {"cover_counts": "\n".join(macros), "retention": table(rows, group=group), "provenance": table(provenance)}
+
+
 def answers(d: dict) -> str:
     rows = [[lang("Method", "方法"), lang("Correct", "答对"), r"Acc.\,$\uparrow$", r"95\% CI", r"CFA $\uparrow$",
              r"SMR $\downarrow$", r"PRO $\downarrow$", r"Wrong $\downarrow$", r"FIR $\downarrow$"]]
@@ -103,6 +142,21 @@ def answers(d: dict) -> str:
         cells = [name, str(a["num"]), rate(a), interval(a)] + [rate(z.get(k)) for k in ("cfa", "smr", "pro", "wrong", "fir")]
         rows.append([hi(c) for c in cells] if m == SL else cells)
     return table(rows)
+
+
+def brief(d: dict) -> str:
+    rows = [[lang("Method", "方法"), lang("Correct", "答对"), r"Acc.\,\%", "CFA", "SMR",
+             lang("Withdrawn", "撤回后误用"), lang("Source", "来源匹配"), lang("Writes", "写调用"), lang("Reads", "读调用")]]
+    for m, name in NAMES.items():
+        if m == NEVER:
+            rows.append(r"\midrule")
+        scores = d["all"]["methods"][m]
+        z, t = scores["metrics"], scores["totals"]
+        cells = [name, fraction(z["overall"]), rate(z["overall"]), fraction(z["cfa"]), fraction(z["smr"]),
+                 fraction(d["withdrawal"][m]), fraction(z["source"]) if "source" in z else "—",
+                 f"{t['write_calls']:,}", f"{t['read_calls']:,}"]
+        rows.append([hi(c) for c in cells] if m == SL else cells)
+    return table(rows, small=True)
 
 
 def endpoints(studies: dict) -> str:
@@ -618,6 +672,265 @@ def mix_plot(d: dict) -> str:
     return "\n".join([*lines, r"\end{tikzpicture}", r"\end{center}"])
 
 
+def writer_resources(d: dict) -> str:
+    rows = [[lang("Writer", "写入方法"), lang("Calls", "调用"), lang("Reviews", "复核"),
+             lang("Input", "输入"), lang("Output", "输出"), "FIR", lang("Strict", "严格"), "MUR", lang("Extra", "误填")]]
+    for model, short in (("qwen", "Qwen"), ("phi", "Phi")):
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        for m in (B3, NEVER, SL):
+            r = d[model]["totals"][m]
+            cols = [short + r"\quad " + NAMES[m]] + [f"{r[k]:,}" for k in
+                    ("calls", "reviews", "prompt_tokens", "completion_tokens")]
+            cols += [display(100*r[k]/r[n], 1) for k, n in (("false_invalidations", "fir_checks"),
+                     ("strict_miss", "expected_live"), ("missed_updates", "required_updates"),
+                     ("spurious_live", "expected_empty"))]
+            rows.append([hi(val) for val in cols] if m == SL else cols)
+    return table(rows, small=True)
+
+
+def writer_effects(d: dict) -> str:
+    heads = ["n", lang("Sel. / B3", "两者错数"), r"$\Delta$", r"95\% CI"]
+    rows = [[lang("Error", "错误"), *heads, *heads]]
+    group = r"& \multicolumn{4}{c}{Qwen3-4B} & \multicolumn{4}{c}{Phi-4-mini}\\"
+    for k, en, cn in (("fir", "FIR", "FIR"), ("strict", "Strict FIR", "严格 FIR"), ("mur", "MUR", "MUR"),
+                      ("extra", "Extra", "误填"), ("start", "At start", "起点错"), ("lost", "New loss", "先对后错"),
+                      ("lost_strict", "Strict loss", "严格丢失"), ("end", "At end", "终点错"),
+                      ("shared", "Shared start", "同起点丢失"), ("both", "Distraction", "干扰后丢失")):
+        row = [lang(en, cn)]
+        for model in ("qwen", "phi"):
+            cmp = d[model]["paired"][k+"_"+B3]
+            if cmp is None:
+                row.extend(["0", "—", "—", "—"])
+            else:
+                row.extend([f"{cmp['den']:,}", f"{cmp['a']} / {cmp['b']}", display(float(cmp["pp"]), 1, True),
+                            interval({"ci":[float(cmp["lo"]), float(cmp["hi"])]})])
+        rows.append(row)
+    return table(rows, small=True, group=group)
+
+
+def policy_partition(totals: dict) -> str:
+    macros = []
+    for method, name in ((SL, "Typed"), ("policy", "Guided"), (B3, "Free")):
+        item = totals[method]
+        if item["from_miss"] + item["from_hit"] != item["false_invalidations"]:
+            raise ValueError("The two history strata must recover the original error count")
+        for field, label in (("from_miss", "Miss"), ("from_hit", "Hit"), ("false_invalidations", "Total")):
+            macros.append("\\def\\Fir" + name + label + "{" + str(item[field]) + "}")
+    return "\n".join(macros)
+
+
+def policy_control(data: dict) -> str:
+    rows = [[lang("Outcome", "观察量"), "n", "B3", "B3-P", "Sel.",
+             r"B3-P $-$ B3", r"Sel. $-$ B3-P"]]
+    writing = [("fir", "FIR", "FIR"), ("mur", "MUR", "MUR"), ("strict", "Strict", "严格"),
+               ("extra", "Extra", "误填"), ("retention", "Loss", "丢失")]
+    qa = [("overall", "Correct", "答对"), ("cfa", "CFA", "CFA"), ("smr", "SMR", "SMR"),
+          ("pro", "PRO", "PRO"), ("wrong", "Wrong", "干扰")]
+
+    def delta(stat):
+        return display(float(stat["pp"]), 1, True) + " " + interval({"ci": [float(stat[k]) for k in ("lo", "hi")]})
+
+    for model, label in (("qwen", "Qwen"), ("phi", "Phi"), ("qa", "Qwen")):
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        effects = data["result"][model]["effects"]
+        for name, en, zh in (qa if model == "qa" else writing):
+            heading = label + r"\enspace " + lang(en, zh)
+            a, b = effects[name+"_policy"], effects[name+"_"+SL]
+            if a is None and b is None:
+                rows.append([heading, 0, "—", "—", "—", "—", "—"])
+                continue
+            if a["a"] != b["b"] or a["den"] != b["den"]:
+                raise ValueError("B3-P counts must be shared by both paired comparisons")
+            rows.append([heading, f"{a['den']:,}", a["b"], hi(str(a["a"])), b["a"], delta(a), delta(b)])
+    return table(rows, small=True)
+
+
+def policy_mix(data: dict) -> str:
+    stats = data["result"]["qa"]["effects"]
+    labels = {"ordinary": lang("Routine", "常规"), "time": lang("Time", "时间"),
+              "distraction": lang("Distraction", "干扰"), "revision": lang("Revision", "修订"),
+              "premise": lang("Premise", "前提")}
+    rows = [[lang("Net gain", "净增题数"), *labels.values(), lang("Total", "合计")]]
+    for key, name in (("policy", "B3-P $-$ B3"), (SL, "Sel. $-$ B3-P")):
+        diffs = [stats[k+"_"+key] for k in (*labels, "overall")]
+        net = [r["a"] - r["b"] for r in diffs]
+        if sum(net[:-1]) != net[-1] or sum(r["den"] for r in diffs[:-1]) != diffs[-1]["den"]:
+            raise ValueError("Question groups do not recover the total prompt effect")
+        rows.append([name, *(f"{n:+d}".replace("-", "−") if n else "0" for n in net)])
+    return table(rows, small=True)
+
+
+def policy_cost(data: dict) -> str:
+    rows = [[lang("B3-P", "B3-P"), lang("Write calls", "写调用"), lang("W in", "写输入"),
+             lang("W out", "写输出"), lang("Retries", "重试"), lang("Read calls", "读调用"),
+             lang("R in", "读输入"), lang("R out", "读输出")]]
+    for model, short in (("qwen", "Qwen"), ("phi", "Phi")):
+        meta = data["meta"][model]["usage"]
+        fields = ("calls", "prompt_tokens", "completion_tokens")
+        rows.append([short, *[f"{meta['policy']['write'][k]:,}" for k in fields], meta["schema"]["retries"],
+                     *[f"{meta['policy']['read'][k]:,}" for k in fields]])
+    return table(rows, small=True)
+
+
+def views(data: dict) -> str:
+    rows = [[lang("Store / view", "账本与视图"), lang("All", "总对"), lang("Ord.", "普通"),
+             lang("Time", "时间"), lang("Distr.", "干扰"), lang("Rev.", "修订"),
+             lang("Prem.", "前提"), lang("Stale", "误用"), lang("Read tokens", "读 token")]]
+    for key, en, cn in (("fixed_active", "Fixed, active", "固定，活动"), ("fixed_all", "Fixed, all", "固定，完整"),
+                        ("open_active", "Open, active", "开放，活动"), ("open_all", "Open, all", "开放，完整")):
+        if key == "open_active":
+            rows.append(r"\midrule")
+        t = data["totals"][key]
+        rows.append([lang(en, cn), hi(str(t["ok"])), *(t.get(k+"_ok", 0) for k in
+                     ("ordinary", "time", "distraction", "revision", "premise")), t.get("stale_bad", 0),
+                     f"{t['prompt_tokens']+t['completion_tokens']:,}"])
+    return table(rows, small=True)
+
+
+def view_effects(data: dict) -> str:
+    rows = [[lang("Difference", "差值"), lang("All", "总体正确"), lang("Time", "时间正确"),
+             lang("Other probes", "其余正确"), lang("Stale use", "误用")]]
+    for key, en, cn in (("fixed_open_active", "Fixed − open, active", "活动，固定减开放"),
+                        ("fixed_open_all", "Fixed − open, all", "完整，固定减开放"),
+                        ("fixed_history", "Add history, fixed", "固定，追加历史"),
+                        ("open_history", "Add history, open", "开放，追加历史"),
+                        ("interaction", "Interaction", "交互")):
+        cells = [lang(en, cn)]
+        for metric in ("overall", "time", "rest", "smr"):
+            r = data["effects"][metric][key]
+            cells.append(f"{display(r['pp'], 1, True)} [{display(r['lo'], 1)}, {display(r['hi'], 1)}]")
+        rows.append(cells)
+    return table(rows, small=True)
+
+
+def calendar_boundaries(data: dict) -> str:
+    rows = [[lang("Sample", "范围"), "$n$", lang("Day before", "前日"), lang("Change day", "当日"),
+             lang("Both days", "两天皆对"), lang("By report", "记录时间"),
+             lang("Net", "净增"), r"$\Delta$", "95\\% CI"]]
+    for split, label in LABEL.items():
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        for k, en, cn in (("all", "All", "全部"), ("same_day", "Same day", "同日"), ("delayed", "Delayed", "迟报")):
+            d = data[split][k]
+            p = d["pair"]
+            if p["a"]-p["b"] != d["won"]-d["lost"]:
+                raise ValueError("Changed count of boundary pairs")
+            vals = [label + r"\quad " + lang(en, cn), p["den"], d["valid_before"], d["valid_on"],
+                    p["a"], p["b"], str(p["a"]-p["b"]).replace("-", "−"), display(float(p["pp"]), 2, True),
+                    interval({"ci": [float(p["lo"]), float(p["hi"])]}, 2)]
+            rows.append([hi(str(x)) for x in vals] if k == "all" else vals)
+    return table(rows, small=True)
+
+
+def calendar_trial(data: dict) -> str:
+    rows = [[lang("Time cue", "时间说法"), lang("Current", "当前对"), lang("Original", "原执行"),
+             lang("Recomputed", "重算日期"), lang("Win / loss", "新增 / 丢失"),
+             r"$\Delta$", "95\\% CI"]]
+    for model, label in (("qwen", "Qwen"), ("phi", "Phi")):
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        for k, en, cn in (("iso", "ISO date", "年月日"), ("days", "Days ago", "精确天数"),
+                          ("approx", "About weeks", "约几周前"), ("absent", "Recently", "最近")):
+            d = data[model][k]
+            if d["den"] != 120 or d["clusters"] != 60 or d["gain"]-d["loss"] != d["a"]-d["b"]:
+                raise ValueError("Changed matched calendar design")
+            vals = [label + r"\quad " + lang(en, cn), d["base_current"], d["b"], d["a"],
+                    f"{d['gain']} / {d['loss']}", display(float(d["pp"]), 1, True),
+                    interval({"ci": [float(d["lo"]), float(d["hi"])]})]
+            rows.append([hi(str(x)) for x in vals] if k == "days" else vals)
+    return table(rows, small=True)
+
+
+def recovery_scores(data: dict) -> str:
+    rows = [[lang("Outcome", "指标"), "n", "Nev.", "Sel.", lang("Retry", "补读"),
+             lang("vs. Never", "较 Never"), lang("vs. Sel.", "较 Sel.")]]
+
+    def delta(c):
+        return display(float(c["pp"]), 1, True) + " " + interval({"ci": [float(c[k]) for k in ("lo", "hi")]})
+
+    for key, title in (("test", "A"), ("replication", "R"), ("phi", "R · Phi")):
+        if len(rows) > 1:
+            rows.append(r"\midrule")
+        names = [("fir", "FIR", "FIR"), ("spurious", "Extra", "误填"), ("start", "Initial", "初写错误")]
+        if key != "phi":
+            names.extend([("overall", "Correct", "答对"), ("smr", "Misuse", "误用")])
+        for metric, en, zh in names:
+            stats = data[key]["paired"]
+            a, b = (stats[metric+"_"+m] for m in (NEVER, SL))
+            if a["a"] != b["a"] or a["den"] != b["den"]:
+                raise ValueError("Inconsistent recovery counts")
+            rows.append([title + r"\enspace " + lang(en, zh), f"{a['den']:,}", a["b"], b["b"],
+                         hi(str(a["a"])), delta(a), delta(b)])
+    return table(rows, small=True)
+
+
+def recovery_cost(data: dict) -> str:
+    rows = [["", lang("Reread", "重读"), lang("Added", "补写"), lang("Filler", "闲聊"), "W",
+             lang("W in", "写入"), lang("W out", "写出"), "R", lang("R in", "读入"), lang("R out", "读出")]]
+    for key, title in (("test", "A"), ("replication", "R"), ("phi", "R · Phi")):
+        s = data[key]["second"]
+        t = data[key]["totals"]["stateledger_recover"]
+        rows.append([title, s["second"], s["accepted"], s.get("filler", 0)]
+                    + [f"{t[side+'_'+k]:,}" for side in ("write", "read")
+                       for k in ("calls", "prompt_tokens", "completion_tokens")])
+    return table(rows, small=True)
+
+
+def named_scores(data: dict) -> str:
+    rows = [["", lang("Added", "补写"), lang("Match", "命中"), "FIR", lang("Extra", "误填"),
+             lang("FIR vs. Never", "活动错误差"), lang("Extra vs. Never", "误填差")]]
+
+    def delta(c):
+        return display(float(c["pp"]), 2, True) + "  " + interval({"ci": [float(c[k]) for k in ("lo", "hi")]}, 2)
+
+    for key, title in (("test", "A · Qwen"), ("replication", "R · Qwen"), ("phi", "R · Phi")):
+        s = data[key]["second"]
+        effects = data[key]["named_effect"]
+        a, b = (effects[k+"_"+NEVER] for k in ("fir", "spurious"))
+        rows.append([title, s["names"], s["names_matched"], a["a"], b["a"], delta(a), delta(b)])
+    return table(rows, small=True)
+
+
+def cost_bands(data: dict) -> str:
+    """Show point-estimate minima for a log scale from 0.05 to 50, with labels at crossings."""
+    from fractions import Fraction
+    from math import log10
+    styles = {"stateledger_recover": ("Warm", lang("Retry", "完整补读")),
+              "names_only": ("Teal", lang("Two attributes", "限两类属性")),
+              NEVER: ("Cold", "Never"), SL: ("Ink", "Selective")}
+
+    def x(value):
+        return 21 + 46 * log10(20 * float(value))
+
+    out = [r"\begin{center}",
+           r"\begin{tikzpicture}[x=1mm,y=1mm,inner sep=0pt,font=\sffamily\fontsize{10}{11}\selectfont]",
+           r"\node[anchor=west,text=Ink] at (0,52) {\lang{Lowest weighted error count by relative cost $\lambda$}{不同误填权重 $\lambda$ 下，加权错误数最少的策略}};"]
+    for tick in (0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50):
+        v = x(tick)
+        out += [rf"\draw[Rule] ({v:.3f},-4)--({v:.3f},44);",
+                rf"\node[anchor=north,text=Muted] at ({v:.3f},-5) {{{tick}}};"]
+    for (key, label), y in zip((("test", "A · Qwen"), ("replication", "R · Qwen"), ("phi", "R · Phi")),
+                               (34, 17, 0), strict=True):
+        out.append(rf"\node[anchor=west,text=Ink,font=\sffamily\bfseries\small] at (0,{y}) {{{label}}};")
+        regions = data[key]["regions"]
+        positions = [21] + [x(Fraction(r["from"])) for r in regions[1:]] + [159]
+        for i, pair in enumerate(regions):
+            a, b = positions[i:i+2]
+            method, = pair["methods"]
+            if b - a < 16:
+                raise ValueError("Reinspect labels on narrow decision bands")
+            color, title = styles[method]
+            out += [rf"\fill[{color}] ({a:.3f},{y-4}) rectangle ({b:.3f},{y+4});",
+                    rf"\node[white,font=\sffamily\bfseries\small] at ({(a+b)/2:.3f},{y}) {{{title}}};"]
+            if i:
+                number = display(float(Fraction(pair["from"])), 2)
+                out += [rf"\draw[Ink] ({a:.3f},{y+4})--({a:.3f},{y+5.7});",
+                        rf"\node[anchor=south,fill=white,text=Ink,inner sep=.6pt] at ({a:.3f},{y+5.7}) {{{number}}};"]
+    return "\n".join([*out, r"\end{tikzpicture}", r"\end{center}"])
+
+
 def generate(studies: dict, dest: Path, partial: bool = False) -> None:
     dest.mkdir(exist_ok=True, parents=True)
     outputs = {f"answers-{s}": answers(d) for s, d in studies.items()}
@@ -636,11 +949,26 @@ def generate(studies: dict, dest: Path, partial: bool = False) -> None:
     outputs.update(guard=guard_scores(studies), rating=rating(studies), decomposition=decomposition(studies),
                    trial=review_trial(studies), risk=risk(studies))
     outputs["intensity"] = intensity(studies, EVIDENCE)
+    if set(studies) == {"test", "replication"}:
+        outputs.update(retention(EVIDENCE))
     if "replication" in studies:
+        outputs["brief"] = brief(studies["replication"])
         grouped = audit(EVIDENCE / "primary-trace.jsonl.xz")
         outputs["question_mix"] = question_mix(studies, grouped)
         outputs["mix_plot"] = mix_plot(grouped["replication"])
     if not partial:
+        writer = load("phi-scores")
+        policy = load("policy")
+        recovered = load("recovery")
+        outputs.update(recovery_scores=recovery_scores(recovered), recovery_cost=recovery_cost(recovered))
+        outputs.update(named_scores=named_scores(recovered), cost_bands=cost_bands(load("recovery_costs")))
+        stores = load("views")
+        outputs.update(views=views(stores), view_effects=view_effects(stores))
+        outputs.update(policy_control=policy_control(policy), policy_cost=policy_cost(policy), policy_mix=policy_mix(policy))
+        outputs["policy_partition"] = policy_partition(policy["result"]["qwen"]["totals"])
+        outputs.update(calendar_boundaries=calendar_boundaries(load("boundaries")),
+                       calendar_trial=calendar_trial(load("calendar")))
+        outputs.update(writer_resources=writer_resources(writer), writer_effects=writer_effects(writer))
         outputs.update(lme=lme_table(load("lme-scores")), stale=stale_table(load("stale-scores")),
                        external=transfer_budget(load("lme-usage"), load("stale-usage")),
                        wording=wording(), contrast=contrast(), timing=timing(), evidence_pairs=evidence_pairs())
@@ -650,6 +978,15 @@ def generate(studies: dict, dest: Path, partial: bool = False) -> None:
     print(f"{len(outputs)} report elements written to {dest}")
 
 
+def compare_tables(expected: Path, rebuilt: Path) -> None:
+    names = {f.name for f in expected.glob("*.tex")} | {f.name for f in rebuilt.glob("*.tex")}
+    changed = [name for name in sorted(names) if not (expected / name).is_file()
+               or not (rebuilt / name).is_file() or (expected / name).read_bytes() != (rebuilt / name).read_bytes()]
+    if changed or not names:
+        raise ValueError(f"Missing, obsolete or changed report elements: {changed}")
+    print(f"All {len(names)} checked-in report elements match the evidence byte for byte")
+
+
 def main():
     global EVIDENCE
     parser = argparse.ArgumentParser(description=__doc__)
@@ -657,13 +994,19 @@ def main():
     parser.add_argument("--partial", action="store_true", help="Preview primary tables only")
     parser.add_argument("--dest", type=Path, default=OUTPUT)
     parser.add_argument("--split", choices=tuple(LABEL))
+    parser.add_argument("--check", action="store_true", help="Compare with generated elements without overwriting them")
     args = parser.parse_args()
     if (args.partial or args.split) and args.dest.resolve() == OUTPUT.resolve():
         parser.error("Use --dest for a partial preview")
     EVIDENCE = args.evidence
     check_hashes(EVIDENCE)
     studies = {s: study(EVIDENCE, s) for s in ([args.split] if args.split else LABEL)}
-    generate(studies, args.dest, args.partial or bool(args.split))
+    if args.check:
+        with tempfile.TemporaryDirectory() as temp:
+            generate(studies, Path(temp), args.partial or bool(args.split))
+            compare_tables(args.dest, Path(temp))
+    else:
+        generate(studies, args.dest, args.partial or bool(args.split))
 
 
 if __name__ == "__main__":

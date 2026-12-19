@@ -55,6 +55,9 @@ h3 {font-size:15px;font-weight:600}
 .rewind input {accent-color:var(--sea);cursor:ew-resize;margin:8px 0 0;padding:0;width:100%}
 .compare {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:6px 0 9px;padding:9px 12px;background:var(--pale)}
 .compare b {display:block;font-size:15px}
+.compare.guided {grid-template-columns:repeat(3,minmax(0,1fr))}
+.compare.guided>div {min-width:0;overflow-wrap:anywhere}
+@media(max-width:580px) {.compare.guided{grid-template-columns:1fr}.compare.guided>div+div{border:none;padding-left:0}}
 .compare>div+div {border-left:1px solid var(--line);padding-left:12px}
 #atMessage {margin:5px 0;font-size:14px;line-height:1.48}
 .costs {overflow-x:auto}
@@ -121,6 +124,8 @@ footer {border-top:1px solid var(--line);padding:15px 0;color:var(--muted);font-
 const $ = id => document.getElementById(id)
 const records = JSON.parse($("data").textContent)
 const all = records.flatMap(d => d.questions.map(q => ({d,q})))
+const followups = all.some(({q})=>q.extra)
+const retried = all.some(({q})=>q.retry)
 const safe = x => String(x ?? "—").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")
 let en = new URLSearchParams(location.search).get("lang") === "en"
 const l = (cn, english) => en ? english : cn
@@ -142,6 +147,11 @@ const modeTest = {
   riskdiff:q=>Object.values(q.answers).some(r=>r.risk && r.used_stale !== (r.risk==="S")),
   abstain:q=>q.answers.stateledger.risk==="U" && q.gold!=="UNKNOWN",
   recovery:q=>q.guard==="full_context", old:q=>q.answers.llm_free.used_stale,
+  retry:q=>q.retry && q.retry.correct!==q.answers.stateledger_never.correct,
+  filler:q=>q.fillerAddition,
+  guided:q=>q.extra && q.extra.policy.correct!==q.answers.llm_free.correct,
+  reworded:q=>q.extra && q.extra.wording.stateledger.correct!==q.answers.stateledger.correct,
+  history:q=>q.extra && ["open","fixed"].some(m=>q.extra.views[m+"_all"].correct!==q.extra.views[m+"_active"].correct),
   correction:q=>q.type.includes("correction"), withdrawal:q=>q.type.includes("withdrawal"),
   asof:q=>q.type==="as_of", distractor:q=>q.type.includes("_robust"), premise:q=>q.type==="premise"
 }
@@ -173,6 +183,11 @@ function labels(){
     risk:l("旧值风险题复核","Stale-risk reviews"),riskdiff:l("旧值误用判决有分歧","Disputed stale use"),
     abstain:l("有答案时 Selective 弃答","Selective abstains despite a known answer"),
     recovery:l("回读策略切换至原文","Guard routed to transcript"),old:l("B3 误用旧值","Stale value used by B3"),
+    ...(retried?{retry:l("写入补读后正误变化","Second-read flips vs. Never"),
+                 filler:l("所问属性曾从闲聊补写","Field added from small talk")} : {}),
+    ...(followups?{guided:l("R · 改写 B3 指令后正误变化","R · B3 instruction flips"),
+                   reworded:l("R · 改写问句后正误变化","R · Selective rewording flips"),
+                   history:l("R · 加入历史后正误变化","R · Flips with history")} : {}),
     correction:l("纠错","Correction"),withdrawal:l("撤回证据","Withdrawal"),asof:l("指定日期","As of date"),distractor:l("过去、假设或他人","Non-updating mentions"),premise:l("含错误前提","False premise")})
 }
 function key({d,q}){
@@ -184,7 +199,9 @@ function refresh(){
     if($("style").value && $("style").value!==d.style) return false
     if($("split").value && $("split").value!==d.split) return false
     if(!modeTest[$("mode").value](q)) return false
-    return !text || [q.id,q.question,q.slot,q.gold,q.type,...Object.values(q.answers).map(r=>r.answer)].join(" ").toLowerCase().includes(text)
+    if(!text) return true
+    const bonus=q.extra?[q.extra.policy,...Object.values(q.extra.views),...Object.values(q.extra.wording)]:[]
+    return [q.id,q.question,q.slot,q.gold,q.type,q.extra?.question,q.retry?.answer,q.restricted?.answer,...Object.values(q.answers).concat(bonus).map(r=>r.answer)].join(" ").toLowerCase().includes(text)
   })
   $("numbers").textContent=matches.length.toLocaleString()+" / "+all.length.toLocaleString()+l(" 题"," questions")
   $("list").innerHTML=matches.map((r,i)=>'<button class="q" data-index="'+i+'"><span class="row small">'+safe(key(r))+marker(r.q.answers.stateledger.correct)+'</span>'+safe(r.q.question)+'</button>').join("") ||
@@ -206,6 +223,11 @@ function renderStep(t,q){
     const value=decision.should_apply===false?l("放弃写入","Vetoed"):short(decision.event||candidate)
     html+=line(l("M4 裁决","M4 review"),value)
   }
+  if(t.retry) {
+    const out=t.retry.response
+    html+=line(l("另测补读","Retry study"),(t.retry.decision==="accepted"?l("补写","Added"):l("未写入","Skipped"))+
+      (out.slot?" · "+out.slot+" · "+String(out.value??""):""))
+  }
   html+=disclosure(l("本轮原始记录","Turn details"),json(t))+"</div>"
   return html
 }
@@ -221,7 +243,7 @@ function answer(m,r,prime=false){
        (r.correct!==r.review?'　'+l("与原判不同","Differs from initial grade"):"")+'</div>':"")+
     (r.risk?'<div class="meta">'+l("旧值复核 · Codex","Stale-use check · Codex")+' #'+safe(r.risk_id)+'　'+decision[r.risk]+
        (r.used_stale !== (r.risk==="S")?'　'+l("误用判定与原判不同","Stale-use label differs"):"")+'</div>':"")+
-    disclosure(l("判分理由","Judge rationale"),'<small>'+safe(r.reason||l("未记录","No rationale"))+'</small>')+'</div>'
+    (r.reason?disclosure(l("判分理由","Judge rationale"),'<small>'+safe(r.reason)+'</small>'):"")+'</div>'
 }
 function costs(usage){
   const rows=Object.entries(names).map(([m,title])=>{
@@ -231,6 +253,40 @@ function costs(usage){
   return '<div class="costs"><table><thead><tr><th>'+l("方法","Method")+'</th><th>W</th><th>W-in</th><th>W-out</th><th>R</th><th>R-in</th><th>R-out</th></tr></thead><tbody>'+
     rows.join("")+'</tbody></table></div><p class="note">'+
     l("W 和 R 分别表示整段对话的写入和读取请求数，含向量批次和缓存。in 与 out 为输入和输出 token。","W and R count write and read requests across this dialogue, including embedding batches and cached calls. In and out count tokens.")+'</p>'
+}
+function followupResults(d,q){
+  const e=q.extra
+  if(!e && !q.retry) return ""
+  const fold=(key,title,body)=>'<details id="'+key+'Panel"'+($("mode").value===key?" open":"")+'><summary>'+safe(title)+'</summary>'+body+'</details>'
+  const hint=s=>'<p class="note">'+s+'</p>'
+  const labels={fixed_active:l("固定 · 活动","Fixed · Active"),fixed_all:l("固定 · 全部","Fixed · All"),
+                open_active:l("开放 · 活动","Open · Active"),open_all:l("开放 · 全部","Open · All")}
+  const tries=d.steps.filter(t=>t.retry), added=tries.filter(t=>t.retry.decision==="accepted")
+  const details=added.map(t=>{
+    const r=t.retry.response
+    const label=fmtTurn(t.turn)+" · "+r.slot+" · "+r.value
+    return '<p><b>'+safe(label)+'</b>'+(t.reference.type==="filler"?' <b class="bad">'+l("闲聊","Filler")+'</b>':"")+
+      '<br>'+safe(t.user)+'</p>'
+  }).join("")
+  const supplement='<h2>'+l("补充实验","Follow-up studies")+'</h2>'
+  const retry=q.retry?fold($("mode").value==="filler"?"filler":"retry",l("空候选补读与直接执行","Second pass vs. direct execution"),
+    hint(l("写入时若抽取为空，补读一次。本段补读 "+tries.length+" 轮，补写 "+added.length+" 条。第三种方法只允许补写城市和雇主。",
+           "Retry rereads empty turns during writing. "+tries.length+" reread, "+added.length+" additions in this dialogue. The third method limits additions to city and employer."))+
+    answer("Never",q.answers.stateledger_never)+answer(l("补读","Retry"),q.retry)+(q.restricted?answer(l("仅补城市和雇主","City and employer only"),q.restricted):"")+details):""
+  if(!e) return supplement+retry
+  return supplement+retry+
+    fold("guided",l("只改 B3 写入说明","Change only B3 writing instructions"),
+      hint(l("上方时间滑块同时显示 B3-P 的当前值。B3-P 使用与 B3 相同的动作与读法。","B3-P keeps the original actions and reader. Move the slider above to compare its stored current value."))+
+      answer("B3",q.answers.llm_free)+answer("B3-P",e.policy)+disclosure(l("B3-P 版本","B3-P records"),json(d.guided[q.slot]||[])))+
+    fold("reworded",l("同一段历史，换一种问法","Reword the question"),
+      '<p><b>'+safe(e.question)+'</b></p>'+
+      hint(l("沿用原题标签。辅助读法通过检索原始问题模板补充属性和意图。","The reference stays fixed. The assisted reader uses canonical question templates to help identify the attribute and intent."))+
+      (e.concern?'<p class="bad">'+l("措辞复核提示可能有歧义。","This phrasing was flagged as potentially ambiguous.")+'</p>':"")+
+      Object.entries(e.wording).map(([m,r])=>answer(m==="assisted"?l("辅助读法","Assisted"):names[m],r)).join(""))+
+    fold("history",l("同一回答器，改变可见版本","Compare active and complete records"),
+      hint(l("两种写入器各提供活动记录或全部版本。统一使用记录日和通用回答器，未使用 M3。","Each store supplies active or all records. Both use recording dates and a generic reader without M3."))+
+      Object.entries(e.views).map(([m,r])=>answer(labels[m],r)).join("")+
+      disclosure(l("开放主题账本 · 会话编号从 1 起算","Open ledger · sessions start at 1"),json(d.openStore)))
 }
 function view({d,q}){
   const ev=q.evidence, vs=d.records[q.slot]||[], source=ev.supporting_record?.source_turn
@@ -242,7 +298,7 @@ function view({d,q}){
   const rewind='<div class="rewind"><div class="row"><label for="at"><b>'+l("回到某一轮，重读同一个问题","Read the same question after a given turn")+'</b></label><output id="valueAt" for="at"></output></div>'+
     '<input type="range" id="at" min="0" max="'+(d.steps.length-1)+'" value="'+(d.steps.length-1)+'">'+
     '<p id="atMessage"></p><div id="compare" class="compare"></div><small>'+
-    l("上方两列为该轮之后的当前值。M3 按问题意图另查历史。下方账本和生成回答取自对话结束时。","These two values are current immediately after this turn. M3 can also resolve historical questions. The records and answers below use the complete history.")+'</small></div>'
+    l("上方显示该轮之后的当前值。M3 按问题意图另查历史。下方账本和回答取自对话结束时。","Values above are current immediately after this turn. M3 can also resolve historical questions. The records and answers below use the complete history.")+'</small></div>'
   const detail='<section><h2>'+l("01　相关用户发言","01　Relevant user turns")+'</h2>'+
     shown.map(t=>renderStep(t,q)).join("")+
     disclosure(l("查看完整对话","Full conversation")+" · "+d.steps.length,d.steps.map(t=>'<p><b>'+fmtTurn(t.turn)+'　'+safe(t.time)+'</b></p><p>'+safe(t.user)+'</p><p class="note">'+safe(t.assistant)+'</p>').join("<hr>"))+
@@ -267,6 +323,7 @@ function view({d,q}){
     ["llm_free","full_context","rag"].map(m=>answer(names[m],q.answers[m])).join("")+
     disclosure(l("另外五种方法","Five more methods"),Object.keys(names).slice(4).map(m=>answer(names[m],q.answers[m])).join(""))+
     disclosure(l("本段对话的调用与 token","Requests and tokens for this dialogue"),costs(d.usage))+
+    followupResults(d,q)+
     '<h2>'+l("判分所用的参考值","Scoring references")+'</h2><p class="note">'+l("过期值　","Stale　")+safe(q.stale.join(", ")||"—")+
     '</p><p class="note">'+l("干扰值　","Distractors　")+safe(q.wrong.join(", ")||"—")+'</p>'+
     '<p class="note">'+l("NONE 表示明确没有，UNKNOWN 表示没有足够证据。统计沿用原判，复核不改分。","NONE means explicit absence. UNKNOWN means insufficient evidence. The reported scores retain the original judgments.")+'</p>'+
@@ -300,7 +357,9 @@ function show(index){
     const active=store=>(store[r.q.slot]||[]).filter(v=>v.source_turn<=at &&
       (v.closed_turn==null||at<v.closed_turn) && v.status!=="needs_review").at(-1)?.value||"UNKNOWN"
     const caption=l(" · 当前值"," · Current")
-    $("compare").innerHTML=mini("Selective"+caption,active(r.d.records))+mini("B3"+caption,active(r.d.others.llm_free))
+    $("compare").classList.toggle("guided",!!r.d.guided)
+    $("compare").innerHTML=mini("Selective"+caption,active(r.d.records))+mini("B3"+caption,active(r.d.others.llm_free))+
+      (r.d.guided?mini("B3-P"+caption,active(r.d.guided)):"")
   }
   $("at").oninput=displaySnapshot
   displaySnapshot()

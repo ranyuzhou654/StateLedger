@@ -301,6 +301,38 @@ def intervention_sources(directory: Path, tag: str) -> list:
     return files + [run / name for name in extra]
 
 
+def check_continuations(rows: list, spec: dict) -> None:
+    methods = {"llm_free", "full_context", "stateledger_never", "stateledger"}
+    conditions = {"temporal_negation", "correction", "evidence_withdrawal"}
+    required = {"all", "pairs", "existence", "pairs_full", "existence_full",
+                "current", "ever", "keep", "change"} | conditions
+    if set(spec) != required:
+        raise ValueError("Incomplete continuation analysis")
+    for key, table in spec.items():
+        baseline = "full_context" if key.endswith("_full") else "llm_free"
+        if table["against"] != baseline or set(table["methods"]) != methods:
+            raise ValueError(f"Wrong comparison for continuation endpoint {key}")
+    groups = defaultdict(list)
+    for row in rows:
+        if any(row[m] not in ("0", "1") for m in methods):
+            raise ValueError("Nonbinary continuation outcome")
+        groups[row["group"]].append(row)
+    if len(groups) != 60 or len({r["probe"] for r in rows}) != len(rows):
+        raise ValueError("Repeated probes or missing source histories")
+    # Counts alone would accept two copies of a keep branch with distinct IDs.
+    for group, block in groups.items():
+        families = {r["family"] for r in block}
+        other = families - {"historical", "existence"}
+        if len(other) != 1 or not other <= {"third_party", "hypothetical"}:
+            raise ValueError(f"Ambiguous distractor in {group}")
+        expected = set(product({"existence"}, conditions, {"current", "ever"}))
+        expected.update(product(other | {"historical"}, {"keep", "change"}, {"current"}))
+        actual = {(r["family"], r["condition"], r["query"]) for r in block}
+        if (len(block) != len(expected) or actual != expected or
+                any(len({r["slot"] for r in block if r["family"] == f}) != 1 for f in families)):
+            raise ValueError(f"Unmatched continuation branches in {group}")
+
+
 def collapse_sets(rows: list, methods: list, existence: bool) -> list:
     """A continuation unit only passes when all its branch answers pass."""
     sets = defaultdict(list)
@@ -452,6 +484,40 @@ def check_usage(usage: dict, extraction: dict, history_count: int, questions: in
             raise ValueError(f"Call count mismatch for {m}")
 
 
+def check_transfer(record: dict, budget: dict, rows: list, usage: dict, tag: str) -> None:
+    """Reconcile the tokenized inputs, complete score grid and external model run."""
+    cfg = record["config"]
+    limits = (160, 512) if tag == "lme" else (2048, 1024)
+    ids = {r["id"] for r in rows}
+    dim = {"qa"} if tag == "lme" else {"dim1", "dim2", "dim3"}
+    raw_dims = {"qa": "qa", "SR": "dim1", "PR": "dim2", "IPA": "dim3"}
+    coords = {(r["id"], raw_dims[r.get("dimension", "qa")]) for r in rows}
+    if (coords != set(product(ids, dim)) or len(coords) != len(rows) or cfg["n"] != len(ids)
+            or set(cfg["uids"]) != ids or len(cfg["uids"]) != len(ids)
+            or cfg["dataset"] != tag or cfg["phase"] != "main" or cfg["temperature"] != 0
+            or (cfg["answer_max_tokens"], cfg["extract_max_tokens"]) != limits
+            or cfg["data_sha256"] != budget["input_sha256"] or record["judge"] != "gemini-3.1-flash-lite"):
+        raise ValueError(f"Inconsistent input or evaluation grid on {tag}")
+    if (set(record["answers"]) != set(cfg["methods"])
+            or set(cfg["methods"]) != set(usage) - {"full_context"}):
+        raise ValueError(f"Unexpected prediction methods on {tag}")
+    for m, a in record["answers"].items():
+        capped = {(x["uid"], x["dim"]) for x in a["capped"]}
+        if (m != a["method"] or a["model"] != cfg["model"] or len(capped) != a["max_length_outputs"]
+                or len(capped) != len(a["capped"]) or not capped <= coords
+                or (a["answer_max_tokens"], a["extract_max_tokens"]) != limits
+                or any(len(a[k]) != 64 for k in ("answers_sha256", "verdicts_sha256"))):
+            raise ValueError(f"Unexpected length or method on {tag}/{m}")
+        if m in ("all_user", "untruncated"):
+            expected = budget[m]
+            if (expected["capped"] or expected["items"] != len(rows) or a["max_input_tokens"] != expected["maximum"]
+                    or usage[m]["generation"]["prompt_tokens"] != expected["retained"]):
+                raise ValueError(f"Truncated or changed input on {tag}/{m}")
+    for field, part in (("index", "indexing"), ("query", "query")):
+        if usage["rag"][part]["prompt_tokens"] != budget[field]["retained"]:
+            raise ValueError(f"Changed retrieval token count on {tag}/{field}")
+
+
 def check_timing(data: dict) -> None:
     cfg = data["config"]
     if set(cfg["methods"]) != set(data["methods"]) or len(data["methods"]) != 9 or cfg["warm_repeats"] != 3:
@@ -491,6 +557,8 @@ def overlap(rows: list) -> dict:
 def verify_grouped(directory: Path, tag: str) -> None:
     rows = read_csv(directory / f"{tag}.csv")
     spec = json.loads((directory / f"{tag}-scores.json").read_text())
+    if tag == "contrast":
+        check_continuations(rows, spec)
     if tag in ("lme", "lme_replay", "stale"):
         usage = json.loads((directory / f"{tag}-usage.json").read_text())
         extraction = json.loads((directory / f"{tag}-extraction.json").read_text())
@@ -498,6 +566,11 @@ def verify_grouped(directory: Path, tag: str) -> None:
             raise ValueError(f"Missing costs for {tag}")
         check_usage(usage, extraction, len({r["id"] for r in rows}), len(rows))
     if tag in ("lme", "stale"):
+        record = json.loads((directory / f"{tag}-run.json").read_text())
+        inputs = json.loads((directory / "input-budget.json").read_text())
+        if {record["config"][k] for k in ("model", "embed")} != set(inputs["models"]):
+            raise ValueError(f"Different input models for {tag}")
+        check_transfer(record, inputs["lengths"][tag], rows, usage, tag)
         print(tag, "retrieval and ledger partitions", overlap(rows))
     if tag.endswith("_misuse"):
         check_misuse(rows, read_csv(directory / "stale-use-audit.csv"))
@@ -531,8 +604,10 @@ def verify_grouped(directory: Path, tag: str) -> None:
                 subset = [r for r in rows if r["type"] in ("correction", "ever_after_correction", "evidence_withdrawal")]
             if key == "abstain":
                 subset = [r for r in rows if int(r["known"])]
-        if key in ("pairs", "existence"):
-            subset = collapse_sets(rows, methods, key == "existence")
+        if key in ("pairs", "existence", "pairs_full", "existence_full"):
+            subset = collapse_sets(rows, methods, key.startswith("existence"))
+        if tag == "contrast" and key in {r["condition"] for r in rows}:
+            subset = [r for r in rows if r["condition"] == key]
         if tag == "contrast" and key in ("current", "ever"):
             subset = [r for r in rows if r["family"] == "existence" and r["query"] == key]
         if key == "answerable":

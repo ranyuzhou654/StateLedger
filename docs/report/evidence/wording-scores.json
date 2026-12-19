@@ -1,0 +1,1006 @@
+{
+  "all": {
+    "n": 784,
+    "groups": 60,
+    "methods": {
+      "stateledger": {
+        "num": 622,
+        "den": 784,
+        "pct": 79.337,
+        "ci": [
+          76.373,
+          82.206
+        ]
+      },
+      "llm_free": {
+        "num": 518,
+        "den": 784,
+        "pct": 66.071,
+        "ci": [
+          63.613,
+          68.521
+        ]
+      },
+      "full_context": {
+        "num": 577,
+        "den": 784,
+        "pct": 73.597,
+        "ci": [
+          70.361,
+          76.744
+        ]
+      },
+      "assisted": {
+        "num": 697,
+        "den": 784,
+        "pct": 88.903,
+        "ci": [
+          86.079,
+          91.56
+        ]
+      },
+      "stateledger_original": {
+        "num": 705,
+        "den": 784,
+        "pct": 89.923,
+        "ci": [
+          87.072,
+          92.643
+        ]
+      },
+      "llm_free_original": {
+        "num": 521,
+        "den": 784,
+        "pct": 66.454,
+        "ci": [
+          63.889,
+          69.036
+        ]
+      },
+      "full_context_original": {
+        "num": 608,
+        "den": 784,
+        "pct": 77.551,
+        "ci": [
+          74.515,
+          80.476
+        ]
+      }
+    },
+    "against": "stateledger",
+    "deltas": {
+      "llm_free": {
+        "num": -104,
+        "den": 784,
+        "pct": -13.265,
+        "ci": [
+          -17.035,
+          -9.458
+        ],
+        "p_flip": 9.528193345431646e-09,
+        "gained": 89,
+        "lost": 193
+      },
+      "full_context": {
+        "num": -45,
+        "den": 784,
+        "pct": -5.74,
+        "ci": [
+          -9.923,
+          -1.421
+        ],
+        "p_flip": 0.013342151614747166,
+        "gained": 109,
+        "lost": 154
+      },
+      "assisted": {
+        "num": 75,
+        "den": 784,
+        "pct": 9.566,
+        "ci": [
+          7.412,
+          11.788
+        ],
+        "p_flip": 4.547473508864641e-13,
+        "gained": 77,
+        "lost": 2
+      },
+      "stateledger_original": {
+        "num": 83,
+        "den": 784,
+        "pct": 10.587,
+        "ci": [
+          8.115,
+          13.049
+        ],
+        "p_flip": 1.3812950783176348e-11,
+        "gained": 91,
+        "lost": 8
+      },
+      "llm_free_original": {
+        "num": -101,
+        "den": 784,
+        "pct": -12.883,
+        "ci": [
+          -17.032,
+          -8.734
+        ],
+        "p_flip": 1.5597949953871648e-07,
+        "gained": 97,
+        "lost": 198
+      },
+      "full_context_original": {
+        "num": -14,
+        "den": 784,
+        "pct": -1.786,
+        "ci": [
+          -5.57,
+          2.12
+        ],
+        "p_flip": 0.4009790888220124,
+        "gained": 115,
+        "lost": 129
+      }
+    }
+  },
+  "fresh": {
+    "n": 784,
+    "groups": 60,
+    "methods": {
+      "stateledger": {
+        "num": 622,
+        "den": 784,
+        "pct": 79.337,
+        "ci": [
+          76.373,
+          82.206
+        ]
+      },
+      "llm_free": {
+        "num": 518,
+        "den": 784,
+        "pct": 66.071,
+        "ci": [
+          63.613,
+          68.521
+        ]
+      },
+      "full_context": {
+        "num": 577,
+        "den": 784,
+        "pct": 73.597,
+        "ci": [
+          70.361,
+          76.744
+        ]
+      },
+      "assisted": {
+        "num": 697,
+        "den": 784,
+        "pct": 88.903,
+        "ci": [
+          86.079,
+          91.56
+        ]
+      },
+      "stateledger_original": {
+        "num": 705,
+        "den": 784,
+        "pct": 89.923,
+        "ci": [
+          87.072,
+          92.643
+        ]
+      },
+      "llm_free_original": {
+        "num": 521,
+        "den": 784,
+        "pct": 66.454,
+        "ci": [
+          63.889,
+          69.036
+        ]
+      },
+      "full_context_original": {
+        "num": 608,
+        "den": 784,
+        "pct": 77.551,
+        "ci": [
+          74.515,
+          80.476
+        ]
+      }
+    },
+    "against": "stateledger",
+    "deltas": {
+      "llm_free": {
+        "num": -104,
+        "den": 784,
+        "pct": -13.265,
+        "ci": [
+          -17.035,
+          -9.458
+        ],
+        "p_flip": 9.528193345431646e-09,
+        "gained": 89,
+        "lost": 193
+      },
+      "full_context": {
+        "num": -45,
+        "den": 784,
+        "pct": -5.74,
+        "ci": [
+          -9.923,
+          -1.421
+        ],
+        "p_flip": 0.013342151614747166,
+        "gained": 109,
+        "lost": 154
+      },
+      "assisted": {
+        "num": 75,
+        "den": 784,
+        "pct": 9.566,
+        "ci": [
+          7.412,
+          11.788
+        ],
+        "p_flip": 4.547473508864641e-13,
+        "gained": 77,
+        "lost": 2
+      },
+      "stateledger_original": {
+        "num": 83,
+        "den": 784,
+        "pct": 10.587,
+        "ci": [
+          8.115,
+          13.049
+        ],
+        "p_flip": 1.3812950783176348e-11,
+        "gained": 91,
+        "lost": 8
+      },
+      "llm_free_original": {
+        "num": -101,
+        "den": 784,
+        "pct": -12.883,
+        "ci": [
+          -17.032,
+          -8.734
+        ],
+        "p_flip": 1.5597949953871648e-07,
+        "gained": 97,
+        "lost": 198
+      },
+      "full_context_original": {
+        "num": -14,
+        "den": 784,
+        "pct": -1.786,
+        "ci": [
+          -5.57,
+          2.12
+        ],
+        "p_flip": 0.4009790888220124,
+        "gained": 115,
+        "lost": 129
+      }
+    }
+  },
+  "clear": {
+    "n": 494,
+    "groups": 60,
+    "methods": {
+      "stateledger": {
+        "num": 398,
+        "den": 494,
+        "pct": 80.567,
+        "ci": [
+          76.154,
+          84.679
+        ]
+      },
+      "llm_free": {
+        "num": 322,
+        "den": 494,
+        "pct": 65.182,
+        "ci": [
+          61.771,
+          68.463
+        ]
+      },
+      "full_context": {
+        "num": 379,
+        "den": 494,
+        "pct": 76.721,
+        "ci": [
+          72.785,
+          80.527
+        ]
+      },
+      "assisted": {
+        "num": 440,
+        "den": 494,
+        "pct": 89.069,
+        "ci": [
+          85.839,
+          92.133
+        ]
+      },
+      "stateledger_original": {
+        "num": 443,
+        "den": 494,
+        "pct": 89.676,
+        "ci": [
+          86.24,
+          92.944
+        ]
+      },
+      "llm_free_original": {
+        "num": 331,
+        "den": 494,
+        "pct": 67.004,
+        "ci": [
+          63.69,
+          70.332
+        ]
+      },
+      "full_context_original": {
+        "num": 403,
+        "den": 494,
+        "pct": 81.579,
+        "ci": [
+          78.311,
+          84.818
+        ]
+      }
+    },
+    "against": "stateledger",
+    "deltas": {
+      "llm_free": {
+        "num": -76,
+        "den": 494,
+        "pct": -15.385,
+        "ci": [
+          -20.445,
+          -10.225
+        ],
+        "p_flip": 6.016599591873728e-07,
+        "gained": 52,
+        "lost": 128
+      },
+      "full_context": {
+        "num": -19,
+        "den": 494,
+        "pct": -3.846,
+        "ci": [
+          -8.668,
+          1.222
+        ],
+        "p_flip": 0.16518881581714595,
+        "gained": 63,
+        "lost": 82
+      },
+      "assisted": {
+        "num": 42,
+        "den": 494,
+        "pct": 8.502,
+        "ci": [
+          5.835,
+          11.34
+        ],
+        "p_flip": 3.5390257835388184e-08,
+        "gained": 44,
+        "lost": 2
+      },
+      "stateledger_original": {
+        "num": 45,
+        "den": 494,
+        "pct": 9.109,
+        "ci": [
+          6.212,
+          12.165
+        ],
+        "p_flip": 4.7264620661735535e-08,
+        "gained": 50,
+        "lost": 5
+      },
+      "llm_free_original": {
+        "num": -67,
+        "den": 494,
+        "pct": -13.563,
+        "ci": [
+          -18.711,
+          -8.423
+        ],
+        "p_flip": 5.603867723635858e-06,
+        "gained": 55,
+        "lost": 122
+      },
+      "full_context_original": {
+        "num": 5,
+        "den": 494,
+        "pct": 1.012,
+        "ci": [
+          -3.937,
+          5.964
+        ],
+        "p_flip": 0.7506702540026708,
+        "gained": 71,
+        "lost": 66
+      }
+    }
+  },
+  "current": {
+    "n": 446,
+    "groups": 60,
+    "methods": {
+      "stateledger": {
+        "num": 362,
+        "den": 446,
+        "pct": 81.166,
+        "ci": [
+          77.556,
+          84.667
+        ]
+      },
+      "llm_free": {
+        "num": 307,
+        "den": 446,
+        "pct": 68.834,
+        "ci": [
+          66.143,
+          71.591
+        ]
+      },
+      "full_context": {
+        "num": 376,
+        "den": 446,
+        "pct": 84.305,
+        "ci": [
+          81.027,
+          87.444
+        ]
+      },
+      "assisted": {
+        "num": 402,
+        "den": 446,
+        "pct": 90.135,
+        "ci": [
+          87.082,
+          93.002
+        ]
+      },
+      "stateledger_original": {
+        "num": 402,
+        "den": 446,
+        "pct": 90.135,
+        "ci": [
+          86.937,
+          93.197
+        ]
+      },
+      "llm_free_original": {
+        "num": 306,
+        "den": 446,
+        "pct": 68.61,
+        "ci": [
+          65.76,
+          71.556
+        ]
+      },
+      "full_context_original": {
+        "num": 384,
+        "den": 446,
+        "pct": 86.099,
+        "ci": [
+          83.108,
+          88.964
+        ]
+      }
+    },
+    "against": "stateledger",
+    "deltas": {
+      "llm_free": {
+        "num": -55,
+        "den": 446,
+        "pct": -12.332,
+        "ci": [
+          -17.117,
+          -7.539
+        ],
+        "p_flip": 1.0163065724100306e-05,
+        "gained": 48,
+        "lost": 103
+      },
+      "full_context": {
+        "num": 14,
+        "den": 446,
+        "pct": 3.139,
+        "ci": [
+          -0.446,
+          6.652
+        ],
+        "p_flip": 0.11467189203540329,
+        "gained": 59,
+        "lost": 45
+      },
+      "assisted": {
+        "num": 40,
+        "den": 446,
+        "pct": 8.969,
+        "ci": [
+          6.532,
+          11.486
+        ],
+        "p_flip": 9.313225746154785e-10,
+        "gained": 40,
+        "lost": 0
+      },
+      "stateledger_original": {
+        "num": 40,
+        "den": 446,
+        "pct": 8.969,
+        "ci": [
+          6.321,
+          11.659
+        ],
+        "p_flip": 6.05359673500061e-09,
+        "gained": 43,
+        "lost": 3
+      },
+      "llm_free_original": {
+        "num": -56,
+        "den": 446,
+        "pct": -12.556,
+        "ci": [
+          -17.342,
+          -7.692
+        ],
+        "p_flip": 8.523397454496262e-06,
+        "gained": 48,
+        "lost": 104
+      },
+      "full_context_original": {
+        "num": 22,
+        "den": 446,
+        "pct": 4.933,
+        "ci": [
+          0.691,
+          9.152
+        ],
+        "p_flip": 0.030618147357927228,
+        "gained": 64,
+        "lost": 42
+      }
+    }
+  },
+  "smr": {
+    "n": 394,
+    "groups": 60,
+    "methods": {
+      "stateledger_smr": {
+        "num": 10,
+        "den": 394,
+        "pct": 2.538,
+        "ci": [
+          1.031,
+          4.276
+        ]
+      },
+      "llm_free_smr": {
+        "num": 78,
+        "den": 394,
+        "pct": 19.797,
+        "ci": [
+          15.873,
+          23.664
+        ]
+      },
+      "full_context_smr": {
+        "num": 70,
+        "den": 394,
+        "pct": 17.766,
+        "ci": [
+          14.031,
+          21.851
+        ]
+      },
+      "assisted_smr": {
+        "num": 8,
+        "den": 394,
+        "pct": 2.03,
+        "ci": [
+          0.783,
+          3.377
+        ]
+      },
+      "stateledger_original_smr": {
+        "num": 8,
+        "den": 394,
+        "pct": 2.03,
+        "ci": [
+          0.783,
+          3.377
+        ]
+      },
+      "llm_free_original_smr": {
+        "num": 74,
+        "den": 394,
+        "pct": 18.782,
+        "ci": [
+          15.567,
+          22.111
+        ]
+      },
+      "full_context_original_smr": {
+        "num": 49,
+        "den": 394,
+        "pct": 12.437,
+        "ci": [
+          9.091,
+          16.08
+        ]
+      }
+    },
+    "against": "stateledger_smr",
+    "deltas": {
+      "llm_free_smr": {
+        "num": 68,
+        "den": 394,
+        "pct": 17.259,
+        "ci": [
+          13.577,
+          20.918
+        ],
+        "p_flip": 9.549694368615746e-12,
+        "gained": 74,
+        "lost": 6
+      },
+      "full_context_smr": {
+        "num": 60,
+        "den": 394,
+        "pct": 15.228,
+        "ci": [
+          11.111,
+          19.549
+        ],
+        "p_flip": 1.4674697013106197e-09,
+        "gained": 69,
+        "lost": 9
+      },
+      "assisted_smr": {
+        "num": -2,
+        "den": 394,
+        "pct": -0.508,
+        "ci": [
+          -2.057,
+          0.758
+        ],
+        "p_flip": 0.75,
+        "gained": 2,
+        "lost": 4
+      },
+      "stateledger_original_smr": {
+        "num": -2,
+        "den": 394,
+        "pct": -0.508,
+        "ci": [
+          -2.057,
+          0.758
+        ],
+        "p_flip": 0.75,
+        "gained": 2,
+        "lost": 4
+      },
+      "llm_free_original_smr": {
+        "num": 64,
+        "den": 394,
+        "pct": 16.244,
+        "ci": [
+          12.977,
+          19.56
+        ],
+        "p_flip": 1.6484591469634324e-12,
+        "gained": 72,
+        "lost": 8
+      },
+      "full_context_original_smr": {
+        "num": 39,
+        "den": 394,
+        "pct": 9.898,
+        "ci": [
+          6.17,
+          13.811
+        ],
+        "p_flip": 6.934671546332538e-06,
+        "gained": 48,
+        "lost": 9
+      }
+    }
+  },
+  "pro": {
+    "n": 76,
+    "groups": 46,
+    "methods": {
+      "stateledger_smr": {
+        "num": 2,
+        "den": 76,
+        "pct": 2.632,
+        "ci": [
+          0.0,
+          6.849
+        ]
+      },
+      "llm_free_smr": {
+        "num": 31,
+        "den": 76,
+        "pct": 40.789,
+        "ci": [
+          27.848,
+          54.545
+        ]
+      },
+      "full_context_smr": {
+        "num": 8,
+        "den": 76,
+        "pct": 10.526,
+        "ci": [
+          4.0,
+          18.667
+        ]
+      },
+      "assisted_smr": {
+        "num": 2,
+        "den": 76,
+        "pct": 2.632,
+        "ci": [
+          0.0,
+          6.849
+        ]
+      },
+      "stateledger_original_smr": {
+        "num": 2,
+        "den": 76,
+        "pct": 2.632,
+        "ci": [
+          0.0,
+          6.849
+        ]
+      },
+      "llm_free_original_smr": {
+        "num": 31,
+        "den": 76,
+        "pct": 40.789,
+        "ci": [
+          28.571,
+          54.054
+        ]
+      },
+      "full_context_original_smr": {
+        "num": 10,
+        "den": 76,
+        "pct": 13.158,
+        "ci": [
+          6.25,
+          22.222
+        ]
+      }
+    },
+    "against": "stateledger_smr",
+    "deltas": {
+      "llm_free_smr": {
+        "num": 29,
+        "den": 76,
+        "pct": 38.158,
+        "ci": [
+          25.316,
+          52.055
+        ],
+        "p_flip": 2.1457672119140625e-06,
+        "gained": 30,
+        "lost": 1
+      },
+      "full_context_smr": {
+        "num": 6,
+        "den": 76,
+        "pct": 7.895,
+        "ci": [
+          0.0,
+          16.901
+        ],
+        "p_flip": 0.109375,
+        "gained": 8,
+        "lost": 2
+      },
+      "assisted_smr": {
+        "num": 0,
+        "den": 76,
+        "pct": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "p_flip": 1.0,
+        "gained": 0,
+        "lost": 0
+      },
+      "stateledger_original_smr": {
+        "num": 0,
+        "den": 76,
+        "pct": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "p_flip": 1.0,
+        "gained": 0,
+        "lost": 0
+      },
+      "llm_free_original_smr": {
+        "num": 29,
+        "den": 76,
+        "pct": 38.158,
+        "ci": [
+          25.641,
+          51.515
+        ],
+        "p_flip": 1.1920928955078125e-06,
+        "gained": 30,
+        "lost": 1
+      },
+      "full_context_original_smr": {
+        "num": 8,
+        "den": 76,
+        "pct": 10.526,
+        "ci": [
+          2.469,
+          20.0
+        ],
+        "p_flip": 0.03857421875,
+        "gained": 10,
+        "lost": 2
+      }
+    }
+  },
+  "vs_original_stateledger": {
+    "n": 784,
+    "groups": 60,
+    "methods": {
+      "stateledger": {
+        "num": 622,
+        "den": 784,
+        "pct": 79.337,
+        "ci": [
+          76.373,
+          82.206
+        ]
+      },
+      "stateledger_original": {
+        "num": 705,
+        "den": 784,
+        "pct": 89.923,
+        "ci": [
+          87.072,
+          92.643
+        ]
+      }
+    },
+    "against": "stateledger_original",
+    "deltas": {
+      "stateledger": {
+        "num": -83,
+        "den": 784,
+        "pct": -10.587,
+        "ci": [
+          -13.049,
+          -8.115
+        ],
+        "p_flip": 1.3812950783176348e-11,
+        "gained": 8,
+        "lost": 91
+      }
+    }
+  },
+  "vs_original_llm_free": {
+    "n": 784,
+    "groups": 60,
+    "methods": {
+      "llm_free": {
+        "num": 518,
+        "den": 784,
+        "pct": 66.071,
+        "ci": [
+          63.613,
+          68.521
+        ]
+      },
+      "llm_free_original": {
+        "num": 521,
+        "den": 784,
+        "pct": 66.454,
+        "ci": [
+          63.889,
+          69.036
+        ]
+      }
+    },
+    "against": "llm_free_original",
+    "deltas": {
+      "llm_free": {
+        "num": -3,
+        "den": 784,
+        "pct": -0.383,
+        "ci": [
+          -2.96,
+          2.273
+        ],
+        "p_flip": 0.8492739115297354,
+        "gained": 57,
+        "lost": 60
+      }
+    }
+  },
+  "vs_original_full_context": {
+    "n": 784,
+    "groups": 60,
+    "methods": {
+      "full_context": {
+        "num": 577,
+        "den": 784,
+        "pct": 73.597,
+        "ci": [
+          70.361,
+          76.744
+        ]
+      },
+      "full_context_original": {
+        "num": 608,
+        "den": 784,
+        "pct": 77.551,
+        "ci": [
+          74.515,
+          80.476
+        ]
+      }
+    },
+    "against": "full_context_original",
+    "deltas": {
+      "full_context": {
+        "num": -31,
+        "den": 784,
+        "pct": -3.954,
+        "ci": [
+          -7.06,
+          -0.902
+        ],
+        "p_flip": 0.020510603186163934,
+        "gained": 67,
+        "lost": 98
+      }
+    }
+  },
+  "premises": {
+    "original": {
+      "total": 78,
+      "outdated": 77,
+      "supported": 77,
+      "both": 77,
+      "routes": 784
+    },
+    "rephrased": {
+      "total": 78,
+      "outdated": 0,
+      "supported": 0,
+      "both": 0,
+      "routes": 606
+    },
+    "assisted": {
+      "total": 78,
+      "outdated": 74,
+      "supported": 77,
+      "both": 74,
+      "routes": 771
+    }
+  }
+}

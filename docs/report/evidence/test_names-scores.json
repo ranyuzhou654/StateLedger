@@ -1,0 +1,746 @@
+{
+  "all": {
+    "n": 166,
+    "groups": 60,
+    "methods": {
+      "stateledger": {
+        "num": 116,
+        "den": 166,
+        "pct": 69.88,
+        "ci": [
+          60.87,
+          78.613
+        ]
+      },
+      "llm_free": {
+        "num": 108,
+        "den": 166,
+        "pct": 65.06,
+        "ci": [
+          55.782,
+          72.989
+        ]
+      },
+      "ablation_no_det": {
+        "num": 102,
+        "den": 166,
+        "pct": 61.446,
+        "ci": [
+          52.229,
+          70.13
+        ]
+      },
+      "window": {
+        "num": 35,
+        "den": 166,
+        "pct": 21.084,
+        "ci": [
+          13.714,
+          28.659
+        ]
+      },
+      "summary": {
+        "num": 83,
+        "den": 166,
+        "pct": 50.0,
+        "ci": [
+          40.116,
+          60.241
+        ]
+      },
+      "rag": {
+        "num": 147,
+        "den": 166,
+        "pct": 88.554,
+        "ci": [
+          83.429,
+          93.289
+        ]
+      },
+      "full_context": {
+        "num": 149,
+        "den": 166,
+        "pct": 89.759,
+        "ci": [
+          84.211,
+          94.839
+        ]
+      },
+      "stateledger_never": {
+        "num": 116,
+        "den": 166,
+        "pct": 69.88,
+        "ci": [
+          60.87,
+          78.613
+        ]
+      },
+      "stateledger_always": {
+        "num": 115,
+        "den": 166,
+        "pct": 69.277,
+        "ci": [
+          60.326,
+          77.922
+        ]
+      }
+    },
+    "against": "llm_free",
+    "deltas": {
+      "stateledger": {
+        "num": 8,
+        "den": 166,
+        "pct": 4.819,
+        "ci": [
+          -6.322,
+          16.993
+        ],
+        "p_flip": 0.47786672464462754,
+        "gained": 41,
+        "lost": 33
+      },
+      "ablation_no_det": {
+        "num": -6,
+        "den": 166,
+        "pct": -3.614,
+        "ci": [
+          -12.994,
+          6.627
+        ],
+        "p_flip": 0.5647803079336882,
+        "gained": 23,
+        "lost": 29
+      },
+      "window": {
+        "num": -73,
+        "den": 166,
+        "pct": -43.976,
+        "ci": [
+          -53.714,
+          -33.54
+        ],
+        "p_flip": 6.235495675355196e-09,
+        "gained": 8,
+        "lost": 81
+      },
+      "summary": {
+        "num": -25,
+        "den": 166,
+        "pct": -15.06,
+        "ci": [
+          -26.627,
+          -2.484
+        ],
+        "p_flip": 0.03740238516184036,
+        "gained": 24,
+        "lost": 49
+      },
+      "rag": {
+        "num": 39,
+        "den": 166,
+        "pct": 23.494,
+        "ci": [
+          13.529,
+          34.437
+        ],
+        "p_flip": 1.4983693432668588e-05,
+        "gained": 55,
+        "lost": 16
+      },
+      "full_context": {
+        "num": 41,
+        "den": 166,
+        "pct": 24.699,
+        "ci": [
+          14.525,
+          36.0
+        ],
+        "p_flip": 9.743823284225073e-06,
+        "gained": 51,
+        "lost": 10
+      },
+      "stateledger_never": {
+        "num": 8,
+        "den": 166,
+        "pct": 4.819,
+        "ci": [
+          -6.322,
+          16.993
+        ],
+        "p_flip": 0.47786672464462754,
+        "gained": 41,
+        "lost": 33
+      },
+      "stateledger_always": {
+        "num": 7,
+        "den": 166,
+        "pct": 4.217,
+        "ci": [
+          -6.704,
+          16.149
+        ],
+        "p_flip": 0.536746632111317,
+        "gained": 40,
+        "lost": 33
+      }
+    }
+  },
+  "unique": {
+    "n": 166,
+    "groups": 60,
+    "methods": {
+      "stateledger_unique": {
+        "num": 116,
+        "den": 166,
+        "pct": 69.88,
+        "ci": [
+          60.87,
+          78.613
+        ]
+      },
+      "llm_free_unique": {
+        "num": 68,
+        "den": 166,
+        "pct": 40.964,
+        "ci": [
+          34.81,
+          46.857
+        ]
+      },
+      "ablation_no_det_unique": {
+        "num": 76,
+        "den": 166,
+        "pct": 45.783,
+        "ci": [
+          39.011,
+          52.632
+        ]
+      },
+      "window_unique": {
+        "num": 23,
+        "den": 166,
+        "pct": 13.855,
+        "ci": [
+          9.202,
+          18.71
+        ]
+      },
+      "summary_unique": {
+        "num": 63,
+        "den": 166,
+        "pct": 37.952,
+        "ci": [
+          29.885,
+          46.296
+        ]
+      },
+      "rag_unique": {
+        "num": 103,
+        "den": 166,
+        "pct": 62.048,
+        "ci": [
+          55.789,
+          68.874
+        ]
+      },
+      "full_context_unique": {
+        "num": 98,
+        "den": 166,
+        "pct": 59.036,
+        "ci": [
+          51.667,
+          67.066
+        ]
+      },
+      "stateledger_never_unique": {
+        "num": 116,
+        "den": 166,
+        "pct": 69.88,
+        "ci": [
+          60.87,
+          78.613
+        ]
+      },
+      "stateledger_always_unique": {
+        "num": 115,
+        "den": 166,
+        "pct": 69.277,
+        "ci": [
+          60.326,
+          77.922
+        ]
+      }
+    },
+    "against": "llm_free_unique",
+    "deltas": {
+      "stateledger_unique": {
+        "num": 48,
+        "den": 166,
+        "pct": 28.916,
+        "ci": [
+          18.675,
+          39.13
+        ],
+        "p_flip": 2.8724161893478595e-06,
+        "gained": 64,
+        "lost": 16
+      },
+      "ablation_no_det_unique": {
+        "num": 8,
+        "den": 166,
+        "pct": 4.819,
+        "ci": [
+          -2.809,
+          12.707
+        ],
+        "p_flip": 0.29424574971199036,
+        "gained": 27,
+        "lost": 19
+      },
+      "window_unique": {
+        "num": -45,
+        "den": 166,
+        "pct": -27.108,
+        "ci": [
+          -34.104,
+          -19.883
+        ],
+        "p_flip": 2.3646862246096134e-08,
+        "gained": 8,
+        "lost": 53
+      },
+      "summary_unique": {
+        "num": -5,
+        "den": 166,
+        "pct": -3.012,
+        "ci": [
+          -11.917,
+          6.803
+        ],
+        "p_flip": 0.6222761235840153,
+        "gained": 26,
+        "lost": 31
+      },
+      "rag_unique": {
+        "num": 35,
+        "den": 166,
+        "pct": 21.084,
+        "ci": [
+          11.905,
+          31.126
+        ],
+        "p_flip": 3.778949030674994e-05,
+        "gained": 50,
+        "lost": 15
+      },
+      "full_context_unique": {
+        "num": 30,
+        "den": 166,
+        "pct": 18.072,
+        "ci": [
+          9.581,
+          27.586
+        ],
+        "p_flip": 0.0001395039726048708,
+        "gained": 43,
+        "lost": 13
+      },
+      "stateledger_never_unique": {
+        "num": 48,
+        "den": 166,
+        "pct": 28.916,
+        "ci": [
+          18.675,
+          39.13
+        ],
+        "p_flip": 2.8724161893478595e-06,
+        "gained": 64,
+        "lost": 16
+      },
+      "stateledger_always_unique": {
+        "num": 47,
+        "den": 166,
+        "pct": 28.313,
+        "ci": [
+          18.182,
+          38.372
+        ],
+        "p_flip": 3.4560225685709156e-06,
+        "gained": 63,
+        "lost": 16
+      }
+    }
+  },
+  "grade": {
+    "n": 166,
+    "groups": 60,
+    "methods": {
+      "stateledger_grade": {
+        "num": 119,
+        "den": 166,
+        "pct": 71.687,
+        "ci": [
+          62.745,
+          80.208
+        ]
+      },
+      "llm_free_grade": {
+        "num": 92,
+        "den": 166,
+        "pct": 55.422,
+        "ci": [
+          47.097,
+          62.941
+        ]
+      },
+      "ablation_no_det_grade": {
+        "num": 98,
+        "den": 166,
+        "pct": 59.036,
+        "ci": [
+          51.176,
+          66.477
+        ]
+      },
+      "window_grade": {
+        "num": 81,
+        "den": 166,
+        "pct": 48.795,
+        "ci": [
+          42.073,
+          55.414
+        ]
+      },
+      "summary_grade": {
+        "num": 92,
+        "den": 166,
+        "pct": 55.422,
+        "ci": [
+          46.629,
+          64.118
+        ]
+      },
+      "rag_grade": {
+        "num": 131,
+        "den": 166,
+        "pct": 78.916,
+        "ci": [
+          73.125,
+          84.768
+        ]
+      },
+      "full_context_grade": {
+        "num": 129,
+        "den": 166,
+        "pct": 77.711,
+        "ci": [
+          71.429,
+          83.851
+        ]
+      },
+      "stateledger_never_grade": {
+        "num": 119,
+        "den": 166,
+        "pct": 71.687,
+        "ci": [
+          62.745,
+          80.208
+        ]
+      },
+      "stateledger_always_grade": {
+        "num": 118,
+        "den": 166,
+        "pct": 71.084,
+        "ci": [
+          62.112,
+          79.63
+        ]
+      }
+    },
+    "against": "llm_free_grade",
+    "deltas": {
+      "stateledger_grade": {
+        "num": 27,
+        "den": 166,
+        "pct": 16.265,
+        "ci": [
+          5.114,
+          27.95
+        ],
+        "p_flip": 0.008632194659014658,
+        "gained": 50,
+        "lost": 23
+      },
+      "ablation_no_det_grade": {
+        "num": 6,
+        "den": 166,
+        "pct": 3.614,
+        "ci": [
+          -4.545,
+          12.414
+        ],
+        "p_flip": 0.4914445038884878,
+        "gained": 29,
+        "lost": 23
+      },
+      "window_grade": {
+        "num": -11,
+        "den": 166,
+        "pct": -6.627,
+        "ci": [
+          -16.848,
+          4.0
+        ],
+        "p_flip": 0.2805754042576609,
+        "gained": 37,
+        "lost": 48
+      },
+      "summary_grade": {
+        "num": 0,
+        "den": 166,
+        "pct": 0.0,
+        "ci": [
+          -11.364,
+          12.081
+        ],
+        "p_flip": 1.0,
+        "gained": 39,
+        "lost": 39
+      },
+      "rag_grade": {
+        "num": 39,
+        "den": 166,
+        "pct": 23.494,
+        "ci": [
+          13.018,
+          34.839
+        ],
+        "p_flip": 4.5753211630028545e-05,
+        "gained": 59,
+        "lost": 20
+      },
+      "full_context_grade": {
+        "num": 37,
+        "den": 166,
+        "pct": 22.289,
+        "ci": [
+          11.667,
+          33.333
+        ],
+        "p_flip": 0.0001040146489685867,
+        "gained": 56,
+        "lost": 19
+      },
+      "stateledger_never_grade": {
+        "num": 27,
+        "den": 166,
+        "pct": 16.265,
+        "ci": [
+          5.114,
+          27.95
+        ],
+        "p_flip": 0.008632194659014658,
+        "gained": 50,
+        "lost": 23
+      },
+      "stateledger_always_grade": {
+        "num": 26,
+        "den": 166,
+        "pct": 15.663,
+        "ci": [
+          4.651,
+          27.273
+        ],
+        "p_flip": 0.010419831734822083,
+        "gained": 49,
+        "lost": 23
+      }
+    }
+  },
+  "review": {
+    "n": 166,
+    "groups": 60,
+    "methods": {
+      "stateledger_review": {
+        "num": 116,
+        "den": 166,
+        "pct": 69.88,
+        "ci": [
+          60.87,
+          78.613
+        ]
+      },
+      "llm_free_review": {
+        "num": 100,
+        "den": 166,
+        "pct": 60.241,
+        "ci": [
+          51.875,
+          67.708
+        ]
+      },
+      "ablation_no_det_review": {
+        "num": 96,
+        "den": 166,
+        "pct": 57.831,
+        "ci": [
+          48.684,
+          66.667
+        ]
+      },
+      "window_review": {
+        "num": 34,
+        "den": 166,
+        "pct": 20.482,
+        "ci": [
+          13.423,
+          27.647
+        ]
+      },
+      "summary_review": {
+        "num": 73,
+        "den": 166,
+        "pct": 43.976,
+        "ci": [
+          34.682,
+          53.614
+        ]
+      },
+      "rag_review": {
+        "num": 131,
+        "den": 166,
+        "pct": 78.916,
+        "ci": [
+          72.892,
+          84.663
+        ]
+      },
+      "full_context_review": {
+        "num": 121,
+        "den": 166,
+        "pct": 72.892,
+        "ci": [
+          65.294,
+          79.885
+        ]
+      },
+      "stateledger_never_review": {
+        "num": 116,
+        "den": 166,
+        "pct": 69.88,
+        "ci": [
+          60.87,
+          78.613
+        ]
+      },
+      "stateledger_always_review": {
+        "num": 115,
+        "den": 166,
+        "pct": 69.277,
+        "ci": [
+          60.326,
+          77.922
+        ]
+      }
+    },
+    "against": "llm_free_review",
+    "deltas": {
+      "stateledger_review": {
+        "num": 16,
+        "den": 166,
+        "pct": 9.639,
+        "ci": [
+          -1.087,
+          21.084
+        ],
+        "p_flip": 0.10550659966702369,
+        "gained": 45,
+        "lost": 29
+      },
+      "ablation_no_det_review": {
+        "num": -4,
+        "den": 166,
+        "pct": -2.41,
+        "ci": [
+          -11.494,
+          7.595
+        ],
+        "p_flip": 0.7183723729103804,
+        "gained": 25,
+        "lost": 29
+      },
+      "window_review": {
+        "num": -66,
+        "den": 166,
+        "pct": -39.759,
+        "ci": [
+          -48.538,
+          -30.435
+        ],
+        "p_flip": 1.1252268450334668e-08,
+        "gained": 10,
+        "lost": 76
+      },
+      "summary_review": {
+        "num": -27,
+        "den": 166,
+        "pct": -16.265,
+        "ci": [
+          -27.879,
+          -3.774
+        ],
+        "p_flip": 0.023868349226177088,
+        "gained": 27,
+        "lost": 54
+      },
+      "rag_review": {
+        "num": 31,
+        "den": 166,
+        "pct": 18.675,
+        "ci": [
+          8.621,
+          29.53
+        ],
+        "p_flip": 0.0007092398082022555,
+        "gained": 54,
+        "lost": 23
+      },
+      "full_context_review": {
+        "num": 21,
+        "den": 166,
+        "pct": 12.651,
+        "ci": [
+          2.353,
+          23.27
+        ],
+        "p_flip": 0.02292919396131765,
+        "gained": 41,
+        "lost": 20
+      },
+      "stateledger_never_review": {
+        "num": 16,
+        "den": 166,
+        "pct": 9.639,
+        "ci": [
+          -1.087,
+          21.084
+        ],
+        "p_flip": 0.10550659966702369,
+        "gained": 45,
+        "lost": 29
+      },
+      "stateledger_always_review": {
+        "num": 15,
+        "den": 166,
+        "pct": 9.036,
+        "ci": [
+          -1.212,
+          20.231
+        ],
+        "p_flip": 0.12436181266184576,
+        "gained": 44,
+        "lost": 29
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "sessions": 156,
+  "retries": 8,
+  "attempts_at_limit": 10,
+  "final_at_limit": 2,
+  "invalid_schema": 2,
+  "empty_sessions": 13,
+  "truncated_sessions": 0,
+  "active": 817,
+  "written": 950,
+  "merged_topics": 80,
+  "ranked_histories": 40
+}

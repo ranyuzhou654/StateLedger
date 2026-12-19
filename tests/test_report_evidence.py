@@ -205,3 +205,82 @@ def test_cache_report_rejects_inconsistent_medians_or_unmatched_answers():
         report["methods"][0] = dict(single, **wrong)
         with pytest.raises(ValueError, match="mismatch"):
             check_timing(report)
+
+
+def test_report_comparison_rejects_extras_omissions_and_changed_bytes(tmp_path):
+    from scripts.build_report_data import compare_tables
+
+    source = tmp_path / "paper"
+    rebuilt = tmp_path / "verified"
+    source.mkdir()
+    rebuilt.mkdir()
+    (source / "a.tex").write_bytes(b"1\n")
+    with pytest.raises(ValueError, match="a.tex"):
+        compare_tables(source, rebuilt)
+    (rebuilt / "a.tex").write_bytes(b"1\n")
+    compare_tables(source, rebuilt)
+    (rebuilt / "a.tex").write_bytes(b"1\r\n")
+    (rebuilt / "outdated.tex").write_bytes(b"2\n")
+    with pytest.raises(ValueError, match="a.tex.*outdated.tex"):
+        compare_tables(source, rebuilt)
+
+
+def test_withdrawal_denominator_excludes_corrected_answers_and_checks_eligibility():
+    from scripts.report_inputs import withdrawal_counts
+
+    q = dict(type="evidence_withdrawal", stale=["cat"], gold="UNKNOWN", id="q1",
+             answers={"a": dict(used_stale=True), "b": dict(used_stale=False)})
+    other = dict(q, id="q2", type="correction")
+    assert withdrawal_counts([{"questions": [q, other]}]) == {"a": dict(num=1, den=1), "b": dict(num=0, den=1)}
+    with pytest.raises(ValueError):
+        withdrawal_counts([{"questions": [q, q]}])
+    with pytest.raises(ValueError):
+        withdrawal_counts([{"questions": [dict(q, stale=[])]}])
+    with pytest.raises(ValueError):
+        withdrawal_counts([{"questions": [dict(q, gold="NONE")]}])
+
+
+def test_external_budget_requires_exact_question_grid_limit_and_input_lengths():
+    from copy import deepcopy
+    from scripts.verify_report import check_transfer
+
+    cfg = dict(uids=["A"], n=1, dataset="stale", phase="main", temperature=0,
+               model="stub", methods=["rag", "all_user"], data_sha256="x",
+               answer_max_tokens=2048, extract_max_tokens=1024)
+    rows = [{"id": "A", "dimension": key} for key in ("SR", "PR", "IPA")]
+    budget = dict(input_sha256="x", all_user=dict(capped=0, items=3, maximum=20, retained=55),
+                  index=dict(retained=10), query=dict(retained=5))
+    records = {k: dict(method=k, model="stub", capped=[], max_length_outputs=0, max_input_tokens=20,
+                       answer_max_tokens=2048, extract_max_tokens=1024, answers_sha256="a"*64,
+                       verdicts_sha256="b"*64) for k in cfg["methods"]}
+    usage = dict(rag=dict(indexing=dict(prompt_tokens=10), query=dict(prompt_tokens=5)),
+                 all_user=dict(generation=dict(prompt_tokens=55)))
+    report = dict(config=cfg, answers=records, judge="gemini-3.1-flash-lite")
+    check_transfer(report, budget, rows, usage, "stale")
+    for altered in (rows[:-1], rows + rows[:1]):
+        with pytest.raises(ValueError, match="grid"):
+            check_transfer(report, budget, altered, usage, "stale")
+    for field, value in (("answer_max_tokens", 384), ("max_input_tokens", 19), ("capped", [{"uid": "B", "dim": "qa"}])):
+        bad = deepcopy(report)
+        bad["answers"]["all_user"][field] = value
+        with pytest.raises(ValueError):
+            check_transfer(bad, budget, rows, usage, "stale")
+
+def test_continuations_require_the_same_questions_under_distinct_endings():
+    from scripts.verify_report import check_continuations
+
+    endings = ["temporal_negation", "correction", "evidence_withdrawal"]
+    methods = dict.fromkeys(["llm_free", "full_context", "stateledger_never", "stateledger"], "1")
+    spec = {k: dict(against="full_context" if k.endswith("_full") else "llm_free", methods=methods)
+            for k in ["all", "pairs", "existence", "current", "ever", "pairs_full", "existence_full",
+                      "keep", "change", *endings]}
+    branches = list(itertools.product(["existence"], endings, ["current", "ever"]))
+    branches.extend(itertools.product(["historical", "third_party"], ["keep", "change"], ["current"]))
+    rows = [dict(group=g, family=f, condition=c, query=q, slot=f, probe=(g, f, c, q), **methods)
+            for g in range(60) for f, c, q in branches]
+    check_continuations(rows, spec)
+    for field, value in [("condition", "keep"), ("query", "ever"), ("slot", "another")]:
+        with pytest.raises(ValueError, match="Unmatched"):
+            check_continuations([*rows[:-1], {**rows[-1], field: value}], spec)
+    with pytest.raises(ValueError, match="Wrong comparison"):
+        check_continuations(rows, {**spec, "pairs_full": spec["pairs"]})

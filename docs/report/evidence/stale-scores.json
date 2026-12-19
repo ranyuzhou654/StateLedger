@@ -1,0 +1,206 @@
+{
+  "all": {
+    "n": 150,
+    "groups": 50,
+    "methods": {
+      "rag": {
+        "num": 18,
+        "den": 150,
+        "pct": 12.0,
+        "ci": [
+          6.667,
+          18.0
+        ]
+      },
+      "stateledger_open": {
+        "num": 25,
+        "den": 150,
+        "pct": 16.667,
+        "ci": [
+          10.0,
+          24.0
+        ]
+      },
+      "hybrid": {
+        "num": 17,
+        "den": 150,
+        "pct": 11.333,
+        "ci": [
+          6.0,
+          18.0
+        ]
+      },
+      "all_user": {
+        "num": 13,
+        "den": 150,
+        "pct": 8.667,
+        "ci": [
+          4.667,
+          13.333
+        ]
+      }
+    },
+    "against": "rag",
+    "deltas": {
+      "stateledger_open": {
+        "num": 7,
+        "den": 150,
+        "pct": 4.667,
+        "ci": [
+          -2.667,
+          12.0
+        ],
+        "p_flip": 0.31475830078125,
+        "gained": 17,
+        "lost": 10
+      },
+      "hybrid": {
+        "num": -1,
+        "den": 150,
+        "pct": -0.667,
+        "ci": [
+          -6.667,
+          5.333
+        ],
+        "p_flip": 1.0,
+        "gained": 7,
+        "lost": 8
+      },
+      "all_user": {
+        "num": -5,
+        "den": 150,
+        "pct": -3.333,
+        "ci": [
+          -9.333,
+          2.667
+        ],
+        "p_flip": 0.3890380859375,
+        "gained": 7,
+        "lost": 12
+      }
+    }
+  },
+  "against_user_text": {
+    "n": 150,
+    "groups": 50,
+    "methods": {
+      "rag": {
+        "num": 18,
+        "den": 150,
+        "pct": 12.0,
+        "ci": [
+          6.667,
+          18.0
+        ]
+      },
+      "stateledger_open": {
+        "num": 25,
+        "den": 150,
+        "pct": 16.667,
+        "ci": [
+          10.0,
+          24.0
+        ]
+      },
+      "hybrid": {
+        "num": 17,
+        "den": 150,
+        "pct": 11.333,
+        "ci": [
+          6.0,
+          18.0
+        ]
+      },
+      "all_user": {
+        "num": 13,
+        "den": 150,
+        "pct": 8.667,
+        "ci": [
+          4.667,
+          13.333
+        ]
+      }
+    },
+    "against": "all_user",
+    "deltas": {
+      "rag": {
+        "num": 5,
+        "den": 150,
+        "pct": 3.333,
+        "ci": [
+          -2.667,
+          9.333
+        ],
+        "p_flip": 0.3890380859375,
+        "gained": 12,
+        "lost": 7
+      },
+      "stateledger_open": {
+        "num": 12,
+        "den": 150,
+        "pct": 8.0,
+        "ci": [
+          1.333,
+          15.333
+        ],
+        "p_flip": 0.04918479919433594,
+        "gained": 18,
+        "lost": 6
+      },
+      "hybrid": {
+        "num": 4,
+        "den": 150,
+        "pct": 2.667,
+        "ci": [
+          -2.667,
+          8.667
+        ],
+        "p_flip": 0.48876953125,
+        "gained": 10,
+        "lost": 6
+      }
+    }
+  },
+  "official": {
+    "rag": {
+      "T1 IPA": 32.0,
+      "T1 PR": 4.0,
+      "T1 SR": 16.0,
+      "T2 IPA": 8.0,
+      "T2 PR": 0.0,
+      "T2 SR": 12.0,
+      "Overall": 12.0,
+      "n_items": 50
+    },
+    "stateledger_open": {
+      "T1 IPA": 20.0,
+      "T1 PR": 12.0,
+      "T1 SR": 24.0,
+      "T2 IPA": 8.0,
+      "T2 PR": 8.0,
+      "T2 SR": 28.0,
+      "Overall": 16.7,
+      "n_items": 50
+    },
+    "hybrid": {
+      "T1 IPA": 24.0,
+      "T1 PR": 12.0,
+      "T1 SR": 16.0,
+      "T2 IPA": 8.0,
+      "T2 PR": 0.0,
+      "T2 SR": 8.0,
+      "Overall": 11.3,
+      "n_items": 50
+    },
+    "all_user": {
+      "T1 IPA": 16.0,
+      "T1 PR": 0.0,
+      "T1 SR": 12.0,
+      "T2 IPA": 4.0,
+      "T2 PR": 0.0,
+      "T2 SR": 20.0,
+      "Overall": 8.7,
+      "n_items": 50
+    }
+  }
+}

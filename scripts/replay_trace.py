@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from scripts.replay_diagnostics import check_supplement, recount
+from scripts.trace_extras import attach, attach_recovery
 from stateledger.guarded_read import guarded_messages
 from stateledger.history import records_at
 from stateledger.ledger import FactLedger, audit_ledger_dialogue, norm_text
@@ -169,6 +170,7 @@ def main():
                         help="Write the explorer after validating the complete trace")
     parser.add_argument("--evidence", type=Path, default=ROOT / "docs/report/evidence")
     parser.add_argument("--probe")
+    parser.add_argument("--check-runs", action="store_true", help="Also match reworded answers against local judgments")
     parser.add_argument("--through", type=int)
     parser.add_argument("--analysis-dir", type=Path, help="Export history-swap and question-only diagnostics")
     args = parser.parse_args()
@@ -214,6 +216,16 @@ def main():
         if args.analysis_dir:
             args.analysis_dir.mkdir(parents=True, exist_ok=True)
             (args.analysis_dir / f"{split}_histories.json").write_text(json.dumps(check, indent=2) + "\n")
+    recovered = attach_recovery(data, args.evidence)
+    if args.check_runs and recovered != sum(len(d["questions"]) for d in data):
+        raise ValueError("Missing supplementary Retry questions")
+    if recovered:
+        print("Matched second reads and supplementary Retry grades for", recovered, "questions")
+    extras = attach(data, args.evidence, ROOT / "results/ledgerdial_wording" if args.check_runs else None)
+    if args.check_runs and extras != sum(len(d["questions"]) for d in data if d["split"] == "replication"):
+        raise ValueError("Missing follow-ups for the replication")
+    if extras:
+        print("Matched supplementary writing, store and rewording answers for", extras, "replication questions")
     if args.html:
         if args.html.suffix.lower() != ".html":
             parser.error("The explorer destination must end in .html")

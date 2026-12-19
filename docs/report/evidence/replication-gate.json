@@ -1,0 +1,28 @@
+{
+  "totals": {
+    "turns": 1056,
+    "candidates": 781,
+    "reviewed": 107,
+    "triggered_turns": 104,
+    "no_review": 956,
+    "selective": 953,
+    "all_review": 954,
+    "any_fix": 3,
+    "fixed": 2,
+    "broken": 5,
+    "fixable_skipped": 1,
+    "triggered_on_wrong": 30,
+    "required": 239,
+    "required_triggered": 44,
+    "no_candidate_errors": 56
+  },
+  "random": {
+    "allocations": "9625378796998324228330360524225929333642373472567111832614659255433643950080000000000000000000",
+    "expected": 955.4350624865331,
+    "interval": [
+      953,
+      958
+    ],
+    "at_least_gated": 0.9934944324367208
+  }
+}

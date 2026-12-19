@@ -1,0 +1,326 @@
+{
+  "rag": {
+    "extraction": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "indexing": {
+      "calls": 78,
+      "cached_calls": 78,
+      "prompt_tokens": 72764,
+      "completion_tokens": 0,
+      "latency": 24.766
+    },
+    "query": {
+      "calls": 78,
+      "cached_calls": 78,
+      "prompt_tokens": 1348,
+      "completion_tokens": 0,
+      "latency": 2.226
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 78,
+      "prompt_tokens": 49337,
+      "completion_tokens": 2577,
+      "latency": 62.508
+    },
+    "write": {
+      "calls": 78,
+      "cached_calls": 78,
+      "prompt_tokens": 72764,
+      "completion_tokens": 0,
+      "latency": 24.766
+    },
+    "read": {
+      "calls": 156,
+      "cached_calls": 156,
+      "prompt_tokens": 50685,
+      "completion_tokens": 2577,
+      "latency": 64.734
+    }
+  },
+  "stateledger_open": {
+    "extraction": {
+      "calls": 164,
+      "cached_calls": 164,
+      "prompt_tokens": 108613,
+      "completion_tokens": 44087,
+      "latency": 396.376
+    },
+    "indexing": {
+      "calls": 40,
+      "cached_calls": 40,
+      "prompt_tokens": 16475,
+      "completion_tokens": 0,
+      "latency": 5.588
+    },
+    "query": {
+      "calls": 40,
+      "cached_calls": 40,
+      "prompt_tokens": 701,
+      "completion_tokens": 0,
+      "latency": 0.858
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 78,
+      "prompt_tokens": 38722,
+      "completion_tokens": 2530,
+      "latency": 48.852
+    },
+    "write": {
+      "calls": 204,
+      "cached_calls": 204,
+      "prompt_tokens": 125088,
+      "completion_tokens": 44087,
+      "latency": 401.964
+    },
+    "read": {
+      "calls": 118,
+      "cached_calls": 118,
+      "prompt_tokens": 39423,
+      "completion_tokens": 2530,
+      "latency": 49.71
+    }
+  },
+  "hybrid": {
+    "extraction": {
+      "calls": 164,
+      "cached_calls": 164,
+      "prompt_tokens": 108613,
+      "completion_tokens": 44087,
+      "latency": 396.376
+    },
+    "indexing": {
+      "calls": 118,
+      "cached_calls": 118,
+      "prompt_tokens": 89239,
+      "completion_tokens": 0,
+      "latency": 30.354
+    },
+    "query": {
+      "calls": 78,
+      "cached_calls": 78,
+      "prompt_tokens": 1348,
+      "completion_tokens": 0,
+      "latency": 2.226
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 2,
+      "prompt_tokens": 75398,
+      "completion_tokens": 2301,
+      "latency": 101.502
+    },
+    "write": {
+      "calls": 282,
+      "cached_calls": 282,
+      "prompt_tokens": 197852,
+      "completion_tokens": 44087,
+      "latency": 426.73
+    },
+    "read": {
+      "calls": 156,
+      "cached_calls": 80,
+      "prompt_tokens": 76746,
+      "completion_tokens": 2301,
+      "latency": 103.728
+    }
+  },
+  "all_active": {
+    "extraction": {
+      "calls": 164,
+      "cached_calls": 164,
+      "prompt_tokens": 108613,
+      "completion_tokens": 44087,
+      "latency": 396.376
+    },
+    "indexing": {
+      "calls": 40,
+      "cached_calls": 40,
+      "prompt_tokens": 16475,
+      "completion_tokens": 0,
+      "latency": 5.588
+    },
+    "query": {
+      "calls": 40,
+      "cached_calls": 40,
+      "prompt_tokens": 701,
+      "completion_tokens": 0,
+      "latency": 0.858
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 38,
+      "prompt_tokens": 43889,
+      "completion_tokens": 2567,
+      "latency": 61.53
+    },
+    "write": {
+      "calls": 204,
+      "cached_calls": 204,
+      "prompt_tokens": 125088,
+      "completion_tokens": 44087,
+      "latency": 401.964
+    },
+    "read": {
+      "calls": 118,
+      "cached_calls": 78,
+      "prompt_tokens": 44590,
+      "completion_tokens": 2567,
+      "latency": 62.388
+    }
+  },
+  "all_versions": {
+    "extraction": {
+      "calls": 164,
+      "cached_calls": 164,
+      "prompt_tokens": 108613,
+      "completion_tokens": 44087,
+      "latency": 396.376
+    },
+    "indexing": {
+      "calls": 40,
+      "cached_calls": 40,
+      "prompt_tokens": 16475,
+      "completion_tokens": 0,
+      "latency": 5.588
+    },
+    "query": {
+      "calls": 40,
+      "cached_calls": 40,
+      "prompt_tokens": 701,
+      "completion_tokens": 0,
+      "latency": 0.858
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 23,
+      "prompt_tokens": 49603,
+      "completion_tokens": 2711,
+      "latency": 70.273
+    },
+    "write": {
+      "calls": 204,
+      "cached_calls": 204,
+      "prompt_tokens": 125088,
+      "completion_tokens": 44087,
+      "latency": 401.964
+    },
+    "read": {
+      "calls": 118,
+      "cached_calls": 63,
+      "prompt_tokens": 50304,
+      "completion_tokens": 2711,
+      "latency": 71.131
+    }
+  },
+  "untruncated": {
+    "extraction": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "indexing": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "query": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 2,
+      "prompt_tokens": 491177,
+      "completion_tokens": 2218,
+      "latency": 569.618
+    },
+    "write": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "read": {
+      "calls": 78,
+      "cached_calls": 2,
+      "prompt_tokens": 491177,
+      "completion_tokens": 2218,
+      "latency": 569.618
+    }
+  },
+  "all_user": {
+    "extraction": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "indexing": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "query": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "generation": {
+      "calls": 78,
+      "cached_calls": 2,
+      "prompt_tokens": 89003,
+      "completion_tokens": 2169,
+      "latency": 112.246
+    },
+    "write": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0
+    },
+    "read": {
+      "calls": 78,
+      "cached_calls": 2,
+      "prompt_tokens": 89003,
+      "completion_tokens": 2169,
+      "latency": 112.246
+    }
+  },
+  "full_context": {
+    "write": {
+      "calls": 0,
+      "cached_calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "latency": 0.0
+    },
+    "read": {
+      "calls": 78,
+      "cached_calls": 0,
+      "prompt_tokens": 251943,
+      "completion_tokens": 2839,
+      "latency": 239.28
+    }
+  }
+}
