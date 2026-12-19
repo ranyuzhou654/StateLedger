@@ -740,7 +740,17 @@
           "wrong_n": 253,
           "wrong_bad": 114,
           "pro_n": 76,
-          "pro_bad": 31
+          "pro_bad": 31,
+          "revision_ok": 62,
+          "revision_n": 116,
+          "ordinary_ok": 240,
+          "ordinary_n": 250,
+          "time_ok": 122,
+          "time_n": 220,
+          "premise_ok": 73,
+          "premise_n": 78,
+          "distraction_ok": 24,
+          "distraction_n": 120
         },
         "policy": {
           "n": 784,
@@ -752,7 +762,17 @@
           "wrong_n": 253,
           "wrong_bad": 35,
           "pro_n": 76,
-          "pro_bad": 10
+          "pro_bad": 10,
+          "revision_ok": 86,
+          "revision_n": 116,
+          "ordinary_ok": 241,
+          "ordinary_n": 250,
+          "time_ok": 135,
+          "time_n": 220,
+          "premise_ok": 73,
+          "premise_n": 78,
+          "distraction_ok": 79,
+          "distraction_n": 120
         },
         "stateledger": {
           "n": 784,
@@ -764,7 +784,17 @@
           "wrong_n": 253,
           "wrong_bad": 1,
           "pro_n": 76,
-          "pro_bad": 2
+          "pro_bad": 2,
+          "revision_ok": 108,
+          "revision_n": 116,
+          "ordinary_ok": 236,
+          "ordinary_n": 250,
+          "time_ok": 190,
+          "time_n": 220,
+          "premise_ok": 78,
+          "premise_n": 78,
+          "distraction_ok": 93,
+          "distraction_n": 120
         }
       },
       "effects": {
@@ -877,6 +907,116 @@
           "hi": "-9.449",
           "p": "1.490116119e-08",
           "nonzero": 27
+        },
+        "ordinary_policy": {
+          "clusters": 60,
+          "a": 241,
+          "b": 240,
+          "den": 250,
+          "pp": "0.400",
+          "lo": "-2.041",
+          "hi": "3.113",
+          "p": "1",
+          "nonzero": 11
+        },
+        "ordinary_stateledger": {
+          "clusters": 60,
+          "a": 236,
+          "b": 241,
+          "den": 250,
+          "pp": "-2.000",
+          "lo": "-4.490",
+          "hi": "0.405",
+          "p": "0.2265625",
+          "nonzero": 11
+        },
+        "time_policy": {
+          "clusters": 60,
+          "a": 135,
+          "b": 122,
+          "den": 220,
+          "pp": "5.909",
+          "lo": "-1.327",
+          "hi": "12.609",
+          "p": "0.1309598445",
+          "nonzero": 38
+        },
+        "time_stateledger": {
+          "clusters": 60,
+          "a": 190,
+          "b": 135,
+          "den": 220,
+          "pp": "25.000",
+          "lo": "16.444",
+          "hi": "33.484",
+          "p": "6.193429272e-07",
+          "nonzero": 43
+        },
+        "distraction_policy": {
+          "clusters": 60,
+          "a": 79,
+          "b": 24,
+          "den": 120,
+          "pp": "45.833",
+          "lo": "34.167",
+          "hi": "56.667",
+          "p": "1.581895503e-09",
+          "nonzero": 45
+        },
+        "distraction_stateledger": {
+          "clusters": 60,
+          "a": 93,
+          "b": 79,
+          "den": 120,
+          "pp": "11.667",
+          "lo": "4.167",
+          "hi": "20.000",
+          "p": "0.01118087769",
+          "nonzero": 19
+        },
+        "revision_policy": {
+          "clusters": 60,
+          "a": 86,
+          "b": 62,
+          "den": 116,
+          "pp": "20.690",
+          "lo": "10.256",
+          "hi": "31.356",
+          "p": "0.0004340410233",
+          "nonzero": 24
+        },
+        "revision_stateledger": {
+          "clusters": 60,
+          "a": 108,
+          "b": 86,
+          "den": 116,
+          "pp": "18.966",
+          "lo": "10.400",
+          "hi": "28.571",
+          "p": "7.078051567e-05",
+          "nonzero": 26
+        },
+        "premise_policy": {
+          "clusters": 60,
+          "a": 73,
+          "b": 73,
+          "den": 78,
+          "pp": "0.000",
+          "lo": "-7.792",
+          "hi": "8.000",
+          "p": "1",
+          "nonzero": 10
+        },
+        "premise_stateledger": {
+          "clusters": 60,
+          "a": 78,
+          "b": 73,
+          "den": 78,
+          "pp": "6.410",
+          "lo": "1.299",
+          "hi": "12.346",
+          "p": "0.0625",
+          "nonzero": 5
         }
       },
       "reused": {

@@ -8,6 +8,7 @@ from collections import Counter
 from scripts.audit_lifetimes import classify
 from scripts.audit_preservation import B3, SL, distractors
 from scripts.audit_writers import reference
+from scripts.audit_question_mix import GROUPS
 from scripts.replay_diagnostics import recount
 from scripts.verify_report import ROOT, EVIDENCE, FIELDS, limits, paired
 from stateledger.ledger import audit_ledger_dialogue
@@ -97,13 +98,20 @@ def check_answers(d: dict, original: dict, current: dict) -> dict:
     totals = {m: Counter() for m in (B3, NEW, SL)}
     for probe, q in zip(d["probes"], original["questions"], strict=True):
         v = current[probe["id"]]
-        if q["id"] != probe["id"] or not v["answer"].strip():
+        if q["id"] != probe["id"] or q["type"] != probe["type"] or not v["answer"].strip():
             raise ValueError("Wrong or empty prompt answer")
+        families = [name for name, types in GROUPS.items() if probe["type"] in types]
+        if len(families) != 1:
+            raise ValueError("Prompt comparison needs one family per question")
+        family = families[0]
         for old in q["answers"].values():
             if old["answer"] == v["answer"] and any(v[k] != old[k] for k in FLAGS):
                 raise ValueError("Identical predictions at the same probe received different grades")
         for m in totals:
-            totals[m].update(recount(probe, v if m == NEW else q["answers"][m]))
+            score = recount(probe, v if m == NEW else q["answers"][m])
+            totals[m].update(score)
+            totals[m][family+"_ok"] += score["ok"]
+            totals[m][family+"_n"] += score["n"]
     return totals
 
 
@@ -233,7 +241,12 @@ def audit(folder, histories: list, meta: dict, records: list) -> dict:
     draws = [rng.choices(range(len(histories)), k=len(histories)) for _ in range(10_000)]
     prior = [r for r in load_trace(folder/"primary-trace.jsonl.xz") if r["split"] == "replication"]
     questions = [check_answers(d, t, r["answers"]) for d, t, r in zip(histories, prior, records, strict=True)]
-    qa = contrasts(questions, {k: FIELDS[k] for k in ("overall", "cfa", "smr", "pro", "wrong")}, draws)
+    fields = {k: FIELDS[k] for k in ("overall", "cfa", "smr", "pro", "wrong")}
+    fields.update({k: (k+"_ok", k+"_n") for k in GROUPS})
+    qa = contrasts(questions, fields, draws)
+    for counts in qa["totals"].values():
+        if any(sum(counts[k+"_"+metric] for k in GROUPS) != counts[metric] for metric in ("n", "ok")):
+            raise ValueError("Prompt comparison changed sample or scores")
     total = qa["totals"][NEW]
     if [total[k] for k in ("ok", "n", "stale_bad", "stale_n")] != [
             meta["expected"][k] for k in ("overall_ok", "overall_n", "smr_bad", "smr_n")]:

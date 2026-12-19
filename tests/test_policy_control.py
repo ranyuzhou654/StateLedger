@@ -80,3 +80,20 @@ def test_instruction_interaction_uses_the_same_histories_for_both_effects():
     phi[0][audit.B3]["fir_checks"] += 1
     with pytest.raises(ValueError, match="Mismatched"):
         audit.instruction_interaction(qwen, phi, draws)
+
+def test_prompt_comparison_partitions_successes_and_preserves_zero_counts():
+    d = json.loads(audit.SOURCE.read_text().splitlines()[0])
+    t = next(r for r in audit.load_trace(audit.EVIDENCE/"primary-trace.jsonl.xz") if r["id"] == d["id"])
+    answers = {q["id"]: dict(q["answers"][audit.B3]) for q in t["questions"]}
+    row = audit.check_answers(d, t, answers)
+    for metric in ("n", "ok"):
+        for method in row:
+            assert sum(row[method][k+"_"+metric] for k in audit.GROUPS) == row[method][metric]
+    assert row[audit.B3] == row[audit.NEW]
+    first = d["probes"][0]
+    first["type"] = "changed"
+    with pytest.raises(ValueError, match="Wrong"):
+        audit.check_answers(d, t, answers)
+    t["questions"][0]["type"] = "changed"
+    with pytest.raises(ValueError, match="one family"):
+        audit.check_answers(d, t, answers)
