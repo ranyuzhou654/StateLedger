@@ -1,0 +1,32 @@
+\startsec{F}{\lang{Sensitivity to grading}{判分敏感性}}{\lang{Does the ledger simply abstain more often?}{少用旧值的原因是经常弃答吗？}}
+\ifCN
+系统可以通过回避问题降低旧值误用率。为区分答对和弃答，我们取出两种方法在全部旧值风险题上的 1,586 条回答。根据问题、类型、参考值、旧值、干扰值与回答去重，得到 1,084 项。Codex 在不显示方法、数据组和原判决的情况下逐项复核。复核者已知道汇总结果，也读过部分回答。这项事后核查保留了主分析的所有判决。
+\else
+Declining to answer can lower the stale-use rate. To distinguish successful answers from abstentions, we reviewed all 1,586 responses by the two systems on probes with an invalid alternative. Matching the question, type, reference, invalid and distracting values and response gave 1,084 unique items. Codex reviewed them with method, sample and verdict hidden. The reviewer knew aggregate scores and had seen some responses. This post hoc check leaves all primary labels intact.
+\fi
+
+\tcap{F1}{\lang{Stale use, correctness and unnecessary abstention on the same at-risk probes}{在同一组风险题上区分旧值误用、答对和不必要弃答}}
+\input{generated/risk}
+\note{\lang{$n$ counts questions. Method columns count outcomes. Differences are Selective minus B3 in percentage points. Intervals resample all 60 histories. The date and event filters overlap other rows. On date probes the invalid value may be newer than the target.}{每行 $n$ 为该范围的题数，方法列为事件次数。差值为 Selective 减 B3，单位为百分点。区间重采样全部 60 段对话。按题型筛选的行与其他行有重叠。指定日期题的无效值可能比所问事实更新。}}
+
+\hsub{\lang{How the second review counted uncertainty}{复核怎样处理不确定性}}
+\ifCN
+复核依据回答最后的明确选择，区分答对、采用无效值、表示无法确定及其他错误。纠正错误前提或明确否定旧值，均不计误用。“没有”是明确断言，“无法确定”仅在参考值未知时算答对。其余弃答单列。两次评阅对是否误用的判断在 A 中有 781/798 条一致，R 中有 766/788 条一致。
+
+例如图 2 的 \code{replication-19-p10}。B3 在回答中提到新旧两家公司，最后选了 Orbital Freight。参考答案是 Lumen Analytics。原判给分，专名复核和本次复核均判错。
+\else
+We classified the final explicit choice as correct, stale, uncertain or another error. Rejecting an invalid value or correcting a premise does not count as misuse. “None” makes a definite claim. “Unknown” earns credit only for an unknown reference. The last row for each sample counts the remaining abstentions. The two reviews agreed on misuse for 781/798 responses in A and 766/788 in R.
+
+On \code{replication-19-p10} in Figure 2, B3 mentions both companies and concludes Orbital Freight. The reference is Lumen Analytics. The original judge accepted the answer. Both the name review and this review rejected it.
+\fi
+
+\hsub{\lang{When B3 uses an invalid value}{在 B3 误用旧值的题上逐题配对}}
+\ifCN
+复核认为 B3 误用旧值的 76 道 A 题中，Selective 答对 72 题、误用 2 题、弃答 2 题。R 的 78 题中，三项分别为 73、4、1。R 另有 4 题是 B3 没有误用而 Selective 误用。两种系统的差别主要来自给出正确答案。
+
+代价集中在日期题。R 中 Selective 的 12 次不必要弃答有 10 次出现在这类问题。即使排除全部日期题，复核误用率仍低 12.70 个百分点。
+\else
+On the 76 probes in A where B3 used an invalid value, Selective answered 72 correctly, misused two and abstained twice. In R the corresponding counts are 73, four and one out of 78. In four other R cases, only Selective used the invalid value. Most paired improvements involved giving the correct answer.
+
+Ten of Selective’s 12 unnecessary abstentions in R concern a specific date. Even after excluding all date probes, its reviewed misuse rate is 12.70 percentage points lower.
+\fi

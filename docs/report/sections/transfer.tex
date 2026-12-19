@@ -1,0 +1,48 @@
+\startsec{16}{\lang{External check · LongMemEval}{外部检验 · LongMemEval}}{\lang{When the attributes are unknown}{当属性无法预先列举时}}
+
+\ifCN
+LongMemEval 的知识更新子集\cite{lme}含 78 题，使用已选出相关会话的 oracle 版本。每题有两段会话，72 题有明确答案，6 题应弃答。将共享会话或来自同一基础题的记录合并后得到 70 簇。这项检查考察给定证据会话中的更新与读取。它没有测试从数百段无关会话中找出证据的能力。
+
+开放适配器按会话抽取用户陈述，每次最多读 6,000 个字符。它用自由命名的主题键代替八种属性。分词后的键与较短键有至少 67\% 重叠时，复用首个匹配主题。新值可覆盖该主题下的旧值。默认检索最多十条活动事实。RAG 直接从用户原话检索五条，按时间排列。二者都使用 BGE-M3。混合条件将这两类材料拼接给同一回答器。
+\else
+We use the oracle histories of LongMemEval’s knowledge-update subset \cite{lme}. Each of 78 questions comes with two selected sessions. There are 72 answerable questions and six abstention cases. Linking shared sessions and variants of the same base question yields 70 clusters. This design tests updating within selected histories. Retrieval from hundreds of irrelevant sessions lies outside this test.
+
+An open adapter extracts facts from up to 6,000 characters of user text per session. Free-form topics replace the eight attributes. The first topic with at least 67\% word overlap relative to the shorter key is reused. A new value can displace an earlier one. The reader retrieves up to ten active facts. RAG selects five raw user turns and restores chronological order. Both use BGE-M3. The hybrid concatenates the two evidence sources for the same answer model.
+\fi
+
+\tcap{20}{\lang{LongMemEval knowledge updates · 78 questions}{LongMemEval 知识更新，共 78 题}}
+\input{generated/lme}
+\note{\lang{Accuracy in percent. Paired differences are relative to RAG, in percentage points. “Tail” preserves only the last 14,000 characters of both speakers and truncates all 78 histories. “All users” contains every user turn. “Uncut” contains both speakers. Each method uses the same project judge for this dataset.}{正确率为百分比。配对差值以 RAG 为参照，单位为百分点。“末尾”保留双方对话末尾 14,000 个字符，78 题均发生截断。“全部用户发言”不含助手文本。“双方全文”包含双方所有发言。各方法共用项目针对该数据集的判分器。}}
+
+\input{sections/lme-reading}
+
+\hsub{\lang{Where the 41 failures occur}{开放账本的 41 道错题错在哪里}}
+\ifCN
+对照参考答案逐题检查，18 题的相关线索已出现在回答器输入中，其中 15 题有直接线索，3 题需要推导。7 题需要查看非活动版本，3 题证据不完整，13 题没有找到对应值。没有一题只能通过扩大活动事实检索条数找回标记的线索。RAG 找到了标注的 144 轮用户消息中的 138 轮。该核查由 AI 辅助完成，线索可见并不保证足以作答。
+\else
+An AI-assisted audit located relevant information in the final evidence for 18 failures, including 15 direct and three derived clues. Seven needed inactive versions, three had partial clues and 13 had no target value located. None depended solely on a marked fact ranked below the top ten active facts. RAG retrieved 138 of the 144 annotated user turns. Visibility alone does not establish that an answer follows from the evidence.
+\fi
+
+\startsec{17}{\lang{External check · STALE}{外部检验 · STALE}}{\lang{Indirect evidence and downstream behavior}{间接证据能否改变最终行为？}}
+\ifCN
+STALE 的新旧信息可能没有直接否定关系\cite{stale}。本项目使用事先固定的 50 个样例，每例 50 段会话。第一类的 25 例涉及同一属性的新旧取值，第二类的 25 例需要由相关事实推断另一个状态已经失效。每例都有三项任务。SR 直接问旧状态是否仍成立，PR 在请求里预设旧事实，IPA 要求系统在自然建议中考虑新条件。
+
+四种方法共享 Qwen 和任务提示。仅向记忆系统提供用户发言、会话日期与顺序。问句在读取阶段进入系统。旧值、新值、解释、标注会话位置均不参与预测。使用 STALE 官方评测程序和统一的 Gemini 判分器。对六个类别与任务组合取宏平均。配对差异按样例整簇抽样，每段的三个判决一起进入样本。
+\else
+New evidence in STALE need not explicitly contradict an earlier statement \cite{stale}. We use the project’s fixed 50 cases, with 50 sessions each. In 25 Type I cases the incompatible observations concern the same attribute. In 25 Type II cases a related change undermines another belief. State resolution (SR) asks whether the old fact still holds. Premise resistance (PR) embeds the old fact in a request. Implicit policy adaptation (IPA) requires a suitable recommendation without an explicit reminder.
+
+All four conditions use Qwen and the same task prompts. Memory receives user messages, dates and order. Queries enter only at read time. The old and new labels, explanations and marked session indices are excluded from prediction. The official STALE evaluation program runs with a shared Gemini judge. We average six type-by-task percentages. Paired intervals resample whole cases with their three verdicts together.
+\fi
+
+\tcap{21}{\lang{STALE · 25 histories per type, 150 questions}{STALE，两类各 25 段历史、共 150 题}}
+\input{generated/stale}
+\note{\lang{T1 and T2 denote the two conflict types. Cells and macro scores are percentages. RAG retrieves five user turns. The adapter supplies up to ten active entries. “All users” supplies the complete dated user text, without assistant replies.}{T1 和 T2 表示两类冲突，单元格及宏平均单位为百分比。RAG 查五条用户发言。开放适配器取至多十条活动事实。“全部用户发言”包含有时间记录的完整用户文本，不含助手回复。}}
+
+\input{sections/stale-reading}
+
+\hsub{\lang{Why the earlier 80.9\% belongs in a separate comparison}{如何理解早期实验的 80.9\%}}
+\ifCN
+早期实验使用 DeepSeek 骨干。CUPMem 有一例未完成，因此只比较两者共有的 49 例。其中 CUPMem 答对 119/147，裁剪上下文基线答对 36/147，六格宏平均分别为 80.9\% 和 24.3\%。裁剪程序利用了标注的证据位置，确保关键会话不会被删去。这两组结果只描述那次基线对照。它们不能与本页的 Qwen 条件直接排序，也不能归入 StateLedger 的成绩。
+\else
+An earlier run used a DeepSeek backbone. CUPMem lacked one item. On 49 shared cases, CUPMem passed 119/147 checks and a trimmed transcript passed 36/147. Their six-cell macro scores were 80.9\% and 24.3\%. The trimming procedure used annotated session positions to retain the evidence. Those results describe that historical comparison alone. Neither score measures StateLedger or supports a cross-backbone ranking.
+\fi

@@ -1,0 +1,41 @@
+\startsec{09}{\lang{Mechanism checks}{机制检验}}{\lang{Separating the writer from the reader}{分别考察写入和读取}}
+\ifCN
+固定 M1 抽取后，Never 用确定性操作更新各版本，Rewrite 让模型重写版本列表。把两份账本分别交给 M3 或通用回答提示，形成四种组合。比较时保持同一行的抽取器、问题和判分规则一致。最后两行另考察原始 B3。
+\else
+After the same M1 extraction, Never applies explicit transitions and Rewrite asks the model to rewrite the list of versions. Crossing these two stores with M3 and the generic prompt yields four combinations. The comparisons hold the questions and grading fixed. Two additional contrasts examine the original B3 store.
+\fi
+
+\tcap{10}{\lang{Accuracy under shared writers or readers}{共用写入器或读取器时的总体正确率}}
+\input{generated/controls}
+\note{\lang{Left and right give accuracy in percent, in the order named. Differences and intervals are in percentage points, left minus right. The generic reader sees the six fields in Section 04. The original B3 reader excludes retracted records.}{左、右两列按方法出现顺序列出正确率（\%）。差值与区间取左减右，单位为百分点。通用读取使用第 04 节的六个字段。B3 原读法不向模型展示已撤销的版本。}}
+
+\input{sections/cross-reading}
+
+\tcap{11}{\lang{Does the four-action controller benefit from a predicted type label?}{四操作控制器能否从候选话语类别中获益？}}
+\input{generated/operators}
+\note{\lang{Both conditions see the original message, the same M1 candidates and identical controller instructions. Only the left condition sees the extra type field. A lower FIR or SMR favors that field.}{两种条件都能看到原文和同一批 M1 候选，控制器说明一致。只有左列额外获得话语类别。前两项越低，越支持增加该字段。}}
+
+\input{sections/operator-reading}
+
+\startsec{10}{\lang{RQ2 · Selective review}{RQ2 · 按需裁决}}{\lang{What does an extra decision buy?}{多一次裁决带来什么？}}
+\ifCN
+每轮调用一次 M1。Never 随后直接执行，Always 逐候选复核，Selective 依据候选与当前记录决定是否复核。在 A 中，Selective 复核了 785 个候选中的 76 个（9.7\%），涉及 764 个有候选轮次中的 74 轮。在 R 中，复核了 781 个候选中的 107 个（13.7\%）。同一轮可以有多个候选。
+\else
+Each turn receives one M1 call. Never executes directly, Always reviews every candidate and Selective checks each candidate against its store before requesting a review. In A the gate reviews 76 of 785 candidates (9.7\%) across 74 of 764 candidate-bearing turns. In R it reviews 107 of 781 candidates (13.7\%). A turn may contain several candidates.
+\fi
+
+\tcap{12}{\lang{Logical write calls and tokens attributable to the adjudicator}{写入调用次数与裁决器单独消耗的 token}}
+\input{generated/policies}
+\note{\lang{FIR and MUR are percentages. M4 input and output tokens are included in the write totals in Appendix B. Logical calls include cached results.}{FIR 与 MUR 为百分比。M4 输入与输出 token 已包含在附录 B 的写入合计中。逻辑调用数包括命中缓存的请求。}}
+
+\ifCN
+相对 Always，Selective 在 A 少用 709 次写入调用（38.4\%），在 R 少用 674 次（36.7\%）。相对 Never，两个样本则分别多用 76 和 107 次调用。是否值得承担这部分开销，还取决于它修正与破坏的回答数。
+\else
+Compared with Always, Selective saves 709 write calls in A (38.4\%) and 674 in R (36.7\%). Compared with Never, it adds 76 and 107 calls respectively. The case for that expense depends on how many answers it fixes or breaks.
+\fi
+
+\tcap{13}{\lang{Selective relative to each alternative review policy}{按需裁决与两个参照策略的回答对比}}
+\input{generated/policy_pairs}
+\note{\lang{Fixed and broken are individual probes. Nonzero counts dialogues with a nonzero net change. Differences and intervals refer to accuracy in percentage points. The last column is the exact two-sided label-exchange probability.}{改对和改错按题计。净差非零按对话计。正确率差及区间单位为百分点。末列为逐对话交换方法标签的精确双侧概率。}}
+
+\input{sections/gate-reading}

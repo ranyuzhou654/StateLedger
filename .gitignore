@@ -25,6 +25,7 @@ wandb/
 
 # LaTeX build files (keep .tex, .bib, .pdf)
 *.aux
+*.xdv
 *.bbl
 *.blg
 *.fdb_latexmk

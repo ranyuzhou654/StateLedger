@@ -1,0 +1,13 @@
+\ifCN
+用户提到旧住址时，怎样判断他是在回忆，还是已经搬回去了？StateLedger 用语言模型提取候选事实，按陈述的含义更新版本，同时保留生效时间、获知时间和证据来源。我们用四位量化的 Qwen3-4B 在两组各 60 段合成英文对话上比较九种方法，共 1,571 题。
+
+在预先固定方案的复验中，按需裁决的 StateLedger 答对 705/784 题，自由选择四种操作的基线 B3 答对 521 题。2,042 个活动事实检查点中，错误从 511 次降至 259 次，差 −12.34 个百分点，按对话配对的 95\% 区间为 [−17.13, −7.34]。394 道风险题中的过期误用从 74 次降至 8 次。按需裁决比全部裁决少用 36.7\% 的写入调用，比跳过裁决多答对 2 题。
+
+Qwen 的优势主要来自保留已学事实。补充写入说明后 B3 答对 614 题，剩余 91 题差距中，55 题来自历史和日期。换用 Phi-4-mini 只测写入，优势主要来自首次记录。改写问句后答对 622 题，检索辅助后回升至 697 题。另测空候选补读，答对 746 题，却在 1,166 个应空检查点误填 100 次。结论受限于预设属性、合成对话与自动判分。
+\else
+When a user mentions a former home, are they reminiscing or moving back? StateLedger extracts candidate facts with a language model and updates versions by statement type, retaining effective time, recording time and source. We compare nine systems using four-bit Qwen3-4B on two samples of 60 synthetic English dialogues, totaling 1,571 probes.
+
+In a prespecified replication, StateLedger with selective review answers 705 of 784 probes correctly, versus 521 for a model choosing among four memory operations (B3). Errors fall from 511 to 259 in 2,042 active-state checks, a change of −12.34 percentage points (paired 95\% interval [−17.13, −7.34]). Stale uses fall from 74 to 8 in 394 eligible probes. Selective review saves 36.7\% of write calls over exhaustive review but answers only two more probes correctly than skipping review.
+
+Qwen gains mainly in retention. Extra writing instructions lift B3 to 614 correct answers. Time questions account for 55 of the remaining 91 gains. With Phi-4-mini, tested only for writing, the main gain is at acquisition. Rewording lowers the count to 622. Assisted parsing restores it to 697. Rereading empty extractions in a follow-up yields 746 correct answers but 100 false fills in 1,166 empty checks. Predefined attributes, synthetic histories and automated grading limit generalization.
+\fi

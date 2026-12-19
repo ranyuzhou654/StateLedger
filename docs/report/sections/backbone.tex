@@ -1,0 +1,16 @@
+\startsec{I}{\lang{Backbone sensitivity}{写入模型敏感性}}{\lang{What happens with a different writer model?}{换一个语言模型写入，结果如何？}}
+\ifCN
+我们在查看 Qwen 结果后追加这一检验。运行新模型前，在仓库中固定复验的 60 段历史、提示词、策略与计分方式。以四位量化的 Phi-4-mini-instruct\cite{phi} 代替 Qwen。模型只看到本轮用户消息、日期及该策略允许使用的记忆。删除所有问题，禁止生成回答。每个模型内，Never 和 Selective 共享抽取结果。三个写入器都用贪心解码。复用 Qwen 的缓存重放 180 份账本，版本、账本评分与逻辑写入成本均和主实验吻合。
+\else
+This supplementary check was designed after observing the Qwen results. We fixed the 60 replication histories, prompts, policies and scoring rules before trying the new model. Four-bit Phi-4-mini-instruct \cite{phi} replaces Qwen. Each writer sees the current user message, its date and the memory allowed by its policy. We remove all questions and block answer generation. Never and Selective share extractions within each backbone. All writers decode greedily. A cache replay of the 180 Qwen stores exactly reproduces the versions, ledger scores and logical write costs in the main experiment.
+\fi
+
+\tcap{I1}{\lang{Write requests, token counts and state error rates}{写入请求、token 与状态错误率}}
+\input{generated/writer_resources}
+\note{\lang{Review triggers are a subset of the write requests. Input and output count tokens using each model’s own tokenizer. The last four columns are percentages. No embedding, question answering or answer grading enters the comparison.}{复核触发数计入写入请求。输入输出分别采用各自分词器的 token 数。末四列为百分比。实验不涉及嵌入、模型作答或回答判分。}}
+
+\tcap{I2}{\lang{Errors under Selective and B3 on identical histories}{相同对话下 Selective 与 B3 的错误}}
+\input{generated/writer_effects}
+\note{\lang{Counts are Selective / B3. Differences subtract B3 in points. “Shared start” restricts version loss to values both wrote correctly at the start. “Distraction” uses a different window, from just before a targeted remark to just after it.}{计数依次为按需裁决和 B3，差值为前者减后者，单位为百分点。同起点丢失统计双方起初都记对、到版本末尾已错误的情况。干扰后丢失只比较目标干扰前后相邻两轮。}}
+
+\input{sections/backbone-reading}

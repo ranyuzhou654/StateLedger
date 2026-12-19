@@ -1,0 +1,10 @@
+\hsub{\lang{A different reason for the lower error rate}{错误率同向，原因有别}}
+\ifCN
+换用 Phi 后，Selective 比 B3 少出错 322 个活动检查点。差距主要在写入之初。665 个版本中，初次写错或遗漏的分别有 111 和 215 个。若事后只看两者起初都记对的 387 个版本，Selective 到版本末尾丢失 33 个，B3 丢失 22 个。前者有 21 次最后由对转错发生在金标为闲聊的轮次。例如用户询问雨天徒步应带什么，Phi 将爱好从陶艺改成了徒步。只看专门设计的回忆、假设与他人信息，仍是 Selective 丢得少。
+
+相对 Never，Phi 增加 291 次复核，活动检查错误从 565 降到 509，空槽误填却从 28 增至 69。抽取与 B3 的主字段分别有 1 和 5 次格式错误，均保留。两种模型的评测都支持活动事实错误减少。具体原因和额外复核的代价随模型而变。
+\else
+With Phi, Selective makes 322 fewer active-state errors than B3. The gap starts at acquisition, with 111 versus 215 initially incorrect versions. A post hoc check of the 387 versions both wrote correctly shows 33 later losses for Selective versus 22 for B3. For 21 of those 33, the last loss coincides with a turn labeled as filler. A request for a rainy hike packing list, for instance, changes the stored hobby from pottery to hiking. On the narrower check immediately after a targeted distraction, Selective still loses fewer facts.
+
+Against Never, Phi’s 291 reviews reduce active errors from 565 to 509 but increase false entries in empty slots from 28 to 69. We retain one malformed extraction and five malformed B3 outputs. Both backbones show fewer active-state errors than B3. The source of the difference and the trade-off from review vary by model.
+\fi

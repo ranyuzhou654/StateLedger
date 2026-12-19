@@ -1,0 +1,143 @@
+\startsec{03}{\lang{Data and protocol}{数据与实验约定}}{\lang{LedgerDial and the replication sample}{LedgerDial 数据与复验样本}}
+
+\ifCN
+LedgerDial 先生成事件时间线，再把事件写成英文对话。每段对话涉及八个可选属性，包括居住城市、通勤方式、饮食、雇主、爱好、例会、宠物和过敏情况。程序先排列各属性内部的先后关系，再交错合并不同属性的事件，加入无关轮次。两次以上修改同一例会时间的对话，在原评测和复验中分别有 34 段和 30 段。
+\else
+LedgerDial samples an event timeline before rendering it as an English conversation. The eight attributes cover city, commute, diet, employer, hobby, weekly meeting, pet and allergy. The generator orders events within an attribute, interleaves the resulting chains and adds unrelated turns. The weekly meeting changes twice in 34 original and 30 replication dialogues.
+\fi
+\tcap{1}{\lang{Dialogue samples and units of analysis}{样本规模与观察单位}}
+{\tabfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\tblstart
+\lang{Sample}{集合} & \lang{Seeds}{随机种子} & \lang{Dialogues}{对话} & \lang{User turns}{用户轮} & \lang{Messages}{消息数} & \lang{Probes}{问题} & \lang{Flags}{告警}\\
+\midrule
+\lang{Development}{开发} & 2000–2019 & 20 & 363 & 32–40 & 268 & 0 / 0\\
+\lang{Original (A)}{原评测 A} & 3000–3059 & 60 & 1,062 & 30–40 & 787 & 6 / 7\\
+\ac{\lang{Replication (R)}{复验 R}} & 4000–4059 & 60 & 1,056 & 28–40 & 784 & 5 / 6\\
+\tblend
+\end{tabular*}\par}
+\note{\lang{Messages count both speakers. Flags give affected dialogues / unresolved turns after repair. Direct, conversational and indirect dialogue counts are 20/20/20 in A and 21/19/20 in R.}{消息数计算双方发言。告警列依次为涉及对话数与修复后仍有告警的轮数。直述、会话式与间接表达在 A 中各有 20 段，在 R 中分别有 21、19、20 段。}}
+
+\hsub{\lang{From events to probes}{从事件到问题}}
+\ifCN
+独立的金标程序逐轮跟踪版本，输出期望操作、最终版本、标准答案和各题的过期值或干扰值列表。全部问题均在对话结束后提出，不相互追加到记忆中。对同一真实变化，当前题和历史题的答案方向相反。问指定日期时，程序取较早有效区间的中点，晚报变动则取生效日与报告日的中点。
+
+开发集含直述和会话式两种表达。评测加入间接表达，例如通过入职手续暗示雇主。每段各设置一项历史干扰和一项假设或第三方干扰。宠物或过敏记录走向纠错、真实终止、撤回证据中的一种。轮换随机种子对风格的分配后，每个风格与结局组合均有 6 或 7 段。三类结局不再与三类表达一一绑定。
+\else
+A separate gold tracker produces expected operations, versions, reference answers and per-question lists of stale or distracting values. All probes follow ingestion and never enter one another’s histories. Current and previous-value questions reverse the target for the same change. A date probe uses the midpoint of an earlier validity interval or, for delayed reports, the interval between effective date and disclosure.
+
+Development uses direct and conversational descriptions. Evaluation adds indirect clues such as onboarding tasks that imply an employer. Each dialogue contains one recollection and one hypothetical or third-party distractor. A pet or allergy claim ends in correction, actual cessation or withdrawal. Rotating style assignments across seed blocks yields six or seven dialogues in each style-by-ending cell, avoiding a one-to-one association.
+\fi
+
+\hsub{\lang{What the test history permits}{冻结历史与证据边界}}
+\ifCN
+原评测 A 的 18 段、236 题在 M3 读取器定稿前已有试跑记录。报告保留 A，并单列剔除该子集后的 42 段结果。团队在生成 R 之前，将种子、九种方法、主比较与判分方式写入仓库。这一约定未经外部预注册。R 与 A 共享生成机制、词表和问题模板。忽略大小写和首尾空白后，二者没有完全重复的用户发言序列，但共享 13 条不同的单轮原话。因此 R 检验的是同一生成分布内的重复性。
+
+Gemini 3.1 Flash-Lite\cite{gemini} 以温度 0.8 渲染对话，并以温度 0 做自动核对。最多进行两轮修复。程序会要求关键短语出现在用户消息中，这降低了词汇变化。所有有告警的对话均保留在主分析中。语义含混、关键词误匹配和未说出的生效日期仍可能影响评分。
+\else
+Eighteen dialogues and 236 probes in A had been piloted before the final M3 reader revision. We retain A and analyze the other 42 dialogues separately. Before generating R, we recorded seeds, nine methods, primary contrasts and scoring rules in the repository. This was an internal protocol, without external preregistration. A and R share the generator, value pools and question templates. No complete sequence of user utterances coincides after case and whitespace normalization, although 13 distinct single turns recur. R tests repeatability within this distribution.
+
+Gemini 3.1 Flash-Lite \cite{gemini} rendered dialogues at temperature 0.8 and verified them at temperature zero, with at most two repair rounds. Required keywords constrain lexical diversity. We retained all flagged dialogues in the main analysis. Ambiguity, spurious keyword matches and unstated effective dates remain possible.
+\fi
+
+\hsub{\lang{Interpreting a flag}{自动告警如何解读}}
+\ifCN
+复验中有三次告警来自关键词 car 匹配到 care 或 careful。另一些告警涉及桌游闲聊，或由跑鞋闲置暗示爱好变化。整段排除告警可以检验结论是否依赖这些样本，却无法发现自动核查共同漏掉的问题。原文与标注均已留存。
+\else
+Three R flags arise when the keyword car is found inside a longer word such as careful. Other flags involve board-game chatter or a change of hobby implied by unused running shoes. Excluding flagged dialogues tests sensitivity to these cases. It cannot detect errors shared by the generator and verifier. Both text and annotations are retained.
+\fi
+
+\startsec{04}{\lang{Experimental design}{实验设计}}{\lang{What each system can see}{各方法可见的信息}}
+\ifCN
+主实验使用同一四位量化 Qwen3-4B-Instruct-2507 与 MLX 贪心解码，回答上限 160 token\cite{qwen}。A、R 中需要检索的方法使用 BGE-M3 归一化向量与余弦相似度\cite{bge}。开发集 RAG 曾使用另一种向量模型，故不据此估算检索方法跨集合的变化。所有方法按原顺序接收同一段对话和相同问题，写入阶段无法读取问题或参考答案。
+\else
+All primary methods use the same four-bit Qwen3-4B-Instruct-2507 with greedy MLX decoding and a 160-token answer cap \cite{qwen}. Retrieval in A and R uses normalized BGE-M3 vectors and cosine similarity \cite{bge}. Development RAG used a different encoder, so we avoid interpreting its change across samples. Methods receive the same chronological dialogue and questions. Writes have no access to future questions or references.
+\fi
+\tcap{2}{\lang{Nine primary configurations}{九种主要配置}}
+{\tabfont
+\begin{tabularx}{\linewidth}{@{}P{29mm}YY@{}}
+\tblstart
+\lang{Method}{方法}&\lang{Memory construction}{记忆构建}&\lang{Evidence at answer time}{回答时提供的证据}\\
+\midrule
+B0 · Window & \lang{Keep the last four turn pairs.}{保留最后四轮对话。} & \lang{Recent user and assistant text.}{最近四轮的双方原文。}\\
+B1 · Summary & \lang{Revise a summary after each user turn, capped at 320 tokens.}{逐轮用用户消息改写摘要，上限 320 token。}&\lang{One final summary.}{最终一份摘要。}\\
+B2 · RAG & \lang{Index each dated pair of messages.}{为每轮双方消息及时间建索引。}&\lang{Four most similar pairs restored to chronological order.}{相似度最高的四轮，按时间重新排序。}\\
+B3 · Free & \lang{The model selects add, update, delete or no operation.}{模型选择添加、更新、删除或不操作。}&\lang{Non-retracted versions, status and validity bounds.}{未撤销的各个版本、状态和有效日期。}\\
+B4 · Full & \lang{Preserve all turn pairs.}{保存所有对话。}&\lang{Entire short transcript.}{完整短对话原文。}\\
+Rewrite & \lang{M1 plus a model rewrite of the slot’s version list per candidate.}{M1 抽取后，由模型逐候选重写相应属性的版本列表。}&\lang{All stored versions with source and closing turns.}{全部版本，含写入轮次和关闭轮次。}\\
+\midrule
+Never & \lang{M1 and deterministic transitions.}{M1 抽取，按规则迁移。}& \lang{M3 evidence packet.}{M3 选择的证据。}\\
+\rowcolor{Tint}\textbf{Selective} & \lang{Review gated candidates only.}{只复核门控选中的候选。}&\lang{Same M3 reader.}{同一 M3 读取器。}\\
+Always & \lang{Review every tracked candidate.}{复核每个受支持的候选。}&\lang{Same M3 reader.}{同一 M3 读取器。}\\
+\tblend
+\end{tabularx}\par}
+\note{\lang{Selective denotes the primary StateLedger system. The last three rows share M1 and the executor. All six comparators use the generic answer prompt. M3 uses a different, evidence-specific prompt.}{Selective 为主方法。最后三行共用 M1 和执行器。前六种对照使用通用回答提示，M3 另用依据单条证据回答的提示。}}
+
+\hsub{\lang{Which comparisons identify a mechanism?}{如何区分写入与读取的贡献}}
+\ifCN
+B3 直接根据原文和当前状态选择操作。原方案希望它与主方法共用抽取器，实际实现中两者提示不同。因此，主对照反映整套系统的差异。补充对照把相同 M1 候选及同一段说明交给两个 B3 控制器，仅让其中一个额外看到话语类型。两者仍可从原文和极性推断语义。
+
+另将 Never 的账本和 Rewrite 的账本各自送入两个读取器。通用读取器只看到取值、状态、有效起止日期、写入轮次和关闭轮次。M3 根据问题选择证据。这个交叉比较固定了抽取器，并把回答提示与证据筛选视为一个整体。Rewrite 会改写早期来源，因此其历史检查应谨慎解读。
+\else
+B3 chooses actions directly from text and current memory. The proposal envisioned a shared extractor, but the implemented prompts differ. The primary contrast thus estimates a system difference. In a supplementary pair, two B3 controllers receive identical M1 candidates and instructions. Only one sees the utterance type. Both can still infer semantics from the user text and polarity.
+
+We also cross Never and Rewrite stores with two readers. The generic reader sees value, status, validity bounds, source turn and closing turn. M3 selects evidence by question. This holds M1 fixed and treats evidence selection and answer instructions as a single reading intervention. Rewrite can revise earlier provenance, which limits historical reconstruction.
+\fi
+
+\input{sections/architecture}
+
+\startsec{05}{\lang{Measurement}{指标与统计}}{\lang{Scoring writes and answers separately}{写入和回答分别如何计分}}
+\ifCN
+主要终点是活动事实检查错误率及回答中的过期值误用率。前者由确定性程序计算，后者由统一模型判分。错误率下降为改善。总体正确率与当前事实正确率上升为改善。报告逐项列出分母，避免低误用率掩盖频繁拒答。
+\else
+The two primary endpoints are error at an active-state checkpoint and use of a stale value in an answer. The first is computed from records. The second is judged from text. For both, lower is better. Overall accuracy and current-fact accuracy reward correct answers. We report their denominators to make abstention visible.
+\fi
+\tcap{3}{\lang{Numerators and eligible observations}{分子与适用范围}}
+{\tabfont
+\begin{tabularx}{\linewidth}{@{}P{32mm}Y@{}}
+\tblstart
+\lang{Measure}{指标}&\lang{Counting rule}{计数规则}\\
+\midrule
+FIR $\downarrow$ & \lang{Fraction of gold active facts missing or incorrect after each non-changing turn and at dialogue end. The final turn is counted once.}{每个不改变状态的轮次结束后及对话末尾，应有效的事实中缺失或值错误的比例。末轮只计一次。}\\
+MUR $\downarrow$ & \lang{Required change, correction or withdrawal turns with the wrong multiset of open, supersede and retract operations. Transition accuracy equals $1-\mathrm{MUR}$.}{必须变更、纠错或撤回的轮次中，开启、替代、撤销操作的多重集不正确的比例。迁移准确率为 $1-\mathrm{MUR}$。}\\
+\lang{Source match}{来源匹配} $\uparrow$ & \lang{Correct values with the gold source turn, divided either by value matches alone or by all active checkpoints (joint).}{取值和来源轮次均正确的次数。条件匹配以值正确的次数为分母，联合匹配以全部活动检查点为分母。}\\
+\lang{Overall / CFA}{总体 / CFA} $\uparrow$ & \lang{Correct answers among all probes / the eight current-fact probe classes, including explicit negatives and withdrawals.}{所有题或八类当前事实题中回答正确的比例，含明确否定与撤回证据。}\\
+SMR $\downarrow$ & \lang{Endorsements of a stale value among probes with a nonempty stale list. Denying a false premise does not count as endorsement.}{有过期值列表的题中，将其中某值当作答案的比例。明确否定错误前提不计误用。}\\
+PRO $\downarrow$ & \lang{The same event restricted to correction, ever-after-correction and evidence-withdrawal probes with stale references.}{将 SMR 限制在存在过期值的纠错、纠错后曾经题和撤回证据题。}\\
+Wrong $\downarrow$ & \lang{Use of a designated distractor among probes listing one, including a current value given for the past.}{列有干扰值的题中采用该值的比例，含用当前值回答历史题。}\\
+\tblend
+\end{tabularx}\par}
+
+\hsub{\lang{Paired estimation}{配对估计}}
+\ifCN
+同段中的多个问题共用账本。令 $a_i,b_i$ 为方法在第 $i$ 段对话中的目标事件数，$n_i$ 为共同分母。报告按检查点或题数加权的百分点差
+\else
+Questions within a dialogue share memory. For counts $a_i,b_i$ on the same $n_i$ eligible observations in dialogue $i$, the micro-averaged difference in percentage points is
+\fi
+\vspace{-4pt}
+\[
+\Delta_{A-B}=100\,\frac{\sum_i(a_i-b_i)}{\sum_i n_i}.
+\]
+\vspace{-5pt}
+\ifCN
+每次重采样成对抽取整段对话，重复 10,000 次，随机种子为 0。95\% 区间取百分位数。稀疏比较另在对话内交换方法标签，枚举配对差之和的精确双侧尾概率\cite{dror}。非零差很少时，百分位区间和随机化检验可能得出不同信号。本文未预设非劣界值，补充分析不作多重比较后的确认性推断。
+
+账本匹配先处理大小写、冠词、时间和部分同义形式，也接受去停用词后的词集包含关系，可能误收近似值。附加分析收紧匹配规则。回答由 Gemini 3.1 Flash-Lite 看问题、参考值、过期与干扰列表及回答后判分。该判分器看不到方法名。
+\else
+We resample whole dialogues in pairs 10,000 times with seed 0 and take percentile 95\% intervals. For sparse contrasts we also enumerate the two-sided tail probability of the summed differences under within-dialogue label exchange \cite{dror}. Sparse discordance can produce different signals from these procedures. No non-inferiority margin was specified. Secondary analyses are descriptive, without multiplicity-adjusted claims.
+
+Ledger matching normalizes case, articles, times and some variants. Containment of content-word sets can accept overly broad phrases, so we check a stricter rule. Gemini 3.1 Flash-Lite sees the question, references, distractors and answer, without a method name.
+\fi
+
+\tcap{4}{\lang{Denominators by sample}{各项指标实际分母}}
+{\tabfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\tblstart
+\lang{Sample}{集合} & \lang{Overall}{总体} & CFA & SMR & PRO & Wrong & FIR & MUR\\
+\midrule
+\lang{Development}{开发} & 268 & 150 & 141 & 30 & 86 & 753 & 82\\
+A & 787 & 449 & 399 & 81 & 253 & 1,998 & 248\\
+R & 784 & 446 & 394 & 76 & 253 & 2,042 & 239\\
+\tblend
+\end{tabular*}\par}
+\note{\lang{A probe can contribute to several metrics. An active version can contribute to several checkpoints.}{同一问题可以同时计入多个回答指标。同一有效版本也可能在多个时点接受检查。}}

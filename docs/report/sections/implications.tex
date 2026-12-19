@@ -1,0 +1,10 @@
+\hsub{\lang{Where to use a ledger}{哪些场景值得维护账本？}}
+\ifCN
+如果属性明确、需要追溯依据、同一段历史会被反复查询，可以把版本账本作为首选证据。当前的每段查询量仍低于总 token 收支平衡点。更换问法使答对数从 705 降至 622，检索辅助解析后回升到 697，说明还需检查用户如何提问。在属性未知的 LongMemEval 知识更新题上，开放适配器只答对 37/78 题，检索用户原话答对 64/78 题。在 STALE 上，开放账本和检索分别通过 25/150 和 18/150 项，差值区间跨过零。对陌生领域，应保留带日期的原话，并单独验证系统能否使用间接证据。
+
+下一步最有信息量的实验是收集未参与生成器设计的新对话，让独立标注者标明证据出处、可确定的时间范围和无法作答的情形。在新的骨干模型上，同时跟踪第一次写入、后续保留、答错和弃答。这样才能判断降低初次漏记的收益是否会被旧值回流抵消。
+\else
+When attributes are well defined, provenance matters and one history serves many queries, a versioned store is a useful first source. Here query volume falls below token break-even. Rewording reduces correct answers from 705 to 622. Assisted parsing restores the count to 697. On LongMemEval knowledge updates, the open adapter gets 37/78 correct and retrieval over user turns gets 64/78. On STALE they pass 25/150 and 18/150 respectively, with a difference interval spanning zero. In unfamiliar domains, retain dated originals and test whether the system can act on indirect evidence.
+
+A decisive follow-up would use independently authored conversations and human annotation of sources, defensible date ranges and unanswerable questions. Tracking initial acquisition, retention, errors and abstentions together on another backbone would show whether recovering missed facts reintroduces obsolete ones.
+\fi

@@ -1,0 +1,20 @@
+\startsec{E}{\lang{Sensitivity analysis}{敏感性分析}}{\lang{Checking names and reading older versions}{专名判分与历史版本读取}}
+\ifCN
+有些题明明有确定答案，判分器却接受了“不知道”。我们在看到 A 的这一现象后、R 判分前，固定两个专名属性的复核范围。纳入所有直接询问城市和雇主的题，排除把过期值当作前提的请求。按问题、标准答案与回答的组合去重和打乱，遮蔽方法及原判。Codex 检查回答能否明确指出所问时点的正确对象，允许明确的简称和新旧对比。改口时按最终选择，附加理由不计分。
+\else
+The grader sometimes accepted “unknown” on answerable questions. After seeing this in A and before grading R, we selected all direct city and employer questions for a second review, excluding premise requests. We deduplicated and shuffled question–reference–answer triples, hiding method and verdict. Codex checked for an explicit choice of the right referent at the requested time. Unambiguous short names and contrasts are allowed. A final correction takes precedence. Supporting reasoning is outside this check.
+\fi
+\tcap{E1}{\lang{Direct questions about residence or employer · counts}{直接询问居住城市或雇主的题，按题计数}}
+\input{generated/names}
+\note{\lang{Name counts any mention of the normalized reference name. Only requires that no other name in that attribute’s pool appears. Grade and Check give correct counts under the original and second AI judgments. G only and C only count answers accepted by just one. Identical triples reuse a label.}{含名指出现归一化后的完整标准名称。唯一还要求未提到该属性词表中的其他名称。原判、复核分别列出两套 AI 判为正确的题数。仅原和仅复统计只被一方判为正确的回答。相同三元组复用判决。}}
+
+\input{sections/names-reading}
+
+\tcap{E2}{\lang{Replaying the same extracted candidates before generation}{固定抽取候选，在回答前重放}}
+\input{generated/drop_fields}
+\note{\lang{All assertions replaces the predicted event type with an assertion, retaining entity, polarity, values and missing events. Current only keeps the Never store but returns its current value for every resolved attribute. The last two columns count write errors. A read-only intervention leaves those counts unchanged.}{全作断言只把预测的话语类型改成断言，保留人物、极性、取值与候选缺失。只读当前保留 Never 账本，对每道题都返回所查属性的当前值。末两列为写入错误数，仅读取发生变化时省略。}}
+\ifCN
+强制使用断言会改变执行器处理纠错和撤回等事件的方式。只读当前则直接丢掉一个查询所需的时间信息。这里衡量的是执行规则对输入信息的依赖，两种干预都没有训练新的对照系统。
+\else
+Forcing assertions changes how the executor handles corrections and withdrawals. Returning only current values suppresses the question’s time reference. These interventions test what the rules need from their inputs. Neither trains an alternative model.
+\fi

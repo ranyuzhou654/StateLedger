@@ -1,0 +1,32 @@
+\startsec{K}{\lang{Controlled dates}{时间表达对照}}{\lang{When is calendar arithmetic sufficient?}{什么时候可以直接按日历计算？}}
+\ifCN
+根据附录 J 的问题，我们在两款模型接触新消息前固定了输入和规则。构造 60 组直述变更，雇主和城市各 30 组，各有三种句式。旧值已在报告前 70 天正确写入。每组设置两个可能的生效日，分别是报告前 $7k$ 天和 $7k+3$ 天，$k$ 在 2 到 6 之间。每种日期各有四种说法。
+\else
+Following Appendix J, we fixed new inputs and rules before either model saw them. We created 60 groups of direct updates, 30 each for employer and home city, with three sentence forms per attribute. A correct old value is already stored 70 days before the report. Each group has two possible change dates, $7k$ and $7k+3$ days before the report, with $k$ ranging from 2 to 6. Each date has four renderings.
+\fi
+
+\tcap{K1}{\lang{The first pair · employer change reported on 9 January 2026}{第一组用例，2026 年 1 月 9 日报告换工作}}
+{\tabfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\tblstart
+\lang{Time expression}{时间说法} & \lang{If the change was 26 Dec}{若变更日为 12 月 26 日} & \lang{If the change was 23 Dec}{若变更日为 12 月 23 日}\\
+\midrule
+\lang{ISO date}{年月日} & on 2025-12-26 & on 2025-12-23\\
+\lang{Day count}{精确天数} & 14 days ago & 17 days ago\\
+\lang{Approximate weeks}{约几周前} & about 2 weeks ago & about 2 weeks ago\\
+\lang{No duration}{没有时长} & recently & recently\\
+\tblend
+\end{tabular*}\par}
+\note{\lang{All four rows finish the same sentence, “I changed employers from Cedar \& Pine Studio to Orbital Freight …” The last two rows each have one input shared across two different dates. A unique predicted boundary can match at most one of those two dates.}{各行均接在同一个换雇主的陈述之后。后两行的两个真实日期对应同一条完整输入。系统若只给出一个边界，成对日期至多命中一个，因此上限为 50\%。}}
+
+\ifCN
+每个模型对 360 条不同输入各执行一次 M1，复用候选评估 480 个条件。关闭裁决和问答。原执行器优先采用模型给出的日期，必要时按原文回算。附加规则仅在文本含单一明确日期或精确的天数、周数，且抽取出一个变更候选时，优先按原文计算，其他字段保持不变。
+\else
+Each model runs M1 on 360 distinct inputs and reuses candidates across 480 conditions. Review and question answering are disabled. The original executor prefers a supplied date and can fall back to the text. A supplementary rule prioritizes literal arithmetic for one change candidate with a single explicit date or an exact count of days or weeks. All other fields remain fixed.
+\fi
+
+\tcap{K2}{\lang{Recovering the exact change · 120 cases per row}{精确恢复变更日，每行 120 例}}
+\input{generated/calendar_trial}
+\note{\lang{Current counts correct new values. Original and Recomputed require the old version to close and the new one to open on the right day with the right values and source turns. Values use normalized equality. Differences are percentage points with 95\% intervals over 60 paired groups.}{当前对只检查新值。原执行及重算日期要求旧版关闭、新版生效，日期、取值和来源轮次均正确。取值按归一化相等判定。差异用百分点表示，按 60 组配对重采样得到 95\% 区间。}}
+
+\input{sections/calendar-reading}

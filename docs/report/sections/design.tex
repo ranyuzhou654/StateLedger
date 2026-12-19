@@ -1,0 +1,105 @@
+\startsec{01}{\lang{Research questions}{研究问题}}{\lang{Which changes belong in memory?}{一次提及，何时足以改变记忆？}}
+
+\ifCN
+某位用户曾说自己养过一只名叫 Clover 的兔子。后来，用户可能说已经把兔子送走了，也可能澄清兔子其实是室友的，还可能对先前的说法表示怀疑。此时再问“现在养宠物吗”和“过去养过吗”，三个回答组合各不相同。只保留最近一次提及，无法区分这三种情况。
+\else
+A user reports owning a rabbit named Clover. Later, the user might say that Clover moved to a new home, that the rabbit actually belonged to a roommate, or that the original claim is unreliable. Asking about ownership today and asking whether the user ever had a pet now require three different pairs of answers. A copy of the latest noun phrase cannot express the distinction.
+\fi
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\fontsize{10.2}{12.6}\selectfont,inner sep=0pt]
+ \fill[Mist] (0,0) rectangle (165,10);
+ \node[anchor=west,text=Ink,font=\sffamily\bfseries] at (3,5){\lang{Shared first claim}{相同的初始陈述}};
+ \node[anchor=west,text=Body] at (48,5){\lang{“I have a rabbit named Clover.”}{“我养了一只叫 Clover 的兔子。”}};
+ \foreach \x/\a in {3/{\lang{Later statement}{后续陈述}},69/{\lang{State change}{状态变化}},116/{\lang{Pet now?}{现在养吗}},142/{\lang{Ever?}{曾经养过吗}}}{
+   \node[anchor=west,text=Muted,font=\sffamily\bfseries\small] at (\x,-6){\a};}
+ \foreach \y in {-10,-23,-36,-49}{\draw[Rule] (0,\y)--(165,\y);}
+ \foreach \y/\cl/\a/\b/\c/\d in {
+ -16.5/Teal/{\lang{“I no longer have a pet.”}{“我现在不养宠物了。”}}/{\lang{Close the interval}{结束有效区间}}/{\lang{No}{没有}}/{\lang{Yes}{养过}},
+ -29.5/Cold/{\lang{“I was wrong. I never had one.”}{“之前说错了，我从没养过。”}}/{\lang{Retract and correct}{撤销并更正}}/{\lang{No}{没有}}/{\lang{No}{没养过}},
+ -42.5/Warm/{\lang{“I need to check what I said.”}{“之前说的事我得再核实。”}}/{\lang{Withdraw evidence}{撤回证据}}/{\lang{Unknown}{未知}}/{\lang{Unknown}{未知}}}{
+   \draw[line width=1.5pt,\cl] (0,\y-3)--(0,\y+3);
+   \node[anchor=west] at (3,\y){\a};
+   \node[anchor=west,text=\cl] at (69,\y){\b};
+   \node[anchor=west] at (116,\y){\c};
+   \node[anchor=west] at (142,\y){\d};}
+\end{tikzpicture}
+\end{center}
+\fcap{1}{\lang{Illustrative alternatives for the same first claim. Each row starts from that claim alone. A negative answer and an absence of reliable evidence have different meanings.}{相同起点的三个独立示例。各行分别接在首轮之后。明确的否定与证据不足需要不同的回答。}}
+
+\hsub{\lang{Two failure modes, two questions}{两类错误与两个研究问题}}
+\ifCN
+更新不足会留下旧记录，导致用户搬家后仍收到原居地的建议。更新过度会破坏有效记录，例如用户回忆过去的生活，智能体却把过去住过的城市写成当前住址。一份回答可以通过拒答避免沿用旧值，却没有解决用户的问题。因此，本研究分别观察账本状态、回答内容和维护成本。
+
+\lbl{RQ1　更新正确性}\enspace 相同语言模型下，按话语类型执行明确的状态迁移，能否同时减少仍有效事实的缺失或错误，以及在回答中采用过期值的情况？主对照为自由选择四种操作的 B3。再用共同读取器、共同抽取器和干扰前后的配对观察定位差异。
+
+\lbl{RQ2　裁决成本}\enspace 发现冲突或语义不清才请求模型复核，相对逐候选复核能节省多少调用？相对完全不复核，能多答对多少题？这两个参照决定是否值得部署第二次写入判断。
+\else
+Under-updating leaves an obsolete record in force. An assistant may still recommend services near an old address after a move. Over-updating damages a valid record, for example when an anecdote about an earlier home replaces the current city. An agent can avoid stale claims simply by declining to answer. We therefore inspect stored state, downstream answers and maintenance cost separately.
+
+\lbl{RQ1\quad Update fidelity.} With the language model held fixed, do typed utterances and explicit transitions reduce both missing or incorrect active facts and the use of obsolete values in answers? The primary comparator is B3, a controller that selects among four memory operations. Shared readers, shared extractors and matched before-and-after states help locate the differences.
+
+\lbl{RQ2\quad Cost of review.} How many calls does selective adjudication save relative to reviewing every candidate? How many additional questions does it answer correctly relative to never reviewing? The second comparison determines whether an extra write-time decision earns its cost.
+\fi
+
+\hsub{\lang{Relationship to prior work}{与已有工作的关系}}
+\ifCN
+Mem0 将提取的事实转化为记忆操作，Zep 将时间信息纳入记忆图谱\cite{mem0,zep}。MemTrace 与 Deng 和 Sinchaisri 的研究说明，最终回答可能掩盖生成前的证据错误\cite{trace,deng}。本研究把同一属性上的可观察结果拆到写入、读取、作答三个阶段，并按 MemDelta 提出的可比性问题控制底座与向量模型\cite{delta}。贡献在于配对诊断和可重放记录，双时态建模本身已有先例。
+
+STALE 刻画新证据如何间接使既有记忆失效，StateAuditor 则在生成回答后检查其中隐含的旧前提\cite{stale,auditor}。这里把干预位置提前到写入时刻，检验能否在用户提出问题之前就正确区分事实变化和证据变化。
+\else
+Mem0 turns extracted facts into memory operations, while Zep maintains temporal information in a knowledge graph \cite{mem0,zep}. MemTrace and work by Deng and Sinchaisri show why final answers can hide failures before generation \cite{trace,deng}. We extend this diagnostic perspective to a controlled comparison of writing, reading and answering for the same attributes. Following the comparability concerns in MemDelta \cite{delta}, we hold the backbone and retrieval encoder fixed within each comparison. Our contribution is the paired diagnosis and replayable evidence. Temporal modeling itself has precedents.
+
+STALE studies indirect invalidation, and StateAuditor examines how stale dependencies survive in responses \cite{stale,auditor}. We intervene earlier, asking what can be settled at write time before the agent knows which question will follow.
+\fi
+
+\startsec{02}{\lang{Method}{方法}}{\lang{A versioned ledger with two clocks}{事实版本及其两种时间}}
+\ifCN
+每条记录以实体和属性为键。它保存取值、状态、有效起止日期、来源轮次、记录日期、关闭轮次与证据片段。有效时间回答“事实何时成立”，写入时间回答“系统何时获知”。复验中有一位用户在 3 月 16 日补充，自己约三周前换了工作。账本将新雇主的有效起点记为 2 月 23 日。
+\else
+Each record belongs to an entity and attribute. It stores a value, status, validity bounds, source turn, recording date, closing turn and evidence span. Valid time describes when a fact held. Recording time describes when the system learned it. On 16 March a user in the replication sample reported changing jobs about three weeks earlier. The ledger dated the start of the new employment to 23 February.
+\fi
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\small,inner sep=0pt]
+ \foreach \x/\day in {45/{\lang{18 Feb}{2月18日}},63/{\lang{23 Feb}{2月23日}},99/{\lang{05 Mar}{3月5日}},138.6/{\lang{16 Mar}{3月16日}}}{
+   \draw[Rule,dashed] (\x,1)--(\x,-32);
+   \node[anchor=south,text=Muted] at (\x,3){\day};}
+ \node[anchor=west,text=Ink,font=\sffamily\bfseries] at (0,-7){\lang{Valid in the world}{事实有效时间}};
+ \node[anchor=west,text=Ink,font=\sffamily\bfseries] at (0,-24){\lang{Known to the agent}{系统获知时间}};
+ \foreach \y/\x in {-7/63,-24/138.6}{
+   \draw[line width=2.4pt,Cold] (45,\y)--(\x,\y);
+   \draw[line width=2.4pt,Teal,-{Stealth[length=2.4mm]}] (\x,\y)--(162,\y);
+   \fill[Teal] (\x,\y) circle(1.35);
+   \node[text=Cold,anchor=south] at ({(45+\x)/2},\y+1.3){\lang{A}{A}};
+   \node[text=Teal,anchor=south] at ({(160+\x)/2},\y+1.3){\lang{B}{B}};}
+ \draw[<->,Warm] (63,-13)--(138.6,-13);
+ \node[fill=white,text=Warm,inner xsep=3pt] at (100.8,-13){\lang{21 days}{21 天}};
+ \node[text=Muted,anchor=north west,font=\sffamily\footnotesize] at (45,-28){\lang{A = Orbital Freight\qquad B = Lumen Analytics}{A = Orbital Freight\qquad B = Lumen Analytics}};
+\end{tikzpicture}
+\end{center}
+\fcap{2}{\lang{Recorded trace for replication-19-p10. Asked about 5 March, M3 selects Orbital Freight after turn 13 and Lumen Analytics after turn 14. The benchmark scores the final reading.}{来自 replication-19-p10 的实际记录。同样问 3 月 5 日的雇主，M3 在第 13 轮后读出 Orbital Freight，在第 14 轮后读出 Lumen Analytics。评测按整段对话结束后的回答计分。}}
+
+\hsub{\lang{Writing an observation}{如何写入一轮对话}}
+\ifCN
+抽取器 M1 单独读取本轮用户原文、轮次和日期，输出零个或多个候选。字段包括实体、属性、取值、极性、话语类型、证据及可选时间信息。领域外属性在此被过滤。选择性策略 M4 遇到低置信度、隐含或含混陈述、断言冲突，以及撤回或更新与已有状态不一致时，会向同一模型提交候选和相关版本，请它保留、修订或否决候选。若抽取为空，裁决器没有输入。
+
+执行器按类型更新账本。相同值的断言仅增加确认轮次。真实变化终止旧版本并保留历史。纠错撤销旧记录，从原有效起点写入替代值。撤回证据只撤销，不自动产生否定。假设不改写当前状态，他人事实写入对应实体，回忆写成已结束的历史区间。未消解的隐含或模糊候选可保留为待复核状态。
+\else
+M1 reads only the current user message, turn index and date. It emits zero or more candidates with an entity, slot, value, polarity, utterance type, evidence and optional time cues. Untracked slots are dropped. The selective M4 gate requests review for low confidence, implicit or ambiguous evidence, conflicting assertions and mismatches between an update or retraction and the active record. The same model may keep, revise or reject the candidate after inspecting relevant versions. An empty extraction leaves nothing to review.
+
+The executor confirms matching assertions without opening another version. A real change closes the old interval and preserves its history. A correction retracts the claim and starts its replacement at the original valid date. Withdrawal retracts without inserting a negative. Hypotheticals leave the state intact, third-party facts belong to a different entity and recollections enter as closed intervals. Unresolved implicit or ambiguous candidates may remain pending review.
+\fi
+
+\hsub{\lang{Reading at the end of the dialogue}{对话结束后的读取}}
+\ifCN
+M3 从英文问题识别属性和意图。当前题取活动版本，历史题优先取最近被替代的版本，曾经题检查是否存在真实成立的非空值。日期题在半开区间 $[v_{\rm from},v_{\rm to})$ 上检索，并排除已撤销和待核查的记录。对含前提的请求，读取器将前提与当前值核对。回答模型仅看到问题和裁剪后的证据。明确不存在记为 \code{NONE}，证据不足记为 \code{UNKNOWN}。
+
+新增的离线查询可还原写入某一轮后已知的版本，再按指定日期读取。晚报日期缺失时可能回落到报告日。旧值匹配失败时，纠错或撤回可以关闭该槽位的活动版本。因此，确定性执行也可能放大错误的候选。
+\else
+M3 parses the English question into an attribute and intent. It selects an active version for a current question, a recently superseded version for a past question, and a previously valid positive value for an “ever” question. Date queries test the half-open interval $[v_{\rm from},v_{\rm to})$ and exclude retracted and pending records. Requests with a premise trigger a check against the current value. The generator receives the question and a compact evidence packet. \code{NONE} denotes explicit absence and \code{UNKNOWN} denotes insufficient evidence.
+
+An offline query can reconstruct versions known after any turn and then resolve a date within that snapshot. Missing effective dates may default to the report date. If a retraction misses its target, the executor may close the active version in that slot. A deterministic operation can therefore propagate an incorrect extraction.
+\fi
+
+\takeaway{\lang{Replaying each prefix of all 140 dialogues reproduces every stored user version at 2,481 cutoffs. Empty slot names have no creation date and are excluded. This checks reconstruction fidelity. Whether the reconstructed facts are correct requires a separate comparison with the references.}{逐段从头重放 140 段对话的 2,481 个前缀，均能还原相同的用户事实版本。没有创建时间的空槽名不参与比较。还原一致性检验的是记录能否如实回溯。事实本身是否正确，需另与标准答案比较。}}

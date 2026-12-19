@@ -1,0 +1,44 @@
+\startsec{14}{\lang{Negative controls}{负对照}}{\lang{How much does the question alone reveal?}{只看到问题，能猜对多少事实？}}
+\ifCN
+固定模板使识别属性更容易，也可能让人猜到答案。在复验里，“用户目前在哪家公司工作”出现了 58 次，参考值有五种。只根据这句话选定一个名称，即使预先知道全部答案分布，也至多猜中 13 次。我们把这一计算推广到所有问句，再用其余用户的账本替换原账本，观察同一读取器会给出什么值。
+\else
+Fixed templates simplify the identification of an attribute. They might also hint at an answer. In R the same employer question occurs 58 times, with five different references. Even with access to the entire reference distribution, choosing a single name for that wording can earn at most 13 matches. We extend this calculation to every question, then repeat the lookups on other users’ histories.
+\fi
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\fontsize{10.6}{13}\selectfont,inner sep=0pt]
+\node[anchor=west,text=Ink,font=\sffamily\bfseries] at (0,51){“Which company does the user currently work for?”};
+\foreach \x/\a in {0/0,35/5,70/10}{
+ \draw[Rule,thin] (47+\x,1.5)--(47+\x,45);
+ \node[text=Muted] at (47+\x,-1.7){\a};}
+\foreach \y/\company/\n/\c in {
+ 40/{Northwind Labs}/13/Teal,31.6/{Bluepeak Health}/13/Teal,
+ 23.2/{Cedar \& Pine Studio}/12/Cold,14.8/{Orbital Freight}/12/Cold,6.4/{Lumen Analytics}/8/Cold}{
+ \node[anchor=west,text=Ink] at (0,\y){\company};
+ \fill[\c] (47,\y-2.1) rectangle (47+\n*7,\y+2.1);
+ \node[anchor=west,text=\c,font=\sffamily\bfseries] at (49.5+\n*7,\y){\n};}
+\node[anchor=east,text=Muted] at (165,-1.7){\lang{Histories in R}{复验段数}};
+\end{tikzpicture}
+\end{center}
+\fcap{7}{\lang{Reference employers for an identical question. Two names tie for the maximum, each accounting for 13/58 histories.}{同一道雇主问题对应的标准答案。前两家公司出现次数并列第一，各占 13/58。}}
+
+\hsub{\lang{A bound for a fixed response to each question}{每种问句只给一个值的上界}}
+\ifCN
+同一集合内按完整问题文本 $x$ 分组。目标值 $y$ 统一大小写，清理冠词、空格和边缘标点。记问题与目标组合的出现次数为 $n_{xy}$，则只看问句的确定性单值方法最多命中 $\sum_x\max_y n_{xy}$ 次。只出现一次的问题也计满分。这个宽松上界使用了测试标签，不能当作模型成绩。
+\else
+Within a sample, group probes by the literal question $x$. Normalize the target $y$ for case, articles, whitespace and boundary punctuation. If $n_{xy}$ counts a question–target pair, a deterministic function of the question returning a single value can match at most $\sum_x\max_y n_{xy}$ references. A singleton question earns full credit. This generous ceiling uses the test labels.
+\fi
+
+\tcap{17}{\lang{Exact matches from the same M3 reader with two different stores}{同一个 M3 读取两种账本的精确匹配数}}
+\input{generated/histories}
+\note{\lang{The first pair of method columns uses the original history ($n$ probes). The last pair uses all 59 alternatives per probe. “Varying” restricts the comparison to wordings with at least two different targets. Counts are computed before generation.}{前两列方法使用对应账本，分母为 $n$。最后两列逐题穷举其余 59 份账本，分母为错配次数。“一问多值”只保留对应不同目标值的问句。均检查生成前的读取值。}}
+
+\ifCN
+在 R 中，Selective 的 784 次读取有 696 次严格命中（88.78\%）。替换历史后只有 16.15\%，仅看问题的上界为 37.63\%。对于同一句话有多种答案的 715 题，使用对应账本仍有 642 次命中。B3 接相同读取器后，正确历史与错配历史分别命中 62.24\% 和 13.19\%。
+
+同一账本和同一问句重复参与计算。错配比例是给定这些数据的穷举均值。这项检验显示读取值依赖对应用户的历史。换一种问法时能否识别所问属性，仍需另行验证。
+\else
+Selective returns the exact target in 696 of 784 lookups in R (88.78\%). Its rate with other histories is 16.15\%, and the question-only ceiling is 37.63\%. On the 715 probes with varying targets, the matching ledger still yields 642 hits. For B3 with the same reader, the full-sample rates are 62.24\% with the matching history and 13.19\% with the alternatives.
+
+Each history and question recurs in many comparisons. The swap rates are exhaustive averages for these data. The values retrieved depend on the corresponding history. Recognizing the attribute in unfamiliar wording is a separate problem.
+\fi

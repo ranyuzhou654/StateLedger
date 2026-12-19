@@ -1,0 +1,10 @@
+\hsub{\lang{A narrow repair with no effect on the main runs}{规则能修正精确天数，未改变主实验候选}}
+\ifCN
+面对“17 天前”这类表达，重算日期后，Qwen 多恢复 92 次变更，Phi 多恢复 102 次。两者的当前值逐例不变。Phi 剩余 11 例都没有写对新城市，即使明确给出年月日，也有 38 例城市写错。两款模型都能在“约几周前”条件下写对全部新值，但同一句话对应两个可能的日期，无法唯一确定变更日。
+
+把相同规则用于主实验 A 和复现 R 的 2,118 轮原始抽取，改变的候选为零。这项补充实验仅支持对单一明确变更执行日期运算。遇到含糊的迟报，应保留时间范围或追问。
+\else
+For exact day counts, recomputing the date recovers 92 more changes with Qwen and 102 with Phi. Every current value stays the same. All 11 remaining Phi failures have the wrong new city. Even with ISO dates, Phi misses 38 cities. Both models write all new values correctly for approximate weeks, yet the text cannot uniquely identify the day.
+
+The same rule changes no extracted candidates in 2,118 original Qwen turns across A and R. These results support calendar arithmetic for one clearly dated change. Imprecise reports call for an interval or a follow-up question.
+\fi

@@ -1,0 +1,88 @@
+\clearpage
+\phantomsection\label{p:refs}
+\renewcommand{\running}{\lang{Bibliography}{参考文献}}
+\pdfbookmark[1]{\lang{References}{参考文献}}{refs}
+\begingroup
+\renewcommand{\section}[2]{{\sffamily\bfseries\fontsize{22}{25}\selectfont\color{Ink}#2\par}\vspace{4pt}}
+\fontsize{11.3}{15.9}\selectfont
+\begin{thebibliography}{14}
+\setlength{\itemsep}{8.5pt}
+\setlength{\parsep}{0pt}
+
+\bibitem{mem0}
+P. Chhikara, D. Khant, S. Aryan, T. Singh, and D. Yadav (2025).
+\textit{Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory}.
+\arc{2504.19413}.
+
+\bibitem{zep}
+P. Rasmussen, P. Paliychuk, T. Beauvais, J. Ryan, and D. Chalef (2025).
+\textit{Zep: A Temporal Knowledge Graph Architecture for Agent Memory}.
+\arc{2501.13956}.
+
+\bibitem{trace}
+X. Long, Z. Chen, S. Zeng, S. Wang, K. Guo, and J. Tang (2026).
+\textit{MemTrace: Probing What Final Accuracy Misses in Long-Term Memory}.
+\arc{2606.17328}.
+
+\bibitem{deng}
+H. Deng and P. Sinchaisri (2026).
+\textit{Stale, Misattributed, or Late: Where Personal Memory Fails Before Generation}.
+\arc{2610.10265}.
+
+\bibitem{delta}
+K. Wang (2026).
+\textit{MemDelta: Controlled Baselines and Hidden Confounds in Agent Memory Evaluation}.
+\arc{2606.29914}.
+
+\bibitem{stale}
+H. Chao, Y. Bai, R. Sheng, T. Li, and Y. Sun (2026).
+\textit{STALE: Can LLM Agents Know When Their Memories Are No Longer Valid?}
+\arc{2605.06527}.
+\href{https://huggingface.co/datasets/STALEproj/STALE}{\lang{Dataset}{数据集}}.
+
+\bibitem{auditor}
+H. Sun and L. He (2026).
+\textit{When Memory Updates but Behavior Does Not: Repairing Implicit Stale Dependencies in Personalized Agent Responses}.
+\arc{2608.01619}.
+
+\bibitem{qwen}
+Qwen Team (2025).
+\href{https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507}{\textit{Qwen3-4B-Instruct-2507}}.
+\href{https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit}{\lang{Four-bit MLX conversion used in the experiments}{实验使用的四位量化 MLX 版本}}.
+
+\bibitem{bge}
+J. Chen, S. Xiao, P. Zhang, K. Luo, D. Lian, and Z. Liu (2024).
+\textit{M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation}.
+\arc{2402.03216}.
+\href{https://huggingface.co/BAAI/bge-m3}{BGE-M3}.
+
+\bibitem{dror}
+R. Dror, G. Baumer, S. Shlomov, and R. Reichart (2018).
+\textit{The Hitchhiker’s Guide to Testing Statistical Significance in Natural Language Processing}.
+Proceedings of ACL. \href{https://aclanthology.org/P18-1128/}{ACL Anthology P18-1128}.
+
+\bibitem{lme}
+D. Wu, H. Wang, W. Yu, Y. Zhang, K.-W. Chang, and D. Yu (2024).
+\textit{LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory}.
+\arc{2410.10813}.
+\href{https://github.com/xiaowu0162/LongMemEval}{\lang{Evaluation repository}{评测仓库}}.
+
+\bibitem{judge}
+L. Zheng et al. (2023).
+\textit{Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena}.
+\arc{2306.05685}.
+
+\bibitem{gemini}
+Google (2026).
+\href{https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite}{\textit{Gemini 3.1 Flash-Lite}}.
+\lang{API model for dialogue generation, verification and judging.}{用于生成对话、核查文本和判分的 API 模型。}
+
+\bibitem{phi}
+Microsoft (2025).
+\href{https://huggingface.co/microsoft/Phi-4-mini-instruct}{\textit{Phi-4-mini-instruct}}.
+\href{https://huggingface.co/mlx-community/Phi-4-mini-instruct-4bit/tree/ac1c269cb4222a4e136a3d09edad301056c1f36a}{\lang{Pinned four-bit MLX version for Appendix I}{附录 I 使用的固定四位量化版本}}.
+\end{thebibliography}
+\endgroup
+
+\fillpage
+\takeaway{\lang{Cited papers describe prior methods and benchmarks. All result tables in this report use the project’s own runs. Links in the reference list lead to papers, datasets and model cards.}{参考文献用于说明已有方法、数据集与模型。本文实验表格均来自本项目实际运行。上方链接可打开论文、数据集或模型说明。}}

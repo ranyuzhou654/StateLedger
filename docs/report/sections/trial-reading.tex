@@ -1,0 +1,9 @@
+\ifCN
+A 和 R 分别有 26/74 和 30/104 个触发轮在直接执行时会出错。门控命中可修复轮次各 2/3。以实际修复作为触发有用的标准，比例只有 2/74 和 2/104。按需方案在 R 的 239 个更新轮中触发 44 次，未触发的更新仍可直接执行。
+
+R 的直接执行错误共 100 轮，其中 56 轮连候选都没有。仅 3 轮能通过改变复核选择修正。同预算随机分配至少达到门控结果的概率为 A 的 0.745 和 R 的 0.993。大多数错误无法靠重新分配这些复核调用消除。
+\else
+Without review, 26 of 74 triggered turns in A and 30 of 104 in R would have been wrong. The gate fixed two of three repairable cases in each sample. Only 2/74 and 2/104 triggered turns therefore improved. In R the gate fired on 44 of 239 update turns. Ungated updates could still be executed directly.
+
+Of 100 direct-execution errors in R, 56 had no candidate to review. Changing the review subset could fix only three. Equal-budget random assignments matched or exceeded the gate with probability 0.745 in A and 0.993 in R. Most errors are beyond the reach of this allocation decision.
+\fi

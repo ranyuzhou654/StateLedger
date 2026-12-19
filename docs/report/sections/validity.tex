@@ -1,0 +1,26 @@
+\startsec{18}{\lang{Validity}{效度}}{\lang{How reliable are the automated scores?}{怎样判断自动评测是否可靠？}}
+\ifCN
+生成式评分会受回答形式影响\cite{judge}。本项目在 A 和 R 中各取九种方法每种 20 条，按固定 SHA-256 排序抽样、混排。Codex 根据题目、参考答案、过期值与干扰值对回答进行复核，不显示方法、原判决或理由。复核者已知研究目的和部分汇总结果。两次判断都来自 AI，所得一致率只反映两套判断的相符程度。
+\else
+Model grading can be sensitive to response form \cite{judge}. In A and R we sampled 20 answers per primary method using a fixed SHA-256 order and shuffled them. Codex reviewed each response against its question, reference and stale and distractor lists. The method, earlier verdict and rationale were hidden. The reviewer knew the study aims and some aggregate results. Both labels come from AI systems. Agreement measures concordance between two assessments.
+\fi
+
+\tcap{22}{\lang{Masked review of 180 answers per sample}{每个集合混排复核 180 条回答}}
+\input{generated/rating}
+\note{\lang{Agreement is in percent. $\kappa$ is Cohen’s chance-corrected agreement. Misuse is defined only where the corresponding list is nonempty. “Only” counts positive labels unique to that judge. Repeated questions and answers are possible across methods.}{一致率为百分比。$\kappa$ 为 Cohen 校正偶然一致后的系数。过期或干扰误用只在对应列表非空时检查。两列“仅”指只有该次判分为阳性。不同方法可能产生相同问题与回答。}}
+
+\input{sections/rating-reading}
+
+\hsub{\lang{Can the reference be inferred from the wording?}{原文能否支持标准答案？}}
+\ifCN
+另一次遮蔽复核打乱了 705 条用户消息，包括全部 363 条开发消息及 A、R 的 174 和 168 条。后两组覆盖纠错、撤回、终止、第三方陈述、晚报和每段额外一轮。共 41 条需要额外推断或范围不清。例如，质疑宠物名字并不能确定用户是否撤回了养宠物这件事。粗分类核查没有逐值核对每个时间边界。由于有意多抽高风险事件，41/705 不能用作全体标签出错率。
+\else
+A second masked AI review shuffled 705 user messages, including all 363 development messages, 174 in A and 168 in R. The two evaluation samples cover corrections, withdrawals, cessation, third parties and delayed reports, plus one additional turn per history. We flagged 41 messages as ambiguous or dependent on inference. Doubting a pet’s name, for example, need not withdraw the claim of ownership. The coarse review did not validate each value and date. Deliberate oversampling of risky events rules out interpreting 41/705 as the corpus error rate.
+\fi
+
+\hsub{\lang{Limits on generalization}{结论适用的条件}}
+\ifCN
+实验只有一种主要骨干、八个预设属性、合成英文表述和固定问题家族。相关问题和多次出现的检查点使每轮遗漏的影响可以积累。整段重采样反映对话抽样的不确定性，不能覆盖模板选择、模型版本和判分偏差。生成、文本验证与判分使用同一模型系列，也可能共享偏好。
+\else
+The primary experiment uses one backbone, eight predefined attributes, synthetic English and fixed question families. Repeated checks and related probes can amplify one missed turn. Resampling whole dialogues captures variation across histories. It cannot represent uncertainty over templates, model versions or systematic judging errors. Generation, verification and grading also share a model family and may share biases.
+\fi

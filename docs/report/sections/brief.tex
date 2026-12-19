@@ -1,0 +1,46 @@
+\ifCN\setlength{\parskip}{4pt}\fi
+\fancyhead[L]{{\linefont\bfseries STATELEDGER}\quad{\linefont\color{Muted}\lang{Research in brief}{一页研究摘要}}}
+\fancyfoot[R]{{\linefont\color{Muted}\lang{December 2026}{2026 年 12 月}}}
+\hypersetup{pdftitle={\lang{StateLedger — Research in brief}{StateLedger 一页研究摘要}}}
+{\sffamily\bfseries\fontsize{27}{31}\selectfont\color{Ink}\lang{When should an agent revise a fact?}{对话智能体何时应该改写一条事实？}\par}
+{\sffamily\bfseries\fontsize{14.2}{18}\selectfont\color{Teal}\lang{StateLedger preserves 88 of 89 facts through a distraction.}{遇到干扰后，StateLedger 保住了 89 条已记对事实中的 88 条。}\par}
+
+\ifCN
+回忆旧住址不应覆盖现住址，纠正填错的地址则要撤销原记录。StateLedger 用模型抽取候选，按需裁决（Selective），按规则更新事实的取值、状态、有效时间和来源。
+
+开发集 20 段。两组合成英文对话各 60 段，共 1,571 题，八类属性。原评测含 18 段试跑。下表为固定方案后生成的复验。共用四位量化 Qwen3-4B，BGE-M3 检索，Gemini 3.1 Flash-Lite 判分。
+\else
+Mentioning a former home should preserve today’s address. Correcting an error should retract it. StateLedger extracts candidates, reviews uncertain ones and updates dated versions by rule.
+
+After 20 development dialogues, we tested two synthetic English samples of 60 dialogues each (1,571 probes). The first included 18 pilot dialogues. We fixed the methods before generating the replication below. We used four-bit Qwen3-4B, BGE-M3 for retrieval and Gemini 3.1 Flash-Lite for grading.
+\fi
+
+\tcap{1}{\lang{Replication · 60 paired histories}{同分布复验，共 60 段配对历史}}
+\input{generated/brief}
+\note{\lang{CFA counts correct current-fact answers. SMR counts uses of an invalid value where one is specified. Withdrawn isolates use of the old value after withdrawal of evidence. Lower is better for both misuse counts. Source counts correct source turns conditional on correct active values. Calls include embeddings. A dash means the system has no structured version store.}{CFA 为当前事实答对题数。SMR 统计有失效候选值时的误用，撤回列只统计明确撤回证据后的旧值误用。两项误用越低越好。来源匹配以活动值正确为条件，分子为来源轮次也正确的次数。读写调用含嵌入。横线表示没有结构化版本可查。}}
+
+\hsub{\lang{What changed relative to free updates?}{与自由更新相比，改进来自哪里？}}
+\ifCN
+B3 由模型自由选择新增、修改、删除或不变。Selective 在 2,042 个活动事实检查点上出错 259 次，B3 出错 511 次。差值为 −12.34 个百分点，按对话配对重采样的 95\% 区间为 [−17.13, −7.34]。旧值误用率差为 −16.75 [−19.58, −14.00]，总体正确率差为 +23.47 [19.54, 27.32]。
+
+双方都记对的 89 条事实，干扰后 Selective 丢失 1 条，B3 丢失 73 条。665 个版本中，初写错误为 70 对 57。换用 Phi-4-mini 只测写入，初写错误为 111 对 215。补充 B3 写入指令后，Qwen 答对 614 题，活动错误降至 384 次，Phi 错误却从 831 升至 955 次。
+\else
+B3 lets the model add, update, delete or skip. Selective makes 259 errors in 2,042 active-state checks versus 511 for B3. The difference is −12.34 percentage points (paired 95\% interval over dialogues [−17.13, −7.34]). Stale use falls by 16.75 points [14.00, 19.58] and accuracy rises by 23.47 [19.54, 27.32].
+
+Of 89 initially correct facts, Selective loses one and B3 loses 73. Extra instructions lift B3 to 614 correct answers on Qwen and cut state errors to 384. Phi errors rise from 831 to 955. For 665 versions, Selective and B3 make 70 and 57 initial errors with Qwen, but 111 and 215 with Phi-4-mini (writing only).
+\fi
+
+\hsub{\lang{When is review worthwhile?}{何时值得让模型再次裁决？}}
+\ifCN
+按需裁决比逐个裁决少 36.7\% 写入调用，答对数相同。比跳过裁决多用 107 次调用、多答对 2 题，差值区间 [−0.26, 0.90] 个百分点。每段问 13.07 题时，按需裁决读写总 token 比全文高 47.84\%。
+
+另试了空抽取时补读。相对跳过裁决，答对数从 703 升到 746，1,166 个应空检查点的误填从 2 升到 100。只补城市和雇主时答对 739 题，误填 20 次。
+\else
+Selective uses 36.7\% fewer write calls than reviewing every candidate and answers the same number correctly. It spends 107 extra calls over skipping review for two more correct answers (interval [−0.26, 0.90] points). At 13.07 queries per history, total write and read tokens exceed full context by 47.84\%.
+
+In a follow-up, rereading empty extractions raises correct answers from 703 to 746 and false fills from two to 100 in 1,166 empty checks. Limiting additions to cities and employers gives 739 correct and 20 false fills.
+\fi
+
+\takeaway{\lang{Keep the source text for unfamiliar attributes. On 78 LongMemEval knowledge updates, direct retrieval answers 64 correctly and the open-topic adapter answers 37.}{属性未知时应保留原话。LongMemEval 的 78 道知识更新题中，开放账本答对 37 题，检索用户原话答对 64 题。}}
+\fillpage
+\note{\lang{See the Team 56 report, Sections 6–11 and 16, Appendices B, C, F, G, I, L, N and O. Synthetic data and automated judgments limit generalization. Codex assisted with analysis and writing.}{资料见本组研究报告第 6–11、16 节及附录 B、C、F、G、I、L、N、O。合成语料与自动判分限制了结论的适用范围。分析与写作使用 Codex 辅助。}}

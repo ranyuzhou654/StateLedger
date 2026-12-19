@@ -1,0 +1,62 @@
+\thispagestyle{empty}
+\renewcommand{\running}{\lang{Research report}{研究报告}}
+\pdfbookmark[0]{\lang{StateLedger — Research report}{StateLedger 研究报告}}{front}
+{\sffamily\bfseries\color{Teal}\fontsize{11}{13}\selectfont
+AIMS5701\quad /\quad XJ10\hfill\lang{FINAL RESEARCH REPORT}{课程研究报告}\par}
+\vspace{2pt}
+{\color{Teal}\rule{\linewidth}{1pt}\par}
+\vspace{9pt}
+{\sffamily\bfseries\color{Ink}\fontsize{44}{46}\selectfont StateLedger\par}
+\vspace{1pt}
+{\sffamily\color{Ink}\fontsize{20.8}{24.2}\selectfont
+\lang{When should a conversational agent revise a fact?}{对话智能体何时应该改写一条事实？}\par}
+\vspace{3pt}
+{\sffamily\fontsize{12.5}{15}\selectfont\color{Muted}
+XIAO Ranyu\enspace\textperiodcentered\enspace WANG Hanwei\hfill
+\lang{Team 56\quad December 2026}{第 56 组\quad 2026 年 12 月}\par}
+\vspace{3pt}
+
+\hsub{\lang{Abstract}{摘要}}
+\input{sections/abstract}
+
+\par\addvspace{10pt}
+{\sffamily\color{Ink}\bfseries\fontsize{14.2}{17}\selectfont
+\lang{Correctly stored facts before and after a distracting remark}{用户提到干扰信息前后，账本里有多少条正确事实？}\par}
+{\fine\lang{Each sample contains 120 paired checks. Higher counts indicate more correct active values.}{每组跟踪 120 个位置。数值为该时点仍与标准答案相符的活动事实数，越高越好。}\par}
+\input{generated/cover_counts}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\fontsize{10.8}{12}\selectfont,inner sep=0pt]
+\draw[Rule] (82.5,0)--(82.5,58);
+\foreach \x/\sample/\first/\last/\bfirst/\blast in {
+   0/{\lang{A\quad Original sample}{A\quad 原评测}}/\SelectiveBeforeA/\SelectiveAfterA/\FreeBeforeA/\FreeAfterA,
+  85/{\lang{R\quad Replication}{R\quad 同分布复验}}/\SelectiveBeforeR/\SelectiveAfterR/\FreeBeforeR/\FreeAfterR}{
+  \begin{scope}[xshift=\x mm]
+   \node[anchor=west,text=Ink,font=\sffamily\bfseries\large] at (0,55){\sample};
+   \foreach \u/\t in {31/{\lang{Before}{干扰前}},67/{\lang{After}{干扰后}}}{
+    \node[text=Muted] at (\u,46.8){\t};
+    \draw[Rule] (\u,0)--(\u,41.4);}
+   \foreach \z in {0,60,120}{\draw[Rule,densely dotted] (31,\z*.345)--(67,\z*.345);}
+   \draw[Warm,line width=1.35pt,dash pattern=on 3.2pt off 1.6pt] (31,{\bfirst*.345})--(67,{\blast*.345});
+   \draw[white,line width=4.4pt] (31,{\first*.345})--(67,{\last*.345});
+   \draw[Teal,line width=2pt] (31,{\first*.345})--(67,{\last*.345});
+   \foreach \u/\n/\m in {31/\first/\bfirst,67/\last/\blast}{
+     \fill[Teal] (\u,{\n*.345}) circle (1.25);
+     \fill[Warm] (\u-1.1,{\m*.345-1.1}) rectangle (\u+1.1,{\m*.345+1.1});}
+   \foreach \name/\cl/\z/\w in {Selective/Teal/\first/\last,B3/Warm/\bfirst/\blast}{
+    \node[anchor=east,text=\cl] at (28,{\z*.345}){\name\enspace\textbf{\z}};
+    \node[anchor=west,text=\cl,font=\sffamily\bfseries\large] at (70,{\w*.345}){\w};}
+   \node[text=Muted,font=\sffamily\footnotesize] at (49,-2.2){0};
+  \end{scope}}
+\end{tikzpicture}
+\end{center}
+\captext{\lang{Key finding}{主要发现}}{\lang{B3 has more correct facts before the distraction. Selective retains more afterwards. On the 89 replication cases where both start correctly, Selective loses 1 fact and B3 loses 73. Section 06 describes the pairing.}{干扰前 B3 记对得更多。干扰后 Selective 保留得更多。复验中双方事先都正确的 89 处事实，Selective 丢失 1 处，B3 丢失 73 处。配对方法见第 06 节。}}
+
+\fillpage
+{\color{Rule}\rule{\linewidth}{.65pt}\par}
+{\linefont\color{Muted}
+\hyperref[map]{\textbf{\lang{Contents}{目录}}}\hfill
+\hyperref[p:01]{\lang{Design}{方法}\,01–05}\hfill
+\hyperref[p:06]{\lang{Findings}{主要结果}\,06–15}\hfill
+\hyperref[p:16]{\lang{Transfer}{外部检验}\,16–17}\hfill
+\hyperref[p:19]{\lang{Conclusions}{结论}\,19}\hfill
+\hyperref[p:A]{\lang{Appendices}{附录}\,A–P}\par}

@@ -1,0 +1,127 @@
+\startsec{A}{\lang{Supplementary results}{补充结果}}{\lang{Probe types, styles and exclusions}{按题型、表述与筛选条件分解}}
+\tcap{A1}{\lang{Number of correct answers in each probe family}{各题型答对题数}}
+\input{generated/typed}
+\note{\lang{$n$ gives the number of probes in the row. Sel. denotes Selective, Nev. denotes Never. B2 uses retrieval, B3 selects operations freely and B4 uses the complete transcript. Terms such as “after change” identify the target relation. Every question is asked at dialogue end.}{每行的 $n$ 是该类题目总数。Sel. 为按需裁决，Nev. 为从不裁决。B2 为向量检索，B3 为自由操作，B4 为双方全文。“变动后”指问题的目标关系，所有问题均在末轮后提出。}}
+
+\tcap{A2}{\lang{Overall accuracy by style and sensitivity subset}{各表述风格与敏感性子集的总体正确率}}
+\input{generated/subsets}
+\note{\lang{Accuracy in percent. Differences are Selective minus B3 in percentage points. Each filter acts on whole histories. The style rows partition each sample. The other subsets overlap and must not be summed.}{正确率单位为百分比。差值为 Selective 减去 B3，单位为百分点。筛选均按整段对话进行。每组前三行互斥，其余子集可能重叠，不能相加。}}
+
+\ifCN
+A 中“未试跑”和“两类告警均无”各有 42 段，前者含 551 题，后者含 557 题。前者避免 18 段早期试跑对总体估计的直接影响，后者检验语义歧义是否主导差异。两种筛选均改变样本构成，主要证据仍取完整的 R。
+\else
+In A, the two 42-dialogue subsets contain different histories. Excluding pilots leaves 551 probes, while excluding both types of flags leaves 557. The first sensitivity check limits direct exposure to the pilot. The second assesses whether ambiguous items dominate the gap. Filtering changes sample composition, so the primary inference uses all of R.
+\fi
+
+\startsec{B}{\lang{Resource accounting}{资源消耗}}{\lang{Reading, writing and cache behavior}{写入、读取与缓存耗时}}
+\tcap{B1}{\lang{Calls and token counts for the nine configurations}{九种方法的调用次数及 token 总量}}
+\input{generated/costs}
+\note{\lang{W, R count logical write and read requests. In and out measure input and output tokens. The last three columns divide all input and output tokens combined by histories, probes and correct answers. RAG includes separately batched embedding requests, one per side and history, counted in that encoder’s tokens. Cached items retain their logical work. No dollar prices or judge costs are included.}{W 和 R 是逻辑写入与读取请求数，in 和 out 为输入与输出 token。最后三列依次将两侧全部 token 除以对话数、问题数和答对题数。RAG 的向量请求按各段读写各一批计算，计入该编码器的 token。缓存命中仍记录逻辑工作量。不计判分成本或货币费用。}}
+
+\tcap{B2}{\lang{Wall time for three development dialogues · 51 turns, 36 probes}{三段开发对话的实际耗时，共 51 轮、36 题}}
+\input{generated/timing}
+\note{\lang{Apple M5, 32 GB unified memory, batch 12. Each method starts with an empty response and embedding cache. Cold is one pass. Warm is the median of three replays, with matching output and version hashes. W/R hits count requests served from cache per replay. M4 sums cold batch generation times allocated to review requests. Model loading, warm-up and judging are excluded.}{Apple M5，32 GB 统一内存，批量 12。各方法使用独立空回答与向量缓存。冷缓存为一次运行，热缓存为三次重放的中位数。回答与版本散列须一致。热写、热读列为每次重放命中数。裁决耗时为冷缓存下实际分摊到复核请求的批次生成时间之和。排除加载、预热和判分。}}
+
+\input{sections/cost-reading}
+
+\startsec{C}{\lang{Supplementary diagnostics}{补充诊断}}{\lang{State checks and the review budget}{状态检查与等预算裁决}}
+\tcap{C1}{\lang{Diagnostic rates across structured stores, in percent}{各结构化方法的状态诊断，单位为百分比}}
+\input{generated/ledger}
+\note{\lang{Strict repeats FIR with normalized equality. Extra counts active records on gold-empty slots. Ops evaluates current-state operations over all turns. Keep restricts Ops to occasions requiring no active change. Source conditions on correct values. Joint requires both value and source over all active checks. Rewrite can alter earlier metadata, so reconstructed checkpoints for that store are descriptive.}{严格列按归一化后相等计算 FIR。误填列为金标空槽却存在活动值的比例。全轮操作只看当前事实的开闭操作。应保持列限于不需改变当前状态的轮次。条件来源列仅以值正确的检查点为分母，联合来源要求全部活动检查点中值与来源均正确。Rewrite 可改动旧版本元数据，其还原统计仅作描述。}}
+
+\hsub{\lang{The same prefix for every local intervention}{在相同的历史记录上逐轮比较}}
+\ifCN
+三种策略在较早轮次做出不同决定，后续的账本也会不同。为区分这种历史差异与当前复核的直接影响，我们还原 Selective 在每轮开始前的真实账本，固定本轮抽取结果。对 $k$ 个候选枚举 $2^k$ 种复核组合，全部沿用原裁决提示。候选不超过两个。先执行未复核项，再执行经复核且未被拒绝的项。每种组合只检查这一轮的实际开闭操作，随后回到观察到的历史。这一设计不估计长期反馈。
+\else
+Review policies diverge over time. To separate local decisions from differences inherited from earlier turns, we reconstruct the observed Selective prefix before every turn and hold the candidate list fixed. We evaluate all $2^k$ subsets of $k$ candidates, at most two per turn, with the original adjudication prompt. Unreviewed candidates execute first, followed by approved reviewed candidates. Only that turn’s current-state operations are scored. The next trial starts from the observed prefix, so this design omits long-run feedback.
+\fi
+
+\tcap{C2}{\lang{Equal candidate budgets · change in correct turns versus no local review}{相同候选复核预算下，相对本轮不复核的正确轮次数变化}}
+\input{generated/trial}
+\note{\lang{A turn is fixable if applying the raw candidates fails and some review subset succeeds. Within each history the random reference chooses exactly as many candidates as Selective, uniformly without replacement. Dynamic programming counts every allocation. The central range describes that allocation distribution, conditional on observed histories. It is not a confidence interval.}{直接执行错误且至少存在一组复核选择使操作正确，才算可修复。随机参照在每段内等概率无放回抽取与 Selective 数量相同的候选。用动态规划计算所有分配。中央范围描述给定历史时的随机分配分布，不代表置信区间。}}
+\input{sections/trial-reading}
+
+\startsec{D}{\lang{External methods}{外部实验方法}}{\lang{Evidence budgets outside LedgerDial}{外部实验的证据范围与成本}}
+\tcap{D1}{\lang{Calls and tokens in the transfer experiments}{外部检验中的调用与 token}}
+\input{generated/external}
+\note{\lang{W/R are logical requests as in Table B1. The last columns show the embedding requests included in W/R. LME denotes LongMemEval. Answer and extraction limits per request are 160 and 512 tokens on LME. On STALE, 11 of 24 pilot answers reached 384 tokens. Before grading, we set the limits to 2,048 and 1,024 for all conditions.}{W 和 R 为逻辑请求，口径同表 B1。末两列为已计入 W 与 R 的向量请求数。LongMemEval（LME）每次回答及抽取上限为 160 和 512 token。STALE 的 24 条试答中有 11 条达到原上限 384，评分前统一改为回答 2,048、抽取 1,024。}}
+
+\hsub{\lang{Where evidence may go missing}{哪些环节可能丢掉证据}}
+\ifCN
+开放适配器忽略假设和第三方陈述。重申已有活动项时保持原值。历史事实作为已结束的版本保存。其他新陈述会关闭匹配主题下的活动版本，纠错则撤销旧版本。一个过宽的主题可合并不相干的事实，同一属性的两种叫法也可能留下两个活动值。这里没有使用八属性执行器和 M3 模板路由。
+
+LongMemEval 的“全部活动项”条件先保留相关性最高的十条原始顺序，再附加剩余活动项。“全部版本”再附加带日期和状态的非活动记录。因此这些条件仍有索引成本。混合条件会给回答器更多输入，新增收益与附加上下文长度无法完全分开。
+\else
+The open adapter ignores hypothetical and third-party statements. It retains an active value on reaffirmation and stores historical reports as inactive. Other assertions close prior versions of the matched topic, with corrections retracting them. A broad topic can merge unrelated facts, while different names for one attribute can leave two active values. The fixed eight-attribute executor and M3 template router are absent.
+
+In LongMemEval, the all-active condition preserves the relevance-ordered top ten, then appends remaining active entries. The all-versions condition adds dated, status-tagged inactive records. Both retain indexing costs. The hybrid exposes the generator to additional text, so differences also reflect context length.
+\fi
+
+\tcap{D2}{\lang{Which source succeeds on the same question?}{同一道题上，哪种证据能答对？}}
+\input{generated/evidence_pairs}
+\note{\lang{Group by the original RAG and open-ledger answers. Each row gives the number of probes and how many the hybrid or complete user text answers correctly. These are descriptive subsets selected by observed outcomes.}{先按原话检索与开放账本的作答结果分组，再列出各组题数、合用两种证据及使用全部用户发言各自的答对数。按已知结果分组，只作描述。}}
+\input{sections/external-reading}
+
+\input{sections/checks}
+
+\input{sections/risk-review}
+
+\input{sections/versions}
+
+\input{sections/question-mix}
+
+\input{sections/backbone}
+
+\input{sections/boundaries}
+
+\input{sections/calendar}
+
+\input{sections/policy}
+
+\input{sections/views}
+
+\input{sections/recovery}
+
+\input{sections/tradeoff}
+
+\startsec{P}{\lang{Reproducibility}{可复现性}}{\lang{From raw evidence to reported estimates}{如何复算与追溯}}
+\ifCN
+普通读者可从报告证据目录直接复算主要结果。每行包含方法和对话编号，以及同一段对话中各指标的分子、分母。外部检验只附上重新计数所需的标识和观测量。逐题查看器另附 LedgerDial 原文、候选、版本、问题及判决。所有命令均从项目根目录执行。
+\else
+The evidence directory contains per-dialogue counts by method. External checks include identifiers and measurement fields needed to recount the observations. The separate offline explorer shows LedgerDial transcripts, candidates, versions, questions and judgments. Run the following commands from the project root.
+\fi
+
+\tcap{P1}{\lang{Files for independent inspection}{复查入口}}
+{\tabfont
+\begin{tabularx}{\linewidth}{@{}P{76mm}Y@{}}
+\tblstart
+\lang{Path or command}{路径或命令}&\lang{Purpose}{用途}\\
+\midrule
+\code{python3.11 scripts/verify_report.py} & \lang{Verify hashes and recompute paired estimates with the Python standard library.}{仅用 Python 标准库校验文件并复算各组配对估计。}\\
+\code{python3.11 -S -m scripts.replay_trace} & \lang{Replay the archive. Add \code{--html} to build the explorer.}{重放归档数据。加 \code{--html} 重建查看器。}\\
+\code{docs/report/evidence/} & \lang{Compact counts, audit labels, source digests and expected estimates.}{精简计数、复核标签、原文件指纹与预期统计。}\\
+\code{data/ledgerdial/} & \lang{Original conversations, fixed templates and query variants.}{对话、模板与改写问法。}\\
+\code{stateledger/ledger.py} & \lang{Transitions, matching and query resolution.}{状态迁移、取值匹配和问题解析。}\\
+\code{stateledger/history.py} & \lang{Bitemporal reconstruction from stored versions.}{根据保存的版本还原双时态证据。}\\
+\code{python3.11 -m scripts.check_storage} & \lang{Reopen SQLite at every turn. All 27,844 probe reads matched in-memory replay.}{每轮重开 SQLite。27,844 次读取均与内存重放一致。}\\
+\code{scripts/analyze_ledgerdial.py} & \lang{Join predictions and verdicts with stored traces, recompute metrics.}{按编号核对预测、判决与轨迹，重新计分。}\\
+\code{results/final_analysis/} & \lang{Detailed local runs, interval estimates and checks.}{本地详细运行、区间与诊断结果。}\\
+\code{docs/steps/README.md} & \lang{Stepwise commands and deviations.}{逐步复现实验及偏离原计划的记录。}\\
+\code{python3.11 scripts/build_report_data.py} & \lang{Regenerate tables from the evidence.}{从证据重新生成表格。}\\
+\code{make -C docs/report} & \lang{Rebuild both PDF editions with XeLaTeX.}{用 XeLaTeX 重建两种语言的 PDF。}\\
+\tblend
+\end{tabularx}\par}
+
+\hsub{\lang{What is frozen}{固定的输入和执行条件}}
+\ifCN
+原评测系统来自 \code{8c110a5}。新的复验约定记录在 \code{f9ca51d}。原评测与复验数据的 SHA-256 前 16 位分别为 \code{d4f7679968eeecf4}、\code{66dbedf90a83a075}，完整指纹见证据目录。两个样本的名义批量分别为 30 和 12。复验开始后因显存压力降低并发，沿用同模型与请求哈希的缓存。重新请求在线服务时，服务版本、批次及浮点舍入可能改变结果。附件独立复算从已记录的判决和计数开始。
+\else
+The original system is identified by \code{8c110a5}, with the replication protocol at \code{f9ca51d}. SHA-256 prefixes of A and R are \code{d4f7679968eeecf4} and \code{66dbedf90a83a075}. Full digests are in the evidence directory. Nominal generation batch sizes were 30 and 12 respectively. We lowered concurrency following device memory pressure, retaining prompt-matched cache entries. Service versions, batching and numerical rounding can affect new model calls. Independent recounting starts from recorded judgments and counts.
+\fi
+
+\hsub{\lang{AI assistance and data boundaries}{AI 辅助与数据边界}}
+\ifCN
+研究过程使用 Codex 辅助实现、运行、错误核查、文献整理、撰写和排版。Gemini 生成、核查并评判合成材料。Codex 的遮蔽复核没有提供独立人工标注，也未改动原判决。所有用户档案来自合成或基准材料。未在真实用户或生产服务中进行测试。外部语料、模型权重与认证信息均不随报告分发。
+\else
+Codex assisted with implementation, execution, error analysis, source checking, writing and typesetting. Gemini rendered, checked and judged synthetic material. Masked Codex reviews are AI diagnostics and did not replace any verdicts. All profiles originate in synthetic or benchmark material. No production service or live user study is evaluated. External corpora, model weights and credentials are excluded from the report package.
+\fi

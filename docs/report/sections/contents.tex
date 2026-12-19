@@ -1,0 +1,57 @@
+\clearpage
+\renewcommand{\running}{\lang{Reading guide}{阅读索引}}
+\phantomsection\label{map}
+\pdfbookmark[1]{\lang{Contents}{目录}}{map}
+{\sffamily\bfseries\fontsize{23}{27}\selectfont\color{Ink}\lang{Contents}{目录}\par}
+{\fine\lang{Choose a section below. Select STATELEDGER at the top of any page to return here.}{点击下方标题进入相应章节。点击任意内页左上角的 STATELEDGER 可返回本页。}\par}
+\begingroup
+\setlength{\parskip}{0pt}
+\newcommand{\chaptergroup}[2]{\par\vspace{9pt}
+{\sffamily\bfseries\fontsize{13.6}{16}\selectfont\color{Ink}\lang{#1}{#2}
+\hfill{\linefont\color{Muted}\lang{Page}{页码}}\par}
+{\color{Rule}\rule[4.2pt]{\linewidth}{0.6pt}\par}\vspace{-3pt}}
+\newcommand{\entry}[3]{\noindent\hyperref[p:#1]{\makebox[\linewidth][l]{\makebox[10mm][l]{\sffamily\bfseries #1}%
+\textcolor{Body}{\lang{#2}{#3}}\hfill\textcolor{Ink}{\sffamily\bfseries\pageref*{p:#1}}}}\par}
+\fontsize{11.35}{13.70}\selectfont
+\chaptergroup{Study design}{研究设计}
+\entry{01}{The two failure modes and research questions}{两类记忆错误与研究问题}
+\entry{02}{Fact lifecycles, valid time and recording time}{事实生命周期、有效时间与记录时间}
+\entry{03}{How LedgerDial was generated and replicated}{LedgerDial 对话如何生成与复验}
+\entry{04}{Information available to each of nine systems}{九种方法所能看到的信息}
+\entry{05}{Metrics, denominators and paired uncertainty}{指标、分母与配对区间}
+\chaptergroup{Findings on LedgerDial}{LedgerDial 主要结果}
+\entry{06}{Retention before and after a distraction}{同一条事实在干扰前后的变化}
+\entry{07}{State errors and the use of obsolete values}{状态错误与过期值误用}
+\entry{08}{Nine systems on the original and replication samples}{九种方法在原评测与复验中的表现}
+\entry{09}{Writer, reader and utterance-type controls}{写入、读取与话语类别对照}
+\entry{10}{Selective, exhaustive and no review}{按需裁决、全部裁决与跳过裁决}
+\entry{11}{When lower read costs offset writing}{查询量多大才能抵消写入成本}
+\entry{12}{Missing evidence, implicit facts and delayed reports}{证据遗漏、间接表述与晚报}
+\chaptergroup{Robustness and interpretation}{稳健性与结论}
+\entry{13}{Identical histories with contrasting endings}{相同前文与不同结局}
+\entry{14}{Question-only bounds and swapped histories}{仅看问题的上界与错配历史}
+\entry{15}{Transcript fallback and question rewording}{回读原文与问题改写}
+\entry{16}{LongMemEval knowledge updates}{LongMemEval 知识更新}
+\entry{17}{Indirect evidence and behavior on STALE}{STALE 中的间接证据与行为}
+\entry{18}{Reliability of grading and limits on inference}{自动判分的可靠性与推断范围}
+\entry{19}{Conclusions and implications for system design}{结论与系统设计建议}
+\chaptergroup{Appendices and sources}{附录与资料}
+\entry{A}{Results by probe, style and exclusion rule}{按题型、表述与筛选条件分解的结果}
+\entry{B}{Requests, tokens and cold and warm cache timings}{请求次数、token 与冷热缓存耗时}
+\entry{C}{Ledger diagnostics and equal review budgets}{账本诊断与等预算复核}
+\entry{D}{Transfer costs and complementary sources}{外部实验成本与证据互补性}
+\entry{E}{Name checks and field ablations}{专名复核与字段消融}
+\entry{F}{Stale use and abstention}{过期误用与弃答}
+\entry{G}{First-write errors and later losses}{首次写错与后续丢失}
+\entry{H}{How question composition affects the comparison}{题型构成如何影响比较}
+\entry{I}{A second backbone for writing only}{更换写入模型的检验}
+\entry{J}{Recovering the exact day of a change}{能否还原变化发生的那一天}
+\entry{K}{Paired reports with different time expressions}{不同时间说法的配对实验}
+\entry{L}{Giving the four-action writer explicit instructions}{仅给四操作写入器补充处理说明}
+\entry{M}{Fixed and open stores on identical histories}{固定与开放属性账本处理同一批对话}
+\entry{N}{Reading a message again after an empty extraction}{抽取为空时再读一遍的收益与代价}
+\entry{O}{How much does a false assertion cost?}{误填一次的代价如何影响选择}
+\entry{P}{Reproduction guide and use of AI}{复现指南与 AI 使用说明}
+\noindent\hyperref[p:refs]{\makebox[\linewidth][l]{\textcolor{Ink}{\sffamily\bfseries\lang{References}{参考文献}}\hfill
+\textcolor{Ink}{\sffamily\bfseries\pageref*{p:refs}}}}\par
+\endgroup

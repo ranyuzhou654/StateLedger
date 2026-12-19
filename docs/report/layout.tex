@@ -1,0 +1,80 @@
+% Shared typographic system for the two independently readable editions.
+\usepackage[left=21mm,right=21mm,top=23mm,bottom=22mm,headheight=25pt,headsep=7mm,footskip=11.5mm]{geometry}
+\usepackage{fontspec,amsmath,unicode-math}
+\setmainfont{LibertinusSerif}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic,Numbers=Lining]
+\setmathfont{LibertinusMath-Regular.otf}
+\setsansfont{SourceSansPro}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Semibold,ItalicFont=*-RegularIt,BoldItalicFont=*-SemiboldIt]
+\setmonofont{SourceCodePro}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Semibold,Scale=0.84]
+\ifCN
+  \usepackage{xeCJK}
+  \defaultCJKfontfeatures{}
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolHei-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  \setCJKmonofont{FandolFang-Regular.otf}
+  \xeCJKsetup{CJKecglue={\hskip 0.13em plus 0.04em minus 0.03em}}
+  \newcommand{\lang}[2]{#2}
+  \newcommand{\bodyfont}{\fontsize{11.2}{18.0}\selectfont}
+\else
+  \newcommand{\lang}[2]{#1}
+  \newcommand{\bodyfont}{\fontsize{11.5}{15.2}\selectfont}
+\fi
+\usepackage[table]{xcolor}
+\usepackage{tikz,booktabs,tabularx,array,ragged2e,enumitem,fancyhdr,lastpage,graphicx}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{Ink}{HTML}{142E3B}
+\definecolor{Body}{HTML}{172B35}
+\definecolor{Muted}{HTML}{485F6D}
+\definecolor{Rule}{HTML}{C1D1D6}
+\definecolor{Teal}{HTML}{006D63}
+\definecolor{Warm}{HTML}{A84421}
+\definecolor{Cold}{HTML}{315E91}
+\definecolor{Tint}{HTML}{E8F4F0}
+\definecolor{Mist}{HTML}{EFF4F6}
+\definecolor{Oat}{HTML}{FAF0E8}
+\usepackage[colorlinks=true,linkcolor=Teal,urlcolor=Teal,citecolor=Teal,unicode]{hyperref}
+\hypersetup{pdftitle={\lang{StateLedger — When should a conversational agent revise a fact?}{StateLedger 对话智能体何时应当改写记忆？}},
+  pdfsubject={AIMS5701 · XJ10 · Team 56},pdfauthor={XIAO Ranyu and WANG Hanwei},pdfdisplaydoctitle=true}
+\usepackage{bookmark}
+\newcommand{\linefont}{\sffamily\fontsize{9.3}{11}\selectfont}
+\newcommand{\running}{\lang{Research report}{研究报告}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{{\linefont\bfseries\hyperref[map]{STATELEDGER}}\quad{\linefont\color{Muted}\running}}
+\fancyhead[R]{{\linefont\color{Muted}AIMS5701\quad /\quad XJ10}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{Rule}\leaders\hrule height 0.5pt\hfill}}
+\fancyfoot[L]{{\linefont\color{Muted}\lang{Team 56}{第 56 组}\quad XIAO Ranyu\enspace·\enspace WANG Hanwei}}
+\fancyfoot[R]{{\linefont\bfseries\color{Ink}\thepage}\enspace{\linefont\color{Muted}/\enspace\pageref*{LastPage}}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.1pt plus 0.5pt minus 0.7pt}
+\setlist{nosep,leftmargin=1.35em,topsep=2pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\emergencystretch}{1.4em}
+\hyphenpenalty=1000
+\renewcommand{\arraystretch}{1.13}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcommand{\flow}{\bodyfont\color{Body}}
+\newcommand{\startsec}[3]{\clearpage\renewcommand{\running}{#2}\phantomsection\label{p:#1}\pdfbookmark[1]{#1\space #3}{sec:#1}%
+{\sffamily\bfseries\fontsize{21.6}{24.3}\selectfont\color{Teal}#1\hspace{0.65em}\color{Ink}#3\par}\vspace{2pt}\flow}
+\newcommand{\hsub}[1]{\par\addvspace{8.5pt}\noindent{\sffamily\bfseries\color{Ink}\fontsize{14.2}{17}\selectfont #1\par}\vspace{-2pt}\noindent\ignorespaces}
+\newcommand{\lbl}[1]{{\sffamily\bfseries\color{Teal}#1}}
+\newcommand{\key}[1]{{\bfseries\color{Ink}#1}}
+\newcommand{\code}[1]{{\ttfamily\color{Ink}\detokenize{#1}}}
+\newcommand{\fine}{\sffamily\color{Muted}\fontsize{9.6}{12.6}\selectfont}
+\newcommand{\tabfont}{\sffamily\fontsize{10.3}{13.5}\selectfont\color{Body}}
+\newcommand{\smalltab}{\sffamily\fontsize{9.7}{12.6}\selectfont\color{Body}}
+\newcommand{\captext}[2]{\par\vspace{-1pt}{\fine\noindent\textbf{\color{Teal}#1}\enspace #2\par}}
+\newcommand{\tcap}[2]{\par\addvspace{8pt}\noindent{\sffamily\bfseries\fontsize{11.4}{14.3}\selectfont\color{Teal}\lang{Table }{表 }#1\quad\color{Ink}#2\par}\vspace{-2pt}}
+\newcommand{\fcap}[2]{\captext{\lang{Figure }{图 }#1}{#2}}
+\newcommand{\note}[1]{\par\vspace{-1pt}{\fine #1\par}}
+\newcommand{\takeaway}[1]{\par\addvspace{7pt}{\color{Teal}\rule{\linewidth}{0.75pt}}\par\vspace{-4pt}{\color{Ink}\sffamily\fontsize{11.6}{15.8}\selectfont #1\par}}
+\newcommand{\tblstart}{\arrayrulecolor{Rule}\toprule[.8pt]}
+\newcommand{\tblend}{\bottomrule[.8pt]\arrayrulecolor{black}}
+\newcommand{\arc}[1]{\href{https://arxiv.org/abs/#1}{arXiv\,#1}}
+\newcommand{\pp}{\lang{ pp}{ 个百分点}}
+\newcommand{\fillpage}{\par\vspace*{\fill}}
+\newcommand{\bl}[1]{\textcolor{Cold}{#1}}
+\newcommand{\ac}[1]{\textcolor{Teal}{\textbf{#1}}}
+\newcommand{\err}[1]{\textcolor{Warm}{#1}}
+\renewcommand{\refname}{\lang{References}{参考文献}}
+\raggedbottom
+\AtBeginDocument{\flow}

@@ -1,0 +1,89 @@
+\startsec{12}{\lang{Error analysis}{错误分析}}{\lang{What reaches the reader?}{哪些事实能够进入读取器？}}
+\ifCN
+某个事实没有被提取，后续复核就没有可处理的候选。反过来，抽到了属性也不代表归属、取值和生效时间都正确。我们重放实际候选和版本，以每道错误回答中能观察到的最具体差异作为诊断线索。
+\else
+An omitted fact leaves the reviewer with no candidate. Detecting an attribute still leaves room for an incorrect role, value or effective date. We replay the original candidates and records and assign each failed answer one observable discrepancy.
+\fi
+
+\tcap{15}{\lang{Failure decomposition for Selective}{按需裁决系统的错误回答分解}}
+\input{generated/decomposition}
+\note{\lang{Test in order of matching value, date query with a stored target, missing candidate, then missing user slot. The remaining mismatches form a residual group. A single faulty turn can affect several answers. The categories localize a discrepancy without establishing a unique cause.}{依次检查读出值匹配、日期题目标值已存、来源轮无候选、来源轮缺少用户目标属性，其余归为其他差异。某轮出错可能影响多题。各类表示能观察到的差异，不能唯一确定原因。}}
+
+\input{sections/error-reading}
+
+\hsub{\lang{Role assignment and time ambiguity}{人物归属和时间歧义}}
+\ifCN
+在 A 的 854 个非闲聊轮中，M1 至少一个候选的属性和用户或他人角色均正确的有 739 轮，同时要求事件细类正确时有 698 轮。R 中对应计数为 723/843 和 670/843。细类口径会把有效暗示标记成“隐含证据”的输出算作与显式断言不符。
+
+在 R 的 \code{replication-29-p2} 中，用户 2 月 28 日说自己已经换到 Bluepeak Health，未说具体入职时间。程序把生效日期设为 2 月 22 日，并询问 2 月 25 日的雇主。用报告日作为生效日会失分，读者也无法仅凭这句话确定正确日期。另有一些文本使用“大约三周前”，而程序按天精确计分。
+\else
+M1 recovers both the target attribute and the user versus other-person role at least once in 739 of 854 non-filler turns in A. Requiring the fine-grained type as well gives 698/854. The corresponding counts are 723/843 and 670/843 in R. Fine-type scoring penalizes an implicit-evidence label when the generator intended an assertion.
+
+In \code{replication-29-p2}, a user reports moving to Bluepeak Health on 28 February, without saying when the new job started. The generator sets the start to 22 February and asks about 25 February. Using the report date incurs an error even though the sentence cannot identify the effective date. Other messages say “about three weeks ago” while the scorer operates on exact days.
+\fi
+
+\input{sections/time-reading}
+
+\startsec{13}{\lang{Controlled continuations}{固定前文的分支实验}}{\lang{Change one turn and ask again}{只改最后一轮，再问同一个问题}}
+\ifCN
+如果只检查“保持”型问题，一个从不更新的系统也可以得到好成绩。我们从 R 的 60 段对话截取前文，分别补上要求保持和要求更新的末轮。两条路径使用同一属性和候选值，助手统一回应致谢，之后立刻问同一问题。金标程序对每条路径重新计算版本。
+\else
+A system that never updates could perform well on preservation probes alone. We take prefixes from all 60 replication dialogues and append either a statement that should preserve the current fact or a genuine update. Both endings use the same attribute and candidate value, followed by the same neutral assistant response and identical question. The reference tracker reruns separately for each branch.
+\fi
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,inner sep=0pt,font=\sffamily\fontsize{10.4}{13.5}\selectfont]
+ \node[anchor=west,text=Muted] at (0,1){\lang{Shared prefix}{相同前文}};
+ \node[anchor=west,text=Ink] at (0,-6){\lang{Current employer}{当前雇主}};
+ \node[anchor=west,text=Ink,font=\sffamily\bfseries] at (0,-12){Cedar \& Pine Studio};
+ \draw[Teal,line width=1pt,-{Stealth}] (37,-9)--(42,-9)--(42,0)--(48,0);
+ \draw[Cold,line width=1pt,-{Stealth}] (37,-9)--(42,-9)--(42,-21)--(48,-21);
+ \node[anchor=west,text=Teal] at (50,0){\lang{“I worked for Lumen Analytics back in 2017.”}{“2017 年我在 Lumen Analytics 工作。”}};
+ \node[anchor=west,text=Ink] at (50,-7){\lang{Employer now?}{现任雇主？}\quad\textbf{Cedar \& Pine Studio}};
+ \node[anchor=west,text=Cold] at (50,-21){\lang{“As of today, I work for Lumen Analytics instead.”}{“从今天起我改在 Lumen Analytics 工作。”}};
+ \node[anchor=west,text=Ink] at (50,-28){\lang{Employer now?}{现任雇主？}\quad\textbf{Lumen Analytics}};
+\end{tikzpicture}
+\end{center}
+\fcap{6}{\lang{Two continuations sharing the prefix of replication-01 through turn 17. The last message is a controlled replacement. The two answers shown are the expected values.}{两条路径共用 replication-01 至第 17 轮的前文。末轮改为受控表述，图中加粗的是各自应答的值。}}
+
+\ifCN
+另外，对每段的宠物或过敏信息分别构造真实终止、纠错和撤回证据三个结局，每个结局都问“现在”和“曾经”。计分要求同组全部答对。总计 120 组双分支和 60 组三分支，涉及 420 段续写、600 题。所有区间按 60 个来源对话重采样。
+\else
+For the pet or allergy fact in each dialogue we also construct three endings, covering cessation, correction and withdrawal. Each receives a current and an ever question. A set passes only when every response is correct. The 120 pairs and 60 triplets yield 420 continuations and 600 probes. All intervals resample the 60 source dialogues.
+\fi
+
+\tcap{16}{\lang{Joint success on matched continuations}{相同前文下的整组成功数}}
+\input{generated/contrast}
+\note{\lang{“Both” requires both keep and change. “Six” requires both questions under each of three endings. “Now” and “Ever” count individual questions across the three endings.}{“成对全对”要求保持与变动均正确。“六问全对”要求三种结局下的两题全部正确。“现在”和“曾经”按三种结局中的单题计数。}}
+
+\input{sections/contrast-reading}
+
+\input{sections/history-controls}
+
+\startsec{15}{\lang{Robustness}{稳健性}}{\lang{Missing evidence and unfamiliar phrasing}{证据缺失与问题改写}}
+\ifCN
+原评测暴露出一类可以识别的遗漏。M3 能识别用户问的是哪个属性，却读出 UNKNOWN，且该属性从未存有用户版本。此时将完整短对话交给 B4 回答。这个条件在复验结果产生前已经固定。只要有过任何版本，即使版本已撤销，仍使用账本。一次查询只生成一次回答。
+\else
+The original sample suggested a detectable omission. M3 recognizes the requested slot but resolves it to UNKNOWN, and the user has no stored version of that slot. In that case a guarded reader routes the full short transcript to B4. We fixed the rule before scoring R. A slot with any recorded version, even a retracted one, stays on the ledger path. Only one answer is generated.
+\fi
+
+\tcap{18}{\lang{Empty-slot fallback to the full transcript}{无记录属性回读原文}}
+\input{generated/guard}
+\note{\lang{Changes are in percentage points relative to each writer’s original reader. Extra R-in counts additional input tokens across the sample. The routing rule can still miss a withdrawal if neither the original claim nor its retraction leaves a record.}{差值相对各自原读取器，单位为百分点。新增读入为整个样本额外消耗的输入 token。若原断言和撤回都未留下记录，回读仍可能重启不可靠的证据。}}
+\input{sections/guard-reading}
+
+\hsub{\lang{The same question in different words}{同一份账本，换一种问法}}
+\ifCN
+最初的 22 种问题模板全部可由 M3 解析。在第一批 88 个改写中，规则与最近邻检索分别命中 73 个。基于这批错误，组合方案保留明确的日期和意图，按 BGE-M3 检索原模板以补全缺失属性或细化默认的当前意图。第二批未见过的 75 个问法中，规则、检索和组合分别命中 55、63 和 73 个。这一检查只评估属性、意图与日期。
+
+第三批先固定组合方法，再对 R 的 784 题重新生成回答。按问题编号分配此前未见过的 69 个模板变体。辅助方法还从属性各版本中找出在问题中被明确提及的唯一值来核查前提。原问题和改写问题使用相同账本。部分改写可能使提问范围变窄，另报未经复核标记的 494 题。
+\else
+M3 parses all 22 original question forms. On 88 initial variants, rules and nearest-template retrieval each match 73. We used these errors to combine explicit rule cues with BGE-M3 retrieval over original forms, filling missing attributes or refining the default current intent. Among 75 previously unseen variants in a second draw, rules, retrieval and their combination match 55, 63 and 73 respectively. This check concerns slot, intent and date only.
+
+In a third draw we test answer generation on all 784 R probes, assigning 69 new forms by question ID. The assisted reader also looks for a uniquely mentioned stored value when checking a premise. The stores are identical to those used for the original questions. Some paraphrases may alter scope. We separately report the 494 questions without a review concern.
+\fi
+
+\tcap{19}{\lang{End-to-end accuracy after rewording}{改写问题后的端到端回答}}
+\input{generated/wording}
+\note{\lang{Percent except for differences and intervals in percentage points. For the first three rows the reference is the same system on its original wording. For Assisted it is Selective on the reworded questions. The last three columns use reworded questions only.}{正确率和误用率为百分比。差值及区间单位为百分点。前三行对照该方法的原问法，末行对照改写后的 Selective。最后三列只用改写题。}}
+\input{sections/wording-reading}

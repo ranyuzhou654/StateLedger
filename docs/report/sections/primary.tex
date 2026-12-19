@@ -1,0 +1,31 @@
+\startsec{07}{\lang{RQ1 · Paired estimates}{RQ1 · 配对估计}}{\lang{State errors and stale answers}{活动事实错误与过期值误用}}
+\ifCN
+主要比较预先指定为 Selective 减去 B3。在复验的 2,042 个检查点中，Selective 的活动值缺失或错误率为 12.7\%，B3 为 25.0\%。Selective 共少错 252 次，同一错误可能出现在多个检查点。附录 G 将每个版本只计一次。
+\else
+The prespecified contrast is Selective minus B3. On the 2,042 replication checkpoints, 12.7\% of expected active values are missing or wrong with Selective and 25.0\% with B3. The difference corresponds to 252 fewer errors. A single fact can recur across checkpoints. Appendix G gives each version equal weight.
+\fi
+
+\tcap{7}{\lang{Paired differences between Selective and B3}{Selective 相对 B3 的逐项配对差异}}
+\input{generated/endpoints}
+\note{\lang{Fractions give the observed counts. Differences and paired intervals are in percentage points. The final column counts dialogues with a lower or higher numerator for Selective, excluding ties. Negative effects favor Selective for FIR, SMR and MUR. Positive effects favor it for accuracy and CFA.}{分数列给出原始计数。差值及配对区间单位为百分点。末列依次为 Selective 分子更低和更高的对话数，平局不计。前三项越低越好，后两项越高越好。}}
+
+\input{generated/effects}
+\fcap{4}{\lang{Overall accuracy of Selective minus each comparator. A hollow circle marks A, a filled square marks R. Lines give paired 95\% intervals. Points to the right of zero favor Selective. Section 10 examines the last two rows at higher resolution.}{Selective 的总体正确率减去各参照方法。空心圆表示 A，实心方块表示 R，线段为配对 95\% 区间。零点右侧表示 Selective 正确率较高。最后两行的细小差异见第 10 节。}}
+
+\input{sections/paired-reading}
+
+\startsec{08}{\lang{RQ1 · System comparisons}{RQ1 · 系统对照}}{\lang{Nine ways to answer the same questions}{同一批问题上的九种方法}}
+\ifCN
+下表给出两组完整结果。正确率只统计符合题目要求的回答。即使系统从未给出过期值，也可能因缺少证据、拒答或把真实终止误解成撤回证据而丢分。表中单方法的 95\% 区间只对应总体正确率。判断两方法差异时，使用表 7 和图 4 中的配对区间。
+\else
+A response can avoid every obsolete value and still fail through missing evidence, unwarranted abstention or confusion between cessation and withdrawal. The intervals here refer to each system’s overall accuracy. Table 7 and Figure 4 use paired intervals to compare systems.
+\fi
+
+\tcap{8}{\lang{Original sample A · 60 dialogues, 787 probes}{原评测 A，共 60 段对话、787 题}}
+\input{generated/answers-test}
+
+\tcap{9}{\lang{Replication R · 60 dialogues, 784 probes}{复验 R，共 60 段对话、784 题}}
+\input{generated/answers-replication}
+\note{\lang{All entries except the count are percentages. The dash denotes the absence of a structured ledger. Color identifies the designated system irrespective of rank. Table 4 lists the denominator for each column.}{除答对题数外，数值均为百分比。横线表示方法没有可评估的结构化账本。突出显示预定主方法，与名次无关。各指标分母见表 4。}}
+
+\input{sections/system-reading}

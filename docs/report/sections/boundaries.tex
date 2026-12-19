@@ -1,0 +1,50 @@
+\startsec{J}{\lang{Date resolution}{日期精度}}{\lang{Can the ledger recover the day of a change?}{能否还原变化发生的那一天？}}
+\ifCN
+答对一个区间中点的雇主，并不要求账本记对换工作的日期。我们对 A 和 R 的每次真实变化追加两次查询。在刚收到变更消息时，直接给定属性，查询标注生效日前一天和生效当天。前一天应返回旧值，当天应返回新值。明确终止也算变化。纠错与撤回具有不同的历史含义，这里不计入。
+
+两种查询都来自同一份 Selective 写入记录。按有效时间查询时，允许后来收到的消息修订先前日期的答案。按记录时间查询时，读取所查日期结束时已知的活动值。这项事后检查绕过了问题解析、生成和模型判分。
+\else
+Knowing the employer at the midpoint of an interval need not identify the first day of work. In a supplementary analysis we supply the attribute and look up two dates just after each reported change. We require the old value on the day before the reference date and the new value on that date. Cessation counts as a change. Corrections and withdrawals have different retrospective semantics and are excluded.
+
+Both lookups use the same Selective writes. Valid time allows a later report to revise an earlier answer. Recording time returns what the system knew by the end of the queried day. We bypass question parsing, generation and model grading.
+\fi
+
+\tcap{J1}{\lang{Paired lookups for changes in the original dialogues}{原对话中每次真实变化前后的成对读取}}
+\input{generated/calendar_boundaries}
+\note{\lang{The first three counts after $n$ use valid time. “By report” requires both lookups to be correct using recording time. Net is the difference in successes, $\Delta$ the difference in percentage points with a dialogue-level interval. Delayed means the report arrives strictly after the reference date.}{前日、当日和两天皆对三列均按有效时间计数。记录时间列要求按记录日查询时两天都对。净增为成功数之差，$\Delta$ 为百分点差，区间按对话重采样。迟报要求报告日晚于标注生效日。}}
+
+\ifCN
+复验中，允许回填日期多答对两组迟报，却少答对一组同日变化。后者是第 42 段，用户说猫 Miso 搬到了新家。裁决器把送走猫判成纠错，连先前养猫的经历也一并撤销。采用更严格的字符串匹配后，R 两种读法分别通过 154 和 153 次，A 都通过 153 次。
+\else
+Backdating recovers two delayed changes in R and loses one same-day change. In dialogue 42 the cat Miso has moved to a new home. The reviewer treats the move as a correction and retracts the earlier ownership. With stricter string matching, the two lookups pass 154 and 153 changes in R, and 153 each in A.
+\fi
+
+\hsub{\lang{How the generator loses date precision}{文本生成如何损失日期精度}}
+\ifCN
+生成器把生效日限制在旧值首次声明的次日或以后。文本生成提示却把天数除以七，舍弃余数，以“大约几周前”表述。A 中 11 次真实迟报有 10 次、R 中 12 次有 11 次的间隔不能被七整除。图 J1 给出实际例子。
+\else
+The generator constrains the change to occur after the initial assertion. Its rendering prompt then converts the delay to whole weeks, discarding the remainder. Delays are not multiples of seven for 10 of 11 delayed reports in A and 11 of 12 in R. Figure J1 illustrates the discrepancy.
+\fi
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\sffamily\fontsize{10.4}{12}\selectfont,inner sep=1pt]
+\draw[Rule,line width=1.2pt] (2,0)--(164,0);
+\fill[Warm] (20,-1) rectangle (22,1);
+\fill[Teal] (36,0) circle(1.2);
+\fill[Ink] (141,0) circle(1.2);
+\draw[Warm] (21,-1)--(21,-5);
+\node[text=Warm,anchor=north west] at (1,-5){\lang{12 Jan · Reference change}{1 月 12 日 · 标注生效日}};
+\draw[Teal] (36,1)--(36,5);
+\node[text=Teal,anchor=south west] at (2,5){\lang{14 Jan · Two weeks earlier}{1 月 14 日 · 按两周前推算}};
+\node[anchor=north east,text=Ink] at (163,-5){\lang{28 Jan · Report received}{1 月 28 日 · 收到消息}};
+\draw[<->,Teal] (37,2.8)--(141,2.8);
+\node[anchor=south,text=Teal] at (89,3.5){\lang{14 days}{14 天}};
+\end{tikzpicture}
+\end{center}
+\fcap{J1}{\lang{R, dialogue 35. The user says “about two weeks ago.” The reference requires 16 days.}{复验第 35 段，用户表述为“大约两周前”，标注间隔为 16 天。}}
+
+\ifCN
+仅凭这一说法无法把换工作日期定位到某一天。系统还会为回忆设置近似区间，有年份时从当年元旦起计两年，缺年份时取报告日前约五年至三年。这些日期是程序假设。需要可核查的日期时，应同时保留原话和精度。
+\else
+That utterance cannot uniquely identify the date. Historical anecdotes also receive approximate intervals, two years from 1 January of a stated year or roughly five to three years before an undated report. These are conventions. A verifiable timeline needs the original wording and its precision.
+\fi

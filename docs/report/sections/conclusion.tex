@@ -1,0 +1,27 @@
+\startsec{19}{\lang{Conclusions}{结论}}{\lang{What changed, and what still fails?}{哪些记忆保住了，哪些仍会出错？}}
+
+\takeaway{\lang{Active facts are more often correct with StateLedger than with B3 on both backbones. The reasons differ. Qwen preserves more facts it has already learned. Phi benefits mainly when it first writes them.}{两个骨干模型使用 StateLedger 时，活动事实检查的错误都少于 B3。差距产生的环节不同。Qwen 主要保住了已写对的事实，Phi 主要减少了初次写入错误。}}
+
+\hsub{\lang{RQ1\quad Fewer errors on the prespecified comparison}{RQ1\quad 预先约定的两项错误均减少}}
+\ifCN
+Qwen 复验中，Selective 答对 705/784 题，B3 答对 521/784 题。活动事实错误率低 12.34 个百分点，旧值误用率低 16.75 个百分点。两个配对区间均低于零，原评测方向一致。在双方都记对的 89 处事实中，遇到干扰后 Selective 丢失 1 处，B3 丢失 73 处。补充 B3 写入说明后，活动错误降至 384 次，答对数升至 614。Selective 多答对的 91 题中，55 题来自历史和日期。只问常规当前事实时，Selective 答对 236/250，补充说明的 B3 答对 241 题。原比较同时改变了多项设计（附录 G、L）。
+
+换成 Phi，只比较写入。665 个版本中，Selective 起初写错 111 个，B3 写错 215 个。对双方都写对的 387 个版本，到了各自有效期末，Selective 却比 B3 多丢失 11 个。同一段说明还使 Phi 的 B3 多错 124 个检查点。两个模型的提示效应相差 12.29 个百分点 [6.39, 18.03]，属于事后分析（附录 I、L）。
+\else
+On the Qwen replication, Selective answers 705/784 probes correctly and B3 answers 521/784. Active-state and stale-use errors fall by 12.34 and 16.75 points. Both paired intervals exclude zero. The original sample agrees in direction. Among 89 facts both systems had right, Selective loses one to a distraction and B3 loses 73. Adding instructions to B3 cuts state errors to 384 and raises correct answers to 614. Of Selective’s remaining 91 gains, 55 come from time questions. On routine current facts, Selective gets 236/250 right and guided B3 gets 241. The main comparison combines several design choices (Appendices G and L).
+
+With Phi, we test writing only. Of 665 versions, Selective initially misses 111 and B3 misses 215. Among the 387 versions both learn, Selective loses 11 more by the end of their validity. The same B3 instructions now add 124 state errors. A post hoc paired comparison puts the gap between instruction effects at 12.29 points [6.39, 18.03] (Appendices I and L).
+\fi
+
+\hsub{\lang{RQ2\quad Is a second opinion worth its cost?}{RQ2\quad 复核值得额外调用吗？}}
+\ifCN
+Qwen 复验中按需裁决比逐候选裁决少调用 674 次，答对数相同。完全跳过裁决还能省 107 次调用，只少答对 2 题。原评测中这两题的净差方向相反。Phi 的按需裁决比直接执行少错 56 个活动检查点，却多误填 41 个空槽。选择复核策略要先明确漏记与误填各自的代价。
+
+事后增加的补读实验在首次抽取为空时重读一次。相对直接执行，Qwen 复验答对数从 703 升至 746，旧值误用从 9 增至 15，活动错误从 267 降至 84，空属性误填从 2 升至 100。只允许补写城市和雇主时答对 739 题，误用 13 次，活动错误 117 次，误填 20 次（附录 N、O）。
+\else
+On Qwen, Selective saves 674 write calls over reviewing every candidate at the same answer count. Skipping all reviews saves 107 more calls at a loss of two correct answers, a difference reversed in A. Against skipping review on Phi, Selective makes 56 fewer active-state errors but fills 41 more empty slots incorrectly. Review decisions depend on the relative costs of omissions and false assertions.
+
+In a follow-up on R, rereading empty extractions lifts Qwen from 703 to 746 correct answers over direct execution. Stale uses rise from nine to 15, active errors fall from 267 to 84 and false fills rise from two to 100. Limiting additions to city and employer gives 739 correct, 13 stale uses, 117 active errors and 20 false fills (Appendices N and O).
+\fi
+
+\input{sections/implications}

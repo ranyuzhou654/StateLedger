@@ -1,0 +1,46 @@
+\startsec{11}{\lang{RQ2 · Workload}{RQ2 · 读写工作量}}{\lang{How many queries justify the write cost?}{查询多少次才能抵消写入开销？}}
+\ifCN
+每段对话只处理一次，然后就这段固定的历史反复提问。记平均每段写入 token 为 $w$，按原有问题构成估计账本和全文每次读取的平均 token 为 $r$ 和 $f$。每段回答 $q$ 题时，两种方法的预计用量分别为 $w+qr$ 和 $qf$。当 $f>r$ 时，两条直线在 $q^{*}=w/(f-r)$ 相交。这里的每次读取都包含输入和生成的回答。
+\else
+Suppose we process each history once, then query that fixed history repeatedly. Write $w$ for mean write tokens per history. Let $r$ and $f$ be mean read tokens per probe using a ledger or the full transcript, preserving the observed question mix. At $q$ questions per history the token totals are $w+qr$ and $qf$. For $f>r$ they cross at $q^{*}=w/(f-r)$. Each read includes the prompt and the generated answer.
+\fi
+
+\begin{center}
+\begin{tikzpicture}[x=3.14mm,y=1.04mm,font=\sffamily\fontsize{10.4}{12}\selectfont,inner sep=1pt]
+\node[anchor=west,text=Ink] at (-1,65){\lang{Thousands of tokens per history}{平均每段对话用量，千 token}};
+\fill[Tint] (21.4293,0) rectangle (22.6637,60);
+\foreach \v in {0,10,...,60}{
+  \draw[Rule,thin] (0,\v)--(40,\v);
+  \node[anchor=east,text=Muted] at (-.55,\v){\v};}
+\foreach \v in {0,5,...,40}{\node[anchor=north,text=Muted] at (\v,-1.35){\v};}
+\draw[Muted,densely dashed] (13.067,0)--(13.067,52);
+\node[align=center,text=Muted] at (13.067,56){\lang{Observed}{实测}\enspace 13.07};
+\draw[Warm,line width=1.35pt,dash pattern=on 3pt off 1.4pt] (0,0)--(40,58.831);
+\draw[Teal,line width=1.7pt] (0,22.5969)--(40,40.3998);
+\node[anchor=west,text=Warm,font=\sffamily\bfseries] at (40.4,58.831){B4};
+\node[anchor=west,text=Teal,font=\sffamily\bfseries] at (40.4,40.40){Selective};
+\fill[Teal] (13.067,28.413) circle[radius=1.3mm];
+\fill[Warm] (12.68,18.04) rectangle (13.46,20.38);
+\node[anchor=east,text=Teal,fill=white] at (12.15,31.5){28.41};
+\node[anchor=west,text=Warm,fill=white] at (13.8,17.7){19.22};
+\draw[Ink,line width=.8pt] (22.03,32.4)--(25,24.5)--(27,24.5);
+\fill[Ink] (22.03,32.4) circle[radius=1.24mm];
+\node[anchor=west,text=Ink,fill=white] at (27.1,24.5){\lang{Crossing}{交点}\enspace\textbf{22.03}};
+\node[anchor=north,text=Muted] at (20,-6.4){\lang{Questions per fixed history}{每段固定历史的问题数}};
+\end{tikzpicture}
+\end{center}
+\fcap{5}{\lang{Linear projection for R. Solid dot and square mark measured averages. The vertical band shows the 95\% interval for the crossing under paired resampling of histories.}{复验 R 的线性推算。圆点和方块为实测均值，竖向色带为按整段对话配对重采样的交点 95\% 区间。}}
+
+\tcap{14}{\lang{Relative token use against B4 at the observed workload and estimated crossing}{实测 token 与全文 B4 的比较及交点估计}}
+\input{generated/intensity}
+\note{\lang{Read saved and total change are percentages relative to B4. Total includes writes and reads. The crossing is in questions per history. “Cheaper” counts histories using fewer total tokens than B4 at the observed load.}{读节约与总增幅均为相对 B4 的百分比，总量含写入及读取。交点的单位为每段问题数。末列统计在原问题数量下总 token 少于 B4 的对话段数。}}
+
+\ifCN
+复验中，Selective 每题读取消耗 445 个 token，全文为 1,471 个。但每段平均还要写入 22,597 个 token。实际每段仅问 13.07 题，Selective 的读写总量高出 47.84\%。原评测同样没有一段能靠减少读取抵消写入。
+
+这个估计对输入和输出 token 等权，按无缓存的逻辑请求计数。若历史继续增长、问题构成改变或系统复用前缀缓存，交点会随之改变。图中没有估计延迟或账单。附录 B 单列了实际计时。
+\else
+In R, Selective uses 445 tokens per read versus 1,471 for B4, but writes cost an average of 22,597 tokens per history. At 13.07 probes per history, total use is 47.84\% higher. No history in either sample recoups Selective’s write cost through shorter reads.
+
+The projection weights input and output tokens equally and counts logical work even on cache hits. Changing the history length, question mix or prefix caching may shift the crossing. Neither latency nor billing is modeled. Appendix B gives measured wall times.
+\fi

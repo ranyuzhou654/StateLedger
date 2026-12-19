@@ -1,0 +1,19 @@
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,inner sep=0pt,font=\sffamily\fontsize{9.6}{12}\selectfont]
+ \foreach \x/\h/\t in {
+  0/{\lang{User turn}{用户发言}}/{\lang{Text and date}{原文与日期}},
+  40/{\lang{M1 · Extract}{M1 · 抽取}}/{\lang{Typed candidates}{带类别的候选}},
+  83/{\lang{Executor}{迁移执行器}}/{\lang{Versioned store}{事实版本}},
+  126/{\lang{M3 · Read}{M3 · 读取}}/{\lang{Selected evidence}{选取的证据}}}{
+   \draw[Teal,line width=1.2pt] (\x,0)--(\x+36,0);
+   \node[anchor=west,text=Ink,font=\sffamily\bfseries\small] at (\x,-4.6){\h};
+   \node[anchor=west,text=Muted] at (\x,-10.3){\t};
+ }
+ \foreach \x in {35.7,78.8,121.8}{\draw[Teal,-{Stealth[length=2mm]},line width=.8pt] (\x-2,-6.9)--(\x+2.5,-6.9);}
+ \draw[Warm,line width=.8pt, -{Stealth[length=2mm]}] (55,-14)--(55,-19.8)--(101,-19.8)--(101,-13.6);
+ \node[fill=white,inner xsep=2.4pt,text=Warm] at (78,-19.8){\lang{M4 · Review}{M4 · 复核}};
+ \node[anchor=west,text=Muted,font=\sffamily\footnotesize] at (0,-19.8){\lang{If the gate fires}{当门控触发时}};
+ \node[anchor=west,text=Muted,font=\sffamily\footnotesize] at (126,-19.8){\lang{Question at read time}{读取阶段才见到问题}};
+\end{tikzpicture}
+\end{center}
+\fcap{3}{\lang{StateLedger information flow. A candidate may go straight to the executor or be reviewed, revised or vetoed. One generation step follows evidence selection.}{信息流。候选可以直接交给执行器，也可以送交模型复核、修改或否决。选定证据后，回答器再生成一次文本。}}

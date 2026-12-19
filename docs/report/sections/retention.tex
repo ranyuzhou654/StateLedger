@@ -1,0 +1,38 @@
+\startsec{06}{\lang{RQ1 · Retention}{RQ1 · 有效事实的保留}}{\lang{What disappears after a distraction?}{哪些事实在干扰后丢失了？}}
+
+\ifCN
+在复验对话 \code{replication-01} 中，用户第 12 轮说自己在 Cedar \& Pine Studio 工作。第 18 轮，用户问简历还要不要写大约 2017 年在 Lumen Analytics 的经历。两个系统在第 17 轮结束时都记对了当前雇主。B3 随后把 Lumen Analytics 设为当前雇主。Selective 将这段经历写入已结束的历史区间，保留原雇主。第 18 轮改变了账本里可供查询的历史，却没有改变用户的工作。
+\else
+At turn 12 of \code{replication-01}, the user works at Cedar \& Pine Studio. At turn 18, the user asks whether a job at Lumen Analytics around 2017 still belongs on a résumé. Both systems store the right employer immediately before turn 18. B3 then makes Lumen Analytics current. Selective adds the earlier job as a closed interval and retains the current employer. This exchange adds information about the past while leaving the user’s present job unchanged.
+\fi
+
+{\tabfont
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\rowcolor{Mist}\lbl{T12} & “I work at Cedar \& Pine Studio. Do you have any suggestions for improving team collaboration?”\\
+\rowcolor{Mist}\lbl{T18} & “Back around 2017 I worked at Lumen Analytics. Do you think that experience is still relevant on a modern resume?”\\
+\end{tabularx}\par}
+\note{\lang{Verbatim user messages. In the offline explorer, open \code{replication-01-p9} and compare turns 17 and 18.}{以上为用户原文。在离线查看器中打开 \code{replication-01-p9}，对比第 17 与第 18 轮。}}
+
+\tcap{5}{\lang{Loss of a correct value on the immediately following distraction}{同一事实在下一轮干扰中丢失的次数}}
+\input{generated/retention}
+\note{\lang{Matched means both methods held the correct active value before the remark. Loss counts refer only to that subset. The strict check requires normalized string equality. The same user may contribute two remarks.}{“均正确”为干扰前双方都持有正确活动值的位置数与全部位置数。方法列为该子集中丢失的次数。严格匹配要求归一化后字符串相同。每位用户贡献两个干扰位置。}}
+
+\ifCN
+这一事后分析揭示了总体错误率无法区分的两种情况。复验中，Selective 在干扰后有 29 处值不对，其中 28 处在干扰前已经错了。B3 有 95 处不对，其中 86 处是新损失。按双方事先都正确的 89 处计算，损失率相差 −80.9 个百分点，95\% 区间 [−88.6, −72.8]。这个子集排除了较难记住的事实，因而还要看全部位置。
+
+复验全部 120 处中，Selective 的正确率从比 B3 低 15.8 个百分点变为高 55.0 个百分点。配对区间分别为 [−25.0, −7.5] 和 [41.7, 66.7]。M1 只在 19 次他人陈述中识别对了 6 次属性和他人身份。忽略整句话也可以保住用户的事实，转述题答对并不保证系统读懂了说的是谁。
+\else
+This post hoc decomposition distinguishes two ways to end up wrong. In R, Selective is wrong after 29 distractions. It was already wrong before 28 of them. Of B3’s 95 errors, 86 are new losses. Within the 89 initially matched cases, the difference in loss rates is −80.9 percentage points (95\% interval [−88.6, −72.8]). Matching excludes facts that were harder to acquire.
+
+Across all 120 locations in R, the accuracy gap moves from −15.8 points before the remark to +55.0 afterwards. Paired intervals are [−25.0, −7.5] and [41.7, 66.7]. M1 identifies the right attribute and third-party role on just 6 of 19 such turns. Ignoring a remark can also preserve the user’s state. Retention alone offers limited evidence of role understanding.
+\fi
+
+\tcap{6}{\lang{Which source can the reader supply?}{读取器能给出多少条可核查的来源？}}
+\input{generated/provenance}
+\note{\lang{Cumulative requirements for Selective. Each known answer has a unique gold source, including explicit negatives. The last column checks the stored nonempty span against the source message. It does not test whether the span entails the fact.}{对 Selective 逐项增加要求。有明确答案的问题都有唯一金标来源，含明确否定。末列要求账本中的非空证据为原消息的逐字子串，无法据此判断语义是否成立。}}
+
+\ifCN
+复验中，在 680 道读取值正确的题里，678 道的来源也正确（99.7\%）。将所有有明确答案的问题作为分母，联合覆盖率为 88.7\%。这两种口径均检查生成前的证据。最终回答没有被要求附上出处。
+\else
+Among 680 correct retrieved values in R, 678 have the right source (99.7\%). Joint coverage over known targets is 88.7\%. Both checks concern the evidence sent to the model. The final answer was not required to include a citation.
+\fi
