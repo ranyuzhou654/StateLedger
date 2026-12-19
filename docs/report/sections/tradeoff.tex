@@ -1,8 +1,8 @@
 \startsec{O}{\lang{Sensitivity analysis}{敏感性分析}}{\lang{How costly is a false assertion?}{如果误填比漏记更严重，应该怎样选择？}}
 \ifCN
-开发集补读接受了 12 条记录。两条城市、三条雇主都对应当轮应新增的事实。其余七条都把闲聊写成了爱好。我们据此只允许补写居住城市和雇主，第一次抽取仍可写入八类属性。这项限制在查看 A、R 和 Phi 的补读结果之前固定，复用全部写入调用，只重放写入。
+开发集补读接受了 12 条记录。两条城市、三条雇主都对应当轮应新增的事实。其余七条都把闲聊写成了爱好。我们据此只允许补写居住城市和雇主，第一次抽取仍可写入八类属性。限制在查看 A、R 和 Phi 的补读结果前固定。最初只重放写入，后续另测 Qwen 问答。
 \else
-Of 12 additions on development, two cities and three employers matched newly established facts. The other seven turned small talk into hobbies. We therefore limited second-pass additions to residence and employer. The first pass still covers all eight attributes. We fixed the restriction before examining Retry results on A, R and Phi and replayed only the writes at unchanged cost.
+Of 12 additions on development, two cities and three employers matched newly established facts. The other seven turned small talk into hobbies. We therefore limited second-pass additions to residence and employer. The first pass still covers all eight attributes. We fixed this restriction before seeing Retry results for A, R or Phi. We replayed writes first and tested Qwen answers later.
 \fi
 
 \tcap{O1}{\lang{Restricting the second pass to two attributes}{将第二遍的写入限制在两类属性}}
@@ -10,9 +10,13 @@ Of 12 additions on development, two cities and three employers matched newly est
 \note{\lang{Match counts additions corresponding to a new user version on that turn. FIR and Extra show error counts, then differences from Never in percentage points with paired 95\% intervals. The zero interval reflects zero observed change across 60 histories.}{命中指补写值与当轮新增用户版本相符。FIR 和误填列为错误数。后两列为相对 Never 的百分点差及配对 95\% 区间。零宽区间只表示样本中 60 段均无差异。}}
 
 \ifCN
-限制属性仍会写错。在 \code{replication-06} 第 0 轮，用户请系统代拟面试后的跟进邮件，系统把 “job” 填入雇主栏。Qwen 复验中原有 26 条来自闲聊的补写，限制后仍有 4 条。取值在原文中出现，不足以证明归属关系。
+限制属性仍会写错。在 \code{replication-06} 第 0 轮，用户请系统代拟面试后的跟进邮件，系统把 “job” 填入雇主栏。Qwen 复验中原有 26 条来自闲聊的补写，限制后仍有 4 条。原话出现过这个词，也不能证明它是雇主。
+
+在事后问答对照中，单独执行受限方法，按输入复用缓存。A、R 分别答对 744/787、739/784 题，旧值误用 8/399、13/394。相对不限属性，R 仅 12 题输入改变，11 题回答改变。少答对的 7 题分布在 5 段对话，差 −0.89 点 [−1.80, −0.25]，精确双侧 $p=0.0625$。
 \else
-On turn 0 of \code{replication-06}, a request to draft a follow-up email after a job interview produced “job” as the employer. The restriction reduced additions from filler turns from 26 to four on R with Qwen. A word in the source can still be assigned to the wrong attribute.
+On turn 0 of \code{replication-06}, a request to draft a follow-up email after a job interview produced “job” as the employer. The restriction reduced additions from filler turns from 26 to four on R with Qwen. The original text supplies the word but does not establish its role.
+
+A post hoc run of the restricted method with input-matched caching yields 744/787 and 739/784 correct in A and R, with 8/399 and 13/394 stale uses. Relative to Retry, only 12 inputs and 11 answers change on R. Seven losses span five histories (−0.89 points [−1.80, −0.25], exact two-sided $p=0.0625$).
 \fi
 
 \hsub{\lang{Comparing four writing policies}{四种写入策略的取舍}}

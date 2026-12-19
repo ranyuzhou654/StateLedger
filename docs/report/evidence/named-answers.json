@@ -1,0 +1,356 @@
+{
+  "test": {
+    "totals": {
+      "names_only": {
+        "n": 787,
+        "ok": 744,
+        "current_n": 449,
+        "current_ok": 429,
+        "stale_n": 399,
+        "stale_bad": 8,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 81,
+        "pro_bad": 0,
+        "input_changes": 17
+      },
+      "stateledger_never": {
+        "n": 787,
+        "ok": 710,
+        "current_n": 449,
+        "current_ok": 407,
+        "stale_n": 399,
+        "stale_bad": 5,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 81,
+        "pro_bad": 0,
+        "changed": 41,
+        "fixed": 34,
+        "broken": 0
+      },
+      "stateledger": {
+        "n": 787,
+        "ok": 708,
+        "current_n": 449,
+        "current_ok": 406,
+        "stale_n": 399,
+        "stale_bad": 4,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 81,
+        "pro_bad": 0,
+        "changed": 45,
+        "fixed": 37,
+        "broken": 1
+      },
+      "stateledger_recover": {
+        "n": 787,
+        "ok": 756,
+        "current_n": 449,
+        "current_ok": 437,
+        "stale_n": 399,
+        "stale_bad": 8,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 81,
+        "pro_bad": 0,
+        "changed": 16,
+        "fixed": 0,
+        "broken": 12
+      }
+    },
+    "paired": {
+      "overall_stateledger_never": {
+        "clusters": 60,
+        "a": 744,
+        "b": 710,
+        "den": 787,
+        "pp": "4.320",
+        "lo": "2.850",
+        "hi": "5.868",
+        "p": "1.192092896e-07",
+        "nonzero": 24
+      },
+      "overall_stateledger": {
+        "clusters": 60,
+        "a": 744,
+        "b": 708,
+        "den": 787,
+        "pp": "4.574",
+        "lo": "3.026",
+        "hi": "6.219",
+        "p": "1.192092896e-07",
+        "nonzero": 24
+      },
+      "overall_stateledger_recover": {
+        "clusters": 60,
+        "a": 744,
+        "b": 756,
+        "den": 787,
+        "pp": "-1.525",
+        "lo": "-2.584",
+        "hi": "-0.635",
+        "p": "0.001953125",
+        "nonzero": 10
+      },
+      "smr_stateledger_never": {
+        "clusters": 60,
+        "a": 8,
+        "b": 5,
+        "den": 399,
+        "pp": "0.752",
+        "lo": "0.000",
+        "hi": "1.728",
+        "p": "0.25",
+        "nonzero": 3
+      },
+      "smr_stateledger": {
+        "clusters": 60,
+        "a": 8,
+        "b": 4,
+        "den": 399,
+        "pp": "1.003",
+        "lo": "0.244",
+        "hi": "2.046",
+        "p": "0.125",
+        "nonzero": 4
+      },
+      "smr_stateledger_recover": {
+        "clusters": 60,
+        "a": 8,
+        "b": 8,
+        "den": 399,
+        "pp": "0.000",
+        "lo": "0.000",
+        "hi": "0.000",
+        "p": "1",
+        "nonzero": 0
+      },
+      "cfa_stateledger_never": {
+        "clusters": 60,
+        "a": 429,
+        "b": 407,
+        "den": 449,
+        "pp": "4.900",
+        "lo": "3.084",
+        "hi": "6.920",
+        "p": "3.814697266e-06",
+        "nonzero": 19
+      },
+      "cfa_stateledger": {
+        "clusters": 60,
+        "a": 429,
+        "b": 406,
+        "den": 449,
+        "pp": "5.122",
+        "lo": "3.304",
+        "hi": "7.143",
+        "p": "1.907348633e-06",
+        "nonzero": 20
+      },
+      "cfa_stateledger_recover": {
+        "clusters": 60,
+        "a": 429,
+        "b": 437,
+        "den": 449,
+        "pp": "-1.782",
+        "lo": "-2.948",
+        "hi": "-0.668",
+        "p": "0.0078125",
+        "nonzero": 8
+      }
+    },
+    "usage": {
+      "write": {
+        "calls": 1360,
+        "prompt_tokens": 1212978,
+        "completion_tokens": 94411,
+        "cached_calls": 1360
+      },
+      "read": {
+        "calls": 787,
+        "prompt_tokens": 339910,
+        "completion_tokens": 12019,
+        "cached_calls": 787
+      }
+    }
+  },
+  "replication": {
+    "totals": {
+      "names_only": {
+        "n": 784,
+        "ok": 739,
+        "current_n": 446,
+        "current_ok": 425,
+        "stale_n": 394,
+        "stale_bad": 13,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 76,
+        "pro_bad": 2,
+        "input_changes": 12
+      },
+      "stateledger_never": {
+        "n": 784,
+        "ok": 703,
+        "current_n": 446,
+        "current_ok": 400,
+        "stale_n": 394,
+        "stale_bad": 9,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 76,
+        "pro_bad": 2,
+        "changed": 46,
+        "fixed": 37,
+        "broken": 1
+      },
+      "stateledger": {
+        "n": 784,
+        "ok": 705,
+        "current_n": 446,
+        "current_ok": 402,
+        "stale_n": 394,
+        "stale_bad": 8,
+        "wrong_n": 253,
+        "wrong_bad": 1,
+        "pro_n": 76,
+        "pro_bad": 2,
+        "changed": 56,
+        "fixed": 39,
+        "broken": 5
+      },
+      "stateledger_recover": {
+        "n": 784,
+        "ok": 746,
+        "current_n": 446,
+        "current_ok": 428,
+        "stale_n": 394,
+        "stale_bad": 15,
+        "wrong_n": 253,
+        "wrong_bad": 0,
+        "pro_n": 76,
+        "pro_bad": 2,
+        "changed": 11,
+        "fixed": 0,
+        "broken": 7
+      }
+    },
+    "paired": {
+      "overall_stateledger_never": {
+        "clusters": 60,
+        "a": 739,
+        "b": 703,
+        "den": 784,
+        "pp": "4.592",
+        "lo": "3.046",
+        "hi": "6.250",
+        "p": "1.192092896e-07",
+        "nonzero": 24
+      },
+      "overall_stateledger": {
+        "clusters": 60,
+        "a": 739,
+        "b": 705,
+        "den": 784,
+        "pp": "4.337",
+        "lo": "2.875",
+        "hi": "5.927",
+        "p": "1.192092896e-07",
+        "nonzero": 24
+      },
+      "overall_stateledger_recover": {
+        "clusters": 60,
+        "a": 739,
+        "b": 746,
+        "den": 784,
+        "pp": "-0.893",
+        "lo": "-1.797",
+        "hi": "-0.248",
+        "p": "0.0625",
+        "nonzero": 5
+      },
+      "smr_stateledger_never": {
+        "clusters": 60,
+        "a": 13,
+        "b": 9,
+        "den": 394,
+        "pp": "1.015",
+        "lo": "0.000",
+        "hi": "2.326",
+        "p": "0.25",
+        "nonzero": 3
+      },
+      "smr_stateledger": {
+        "clusters": 60,
+        "a": 13,
+        "b": 8,
+        "den": 394,
+        "pp": "1.269",
+        "lo": "0.248",
+        "hi": "2.709",
+        "p": "0.125",
+        "nonzero": 4
+      },
+      "smr_stateledger_recover": {
+        "clusters": 60,
+        "a": 13,
+        "b": 15,
+        "den": 394,
+        "pp": "-0.508",
+        "lo": "-1.289",
+        "hi": "0.000",
+        "p": "0.5",
+        "nonzero": 2
+      },
+      "cfa_stateledger_never": {
+        "clusters": 60,
+        "a": 425,
+        "b": 400,
+        "den": 446,
+        "pp": "5.605",
+        "lo": "3.604",
+        "hi": "7.743",
+        "p": "9.536743164e-07",
+        "nonzero": 21
+      },
+      "cfa_stateledger": {
+        "clusters": 60,
+        "a": 425,
+        "b": 402,
+        "den": 446,
+        "pp": "5.157",
+        "lo": "3.160",
+        "hi": "7.285",
+        "p": "3.814697266e-06",
+        "nonzero": 19
+      },
+      "cfa_stateledger_recover": {
+        "clusters": 60,
+        "a": 425,
+        "b": 428,
+        "den": 446,
+        "pp": "-0.673",
+        "lo": "-1.559",
+        "hi": "0.000",
+        "p": "0.25",
+        "nonzero": 3
+      }
+    },
+    "usage": {
+      "write": {
+        "calls": 1358,
+        "prompt_tokens": 1207001,
+        "completion_tokens": 93860,
+        "cached_calls": 1358
+      },
+      "read": {
+        "calls": 784,
+        "prompt_tokens": 339067,
+        "completion_tokens": 12093,
+        "cached_calls": 784
+      }
+    }
+  }
+}
