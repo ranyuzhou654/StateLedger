@@ -4,6 +4,17 @@ from copy import deepcopy
 from stateledger.ledger import FactLedger
 
 
+def version_at(original: dict, through_turn: int) -> dict:
+    """Project a version already written by the cutoff, for any entity."""
+    if original["source_turn"] > through_turn:
+        raise ValueError("Version does not yet exist at the cutoff")
+    v = deepcopy(original)
+    if v["closed_turn"] is not None and v["closed_turn"] > through_turn:
+        v.update(status="active", closed_turn=None, valid_to=None)
+    v["confirmed_turns"] = [t for t in v["confirmed_turns"] if t <= through_turn]
+    return v
+
+
 def records_at(records: dict, through_turn: int) -> dict:
     """Reconstruct a FactLedger user export without exposing later closures or confirmations.
 
@@ -20,11 +31,7 @@ def records_at(records: dict, through_turn: int) -> dict:
                 continue
             if original.get("entity") != "user" or original.get("slot") != slot:
                 raise ValueError("Expected a FactLedger user export")
-            v = deepcopy(original)
-            if v["closed_turn"] is not None and v["closed_turn"] > through_turn:
-                v.update(status="active", closed_turn=None, valid_to=None)
-            v["confirmed_turns"] = [t for t in v["confirmed_turns"] if t <= through_turn]
-            result.setdefault(slot, []).append(v)
+            result.setdefault(slot, []).append(version_at(original, through_turn))
     return result
 
 

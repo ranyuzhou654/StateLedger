@@ -20,6 +20,8 @@ results/
 wandb/
 *.safetensors
 *.bin
+*.sqlite3
+*.sqlite3-*
 
 # LaTeX build files (keep .tex, .bib, .pdf)
 *.aux

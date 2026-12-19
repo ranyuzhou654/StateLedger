@@ -2,12 +2,14 @@
 import argparse
 import importlib
 import pkgutil
+import tempfile
 from pathlib import Path
 
 import stateledger
 from stateledger import llm
 from stateledger.memory import build_memory
 from stateledger.paths import PROMPTS, ROOT
+from stateledger.storage import load_ledger, save_ledger
 
 SOURCE = Path(__file__).resolve().parents[1]
 METHODS = ("window", "summary", "rag", "llm_free", "ablation_no_det",
@@ -43,6 +45,15 @@ def main() -> None:
         memory = build_memory(method, {"model": "mock"}, {"model": "mock"})
         if memory.answer_all([]) != []:
             raise ValueError(f"Failed empty request: {method}")
+        if method == "stateledger":
+            with tempfile.TemporaryDirectory() as tmp:
+                db = Path(tmp) / "test.sqlite3"
+                memory.ledger.apply_event(dict(slot="residence.city", value="Austin",
+                                              utterance_type="assertion"), 0, "2026-02-01")
+                save_ledger(db, "check", memory.ledger, 0)
+                restored, turn = load_ledger(db, "check")
+                if turn != 0 or restored.current_value("residence.city") != "Austin":
+                    raise ValueError("SQLite checkpoint changed during installation check")
     print(f"{args.mode}: {len(modules)} modules, {n} identical prompts, {len(METHODS)} methods")
 
 
