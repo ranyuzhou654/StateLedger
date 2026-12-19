@@ -102,3 +102,17 @@ def test_recovery_does_not_swallow_endpoint_errors(monkeypatch):
     monkeypatch.setattr(llm, "chat", failed)
     with pytest.raises(ConnectionError, match="offline"):
         build_memory("stateledger_recover", {}).ingest(0, "2026-03-01", "Hello", "")
+
+
+def test_named_mode_only_restricts_the_extra_pass(monkeypatch):
+    returned = iter([{"events": []}, {"slot": "hobby", "value": "chess"},
+                     {"events": []}, {"slot": "residence.city", "value": "Juneau"},
+                     {"events": [dict(slot="hobby", value="judo", utterance_type="assertion")]}])
+    monkeypatch.setattr(llm, "chat_json", lambda *a, **kw: (next(returned), []))
+    mem = build_memory("stateledger_recover_names", {})
+    mem.ingest(0, "2026-03-01", "Explain the rules of chess.", "")
+    assert mem.export_records() == {}
+    mem.ingest(1, "2026-03-02", "I live in Juneau.", "")
+    assert mem.ledger.current_value("residence.city") == "Juneau"
+    mem.ingest(2, "2026-03-03", "I practice judo as a hobby.", "")
+    assert mem.ledger.current_value("hobby") == "judo"

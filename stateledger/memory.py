@@ -277,9 +277,10 @@ class StateLedgerMemory(BaseMemory):
 
     def __init__(self, ep: dict, adjudicate: str = "selective"):
         super().__init__(ep)
-        if adjudicate not in ("never", "selective", "always", "recover"):
+        if adjudicate not in ("never", "selective", "always", "recover", "recover_names"):
             raise ValueError(f"Unknown adjudicate mode: {adjudicate}")
         self.adjudicate_mode = adjudicate
+        self.recover_empty = adjudicate in ("recover", "recover_names")
         self.ledger = FactLedger()
         self._extract_prompt = _prompt("sl_extract.txt")
         self._adj_prompt = _prompt("sl_adjudicate.txt")
@@ -290,7 +291,7 @@ class StateLedgerMemory(BaseMemory):
         data, recs = llm.chat_json(
             [{"role": "system", "content": self._extract_prompt}, {"role": "user", "content": payload}],
             self.ep, temperature=0.0, max_tokens=512,
-            empty_on_invalid=self.adjudicate_mode == "recover",
+            empty_on_invalid=self.recover_empty,
         )
         self.write_records.extend(recs)
         events = data.get("events") or []
@@ -320,12 +321,12 @@ class StateLedgerMemory(BaseMemory):
 
     def ingest(self, turn: int, day: str, user: str, assistant: str) -> None:
         events = self._extract(turn, day, user)
-        if not events and self.adjudicate_mode == "recover":
+        if not events and self.recover_empty:
             response, records = llm.chat_json(recovery.messages(user), self.ep, temperature=0.0,
                                               max_tokens=recovery.LIMIT, empty_on_invalid=True)
             self.write_records.extend(records)
             event, _ = recovery.proposal(self.ledger, user, response)
-            if event:
+            if event and (self.adjudicate_mode != "recover_names" or event["slot"] in recovery.PROPER_NAMES):
                 events = [event]
         if not events:
             return
@@ -444,6 +445,8 @@ def build_memory(method: str, ep: dict, embed_ep: dict = None) -> BaseMemory:
         return StateLedgerMemory(ep, adjudicate="always")
     if method == "stateledger_recover":
         return StateLedgerMemory(ep, adjudicate="recover")
+    if method == "stateledger_recover_names":
+        return StateLedgerMemory(ep, adjudicate="recover_names")
     if method == "full_context":
         return FullContextMemory(ep)
     raise ValueError(f"Unknown method: {method}")

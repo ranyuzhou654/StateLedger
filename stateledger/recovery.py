@@ -6,6 +6,7 @@ from stateledger.ledger import FactLedger, NONE, TRACKED_SLOTS, UNKNOWN, normali
 from stateledger.paths import PROMPTS
 
 LIMIT = 96
+PROPER_NAMES = frozenset(("residence.city", "job.employer"))
 
 
 def messages(user: str) -> list:

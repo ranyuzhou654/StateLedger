@@ -4,10 +4,9 @@ from collections import Counter
 from pathlib import Path
 
 from stateledger.ledger import values_match
+from stateledger.recovery import PROPER_NAMES
 
 ROOT = Path(__file__).resolve().parents[1]
-# Use the two attributes from the masked proper-name review in step 37.
-PROPER_NAMES = {"residence.city", "job.employer"}
 
 
 def accepted_type(dialogue: dict, turn: int, event: dict) -> str:
