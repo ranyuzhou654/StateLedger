@@ -57,3 +57,15 @@ def test_matched_inputs_and_date_bound_on_shared_observations():
         score(rows, mock + [mock[0]])
     with pytest.raises(ValueError, match="Missing"):
         score(rows, mock[1:])
+
+
+def test_primary_scope_counts_actual_changes_instead_of_temporal_words():
+    from scripts.audit_calendar_trial import primary_scope
+
+    def step(text):
+        return dict(user=text, time="2026-04-05", candidates=[event()])
+
+    records = [dict(split="test", steps=[step("2 days ago"), step("recently")]),
+               dict(split="replication", steps=[step("about 2 weeks ago")])]
+    assert primary_scope(records) == {"test": {"turns": 2, "modified": 1},
+                                      "replication": {"turns": 1, "modified": 0}}

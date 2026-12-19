@@ -1,0 +1,232 @@
+{
+  "qwen": {
+    "iso": {
+      "base_current": 120,
+      "modified": 0,
+      "clusters": 60,
+      "a": 120,
+      "b": 120,
+      "den": 120,
+      "pp": "0.000",
+      "lo": "0.000",
+      "hi": "0.000",
+      "p": "1",
+      "nonzero": 0,
+      "gain": 0,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 60,
+          "anchor": 60,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 60,
+          "anchor": 60,
+          "base_current": 60
+        }
+      }
+    },
+    "days": {
+      "base_current": 120,
+      "modified": 107,
+      "clusters": 60,
+      "a": 120,
+      "b": 28,
+      "den": 120,
+      "pp": "76.667",
+      "lo": "67.500",
+      "hi": "85.833",
+      "p": "4.440892099e-16",
+      "nonzero": 52,
+      "gain": 92,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 18,
+          "anchor": 60,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 10,
+          "anchor": 60,
+          "base_current": 60
+        }
+      }
+    },
+    "approx": {
+      "base_current": 120,
+      "modified": 0,
+      "clusters": 60,
+      "a": 14,
+      "b": 14,
+      "den": 120,
+      "pp": "0.000",
+      "lo": "0.000",
+      "hi": "0.000",
+      "p": "1",
+      "nonzero": 0,
+      "gain": 0,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 7,
+          "anchor": 7,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 7,
+          "anchor": 7,
+          "base_current": 60
+        }
+      }
+    },
+    "absent": {
+      "base_current": 120,
+      "modified": 0,
+      "clusters": 60,
+      "a": 0,
+      "b": 0,
+      "den": 120,
+      "pp": "0.000",
+      "lo": "0.000",
+      "hi": "0.000",
+      "p": "1",
+      "nonzero": 0,
+      "gain": 0,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 0,
+          "anchor": 0,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 0,
+          "anchor": 0,
+          "base_current": 60
+        }
+      }
+    }
+  },
+  "phi": {
+    "iso": {
+      "base_current": 82,
+      "modified": 0,
+      "clusters": 60,
+      "a": 82,
+      "b": 82,
+      "den": 120,
+      "pp": "0.000",
+      "lo": "0.000",
+      "hi": "0.000",
+      "p": "1",
+      "nonzero": 0,
+      "gain": 0,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 60,
+          "anchor": 60,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 22,
+          "anchor": 22,
+          "base_current": 22
+        }
+      }
+    },
+    "days": {
+      "base_current": 109,
+      "modified": 107,
+      "clusters": 60,
+      "a": 109,
+      "b": 7,
+      "den": 120,
+      "pp": "85.000",
+      "lo": "76.667",
+      "hi": "91.667",
+      "p": "2.775557562e-17",
+      "nonzero": 56,
+      "gain": 102,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 1,
+          "anchor": 60,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 6,
+          "anchor": 49,
+          "base_current": 49
+        }
+      }
+    },
+    "approx": {
+      "base_current": 120,
+      "modified": 0,
+      "clusters": 60,
+      "a": 0,
+      "b": 0,
+      "den": 120,
+      "pp": "0.000",
+      "lo": "0.000",
+      "hi": "0.000",
+      "p": "1",
+      "nonzero": 0,
+      "gain": 0,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 0,
+          "anchor": 0,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 0,
+          "anchor": 0,
+          "base_current": 60
+        }
+      }
+    },
+    "absent": {
+      "base_current": 94,
+      "modified": 0,
+      "clusters": 60,
+      "a": 0,
+      "b": 0,
+      "den": 120,
+      "pp": "0.000",
+      "lo": "0.000",
+      "hi": "0.000",
+      "p": "1",
+      "nonzero": 0,
+      "gain": 0,
+      "loss": 0,
+      "by_slot": {
+        "job.employer": {
+          "base": 0,
+          "anchor": 0,
+          "base_current": 60
+        },
+        "residence.city": {
+          "base": 0,
+          "anchor": 0,
+          "base_current": 34
+        }
+      }
+    }
+  },
+  "primary_scope": {
+    "test": {
+      "turns": 1062,
+      "modified": 0
+    },
+    "replication": {
+      "turns": 1056,
+      "modified": 0
+    }
+  }
+}

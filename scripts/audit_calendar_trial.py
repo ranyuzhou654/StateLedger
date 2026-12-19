@@ -83,11 +83,13 @@ def score(rows: list, outputs: list) -> list:
         info.update(key=key(request), modified=int(anchored != original))
         if row["kind"] in ("absent", "approx") and info["modified"]:
             raise ValueError("Changed an imprecise request")
+        current = {}
         for name, candidates in (("base", original), ("anchor", anchored)):
             now, records = predict(row["slot"], row["old"], row["prior"], request, candidates)
+            current[name] = now
             info[name] = outcome(records, row["old"], row["new"], row["effective"])
             info[name+"_current"] = int(norm_text(now) == norm_text(row["new"]))
-        if info["base_current"] != info["anchor_current"]:
+        if current["base"] != current["anchor"]:
             raise ValueError("A calendar-only intervention changed the current value")
         result.append(info)
     return result
@@ -123,6 +125,18 @@ def totals(rows: list) -> dict:
     return results
 
 
+def primary_scope(dialogues: list) -> dict:
+    """Check whether the rule would modify the original Qwen candidates at all."""
+    counts = {s: dict(turns=0, modified=0) for s in ("test", "replication")}
+    for d in dialogues:
+        row = counts[d["split"]]
+        for t in d["steps"]:
+            before = t["candidates"]
+            row["turns"] += 1
+            row["modified"] += int(anchor_single_change(before, t["user"], t["time"]) != before)
+    return counts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, help="Directory with local per-backbone extractions")
@@ -137,6 +151,8 @@ def main():
         for kind, val in stats[model].items():
             print(model, kind, val["a"], val["b"], val["den"], "current", val["base_current"],
                   "gain/loss", val["gain"], val["loss"], val["lo"], val["hi"])
+    stats["primary_scope"] = primary_scope(load_trace(EVIDENCE/"primary-trace.jsonl.xz"))
+    print("Original Qwen candidates:", stats["primary_scope"])
     if args.run:
         out = ROOT / "results/final_analysis"
         out.mkdir(exist_ok=True, parents=True)
