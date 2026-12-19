@@ -48,6 +48,10 @@ def main():
                   by_set={k: compare([u for u in sets if u["family"] == k]) for k in sorted({u["family"] for u in sets})},
                   condition={k: compare([p for p in probes if p["condition"] == k])
                              for k in sorted({p["condition"] for p in probes})})
+    # A secondary comparison separates performance against the transcript from the B3 contrast.
+    for endpoint, existence in (("pairs_full", False), ("existence_full", True)):
+        subset = [u for u in sets if (u["family"] == "existence") == existence]
+        result[endpoint] = comparisons(subset, METHODS, "full_context")
     for q in ("current", "ever"):
         result[q] = compare([p for p in probes if p["family"] == "existence" and p["query"] == q])
     for m in METHODS:
