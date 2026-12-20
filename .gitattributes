@@ -8,6 +8,7 @@ prompts/*.txt text eol=lf
 docs/report/evidence/*.csv text eol=lf
 docs/report/evidence/*.json text eol=lf
 docs/report/generated/*.tex text eol=lf
+docs/report/readme/*.svg text eol=lf
 docs/report/evidence/*.sha256 text eol=lf
 docs/report/evidence/SHA256SUMS text eol=lf
 docs/report/evidence/*.xz binary

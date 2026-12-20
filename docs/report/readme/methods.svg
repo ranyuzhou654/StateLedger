@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="482" viewBox="0 0 900 482" role="img" aria-labelledby="title">
+<title id="title">九种记忆方法的回答正确率、旧值误用率与写入调用次数</title>
+<style>text{font-family:Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect width="100%" height="100%" rx="12" fill="#f5f8f9"/>
+<text x="30" y="36" font-size="20" fill="#486070" font-weight="600" text-anchor="start">方法</text>
+<text x="613" y="36" font-size="20" fill="#486070" font-weight="600" text-anchor="end">正确率 ↑</text>
+<text x="747" y="36" font-size="20" fill="#486070" font-weight="600" text-anchor="end">误用 ↓</text>
+<text x="868" y="36" font-size="20" fill="#486070" font-weight="600" text-anchor="end">写调用</text>
+<path d="M30 55H870" stroke="#c3d4d9"/>
+<path d="M30 334H870" stroke="#c3d4d9"/>
+<rect x="224" y="74" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="74" width="125.24" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="84" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">B0  滑动窗口</text>
+<text x="613" y="84" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">41.2%</text>
+<text x="747" y="84" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">5.6%</text>
+<text x="868" y="84" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">0</text>
+<rect x="224" y="119" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="119" width="158.98" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="129" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">B1  滚动摘要</text>
+<text x="613" y="129" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">52.3%</text>
+<text x="747" y="129" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">14.5%</text>
+<text x="868" y="129" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">1,056</text>
+<rect x="224" y="164" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="164" width="232.65" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="174" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">B2  检索</text>
+<text x="613" y="174" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">76.5%</text>
+<text x="747" y="174" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">15.7%</text>
+<text x="868" y="174" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">60</text>
+<rect x="224" y="209" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="209" width="202.02" height="10" rx="3" fill="#af451f"/>
+<text x="30" y="219" font-size="20" fill="#af451f" font-weight="700" text-anchor="start">B3  自由更新</text>
+<text x="613" y="219" font-size="20" fill="#af451f" font-weight="700" text-anchor="end">66.5%</text>
+<text x="747" y="219" font-size="20" fill="#af451f" font-weight="700" text-anchor="end">18.8%</text>
+<text x="868" y="219" font-size="20" fill="#af451f" font-weight="700" text-anchor="end">1,056</text>
+<rect x="224" y="254" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="254" width="235.76" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="264" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">B4  全文</text>
+<text x="613" y="264" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">77.6%</text>
+<text x="747" y="264" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">12.4%</text>
+<text x="868" y="264" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">0</text>
+<rect x="224" y="299" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="299" width="207.84" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="309" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">Rewrite</text>
+<text x="613" y="309" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">68.4%</text>
+<text x="747" y="309" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">13.2%</text>
+<text x="868" y="309" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">1,837</text>
+<rect x="224" y="354" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="354" width="272.59" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="364" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">Never</text>
+<text x="613" y="364" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">89.7%</text>
+<text x="747" y="364" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">2.3%</text>
+<text x="868" y="364" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">1,056</text>
+<rect x="4" y="382" width="892" height="42" rx="6" fill="#dbf2eb"/>
+<rect x="224" y="399" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="399" width="273.37" height="10" rx="3" fill="#007363"/>
+<text x="30" y="409" font-size="20" fill="#007363" font-weight="700" text-anchor="start">Selective</text>
+<text x="613" y="409" font-size="20" fill="#007363" font-weight="700" text-anchor="end">89.9%</text>
+<text x="747" y="409" font-size="20" fill="#007363" font-weight="700" text-anchor="end">2.0%</text>
+<text x="868" y="409" font-size="20" fill="#007363" font-weight="700" text-anchor="end">1,163</text>
+<rect x="224" y="444" width="304" height="10" rx="3" fill="#dee7eb"/>
+<rect x="224" y="444" width="273.37" height="10" rx="3" fill="#7094a7"/>
+<text x="30" y="454" font-size="20" fill="#132f3c" font-weight="500" text-anchor="start">Always</text>
+<text x="613" y="454" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">89.9%</text>
+<text x="747" y="454" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">2.0%</text>
+<text x="868" y="454" font-size="20" fill="#132f3c" font-weight="500" text-anchor="end">1,837</text>
+</svg>

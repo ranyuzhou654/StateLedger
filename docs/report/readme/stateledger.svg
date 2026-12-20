@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 206" width="960" height="206" role="img" aria-labelledby="title desc">
+  <title id="title">StateLedger</title>
+  <desc id="desc">双时态事实账本。每次更新保留事实版本、生效时间和证据来源。</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".28">
+      <stop stop-color="#0b2030"/><stop offset="1" stop-color="#103c44"/>
+    </linearGradient>
+    <linearGradient id="sheet" x2=".75" y2="1">
+      <stop stop-color="#246e75"/><stop offset="1" stop-color="#11343f"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#abf3de" opacity=".22"/>
+    </pattern>
+    <g id="version" stroke-linejoin="round">
+      <path d="M-164 0 0 -47 164 0 0 47Z" stroke="#71ccbf" fill="url(#sheet)" stroke-width="1.5"/>
+      <path d="M-123 -11.75 41 35.25 M-82 -23.5 82 23.5 M-41 -35.25 123 11.75 M-123 11.75 41 -35.25 M-82 23.5 82 -23.5 M-41 35.25 123 -11.75" stroke="#87dbd0" opacity=".26"/>
+    </g>
+  </defs>
+  <rect width="960" height="206" rx="16" fill="url(#night)"/>
+  <rect x="508" width="452" height="206" rx="16" fill="url(#dots)"/>
+  <g transform="translate(734 68)">
+    <path d="M-241 -22 226 112 M-241 69 226 -65 M-241 139 226 5" stroke="#83dbcd" stroke-opacity=".2"/>
+    <use href="#version" y="70" opacity=".55"/>
+    <use href="#version" y="35" opacity=".85"/>
+    <use href="#version"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M-164 70 -82 93.5 0 70 82 93.5 164 70" stroke="#79c5ca" stroke-width="2.5"/>
+      <path d="M-164 35 -82 58.5 0 35 82 58.5 164 35" stroke="#f5b687" stroke-width="2.5"/>
+      <path d="M-164 0 -82 23.5 0 0 82 -23.5 164 0" stroke="#96ffe1" stroke-width="3"/>
+      <path d="M-82 23.5v70 M0 0v70 M82 -23.5v117" stroke="#b2f7e7" stroke-dasharray="3 4"/>
+    </g>
+    <g stroke="#0e3039" stroke-width="2">
+      <circle cx="-82" cy="23.5" r="5" fill="#96ffe1"/>
+      <circle r="6" fill="#96ffe1"/>
+      <circle cx="82" cy="-23.5" r="6" fill="#96ffe1"/>
+      <circle cx="82" cy="58.5" r="6" fill="#f5b687"/>
+      <circle cx="82" cy="93.5" r="5" fill="#79c5ca"/>
+    </g>
+  </g>
+  <path d="M44 41h32" stroke="#7de0c8" stroke-width="3"/>
+  <text x="89" y="46" font-family="ui-monospace,Menlo,Consolas,monospace" fill="#9ee9da" font-weight="600" font-size="14" letter-spacing="2.3">AGENT MEMORY RESEARCH</text>
+  <text x="40" y="125" font-family="Georgia,'Times New Roman',serif" font-size="84" font-weight="bold" letter-spacing="-3" fill="#f9fcff">State<tspan fill="#83e5cc">Ledger</tspan></text>
+  <text x="45" y="172" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-size="23" letter-spacing="1" fill="#dfedee">对话智能体何时应该改写记忆？</text>
+</svg>

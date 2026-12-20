@@ -1,36 +1,124 @@
-# StateLedger
+<h1 align="center"><img src="docs/report/readme/stateledger.svg" width="100%" alt="StateLedger · 对话智能体何时应该改写记忆？"></h1>
 
-**对话智能体何时应该改写一条事实？** 用户说“我以前住在波士顿”，并不意味着当前住址变了。StateLedger 让语言模型提取陈述，再根据陈述的含义保留、替换、撤销或暂缓写入。每条事实同时记录有效日期与获知时间，因此可以回答“那一天事实是什么”和“当时系统知道什么”。
+<p align="center">
+  <a href="docs/report/StateLedger-Report-ZH.pdf"><strong>中文报告</strong></a> ·
+  <a href="docs/report/StateLedger-Report.pdf"><strong>英文报告</strong></a> ·
+  <a href="docs/poster/stateledger_zh.pdf">海报</a> ·
+  <a href="#快速上手">快速上手</a> ·
+  <a href="docs/report/README.md">复现指南</a>
+</p>
 
-AIMS5701 · XJ10 · Team 56 · XIAO Ranyu、WANG Hanwei
+**StateLedger 为对话智能体保存事实的历史版本。** 每个版本记录两个时间，分别表示事实何时生效、系统何时得知，还能追溯到提供证据的那一轮。
 
-[中文研究报告](docs/report/StateLedger-Report-ZH.pdf) · [English report](docs/report/StateLedger-Report.pdf) · [中文 A1 海报](docs/poster/stateledger_zh.pdf) · [English poster](docs/poster/stateledger.pdf) · [中文 A4 讲义](docs/poster/stateledger_a4_zh.pdf) · [English handout](docs/poster/stateledger_a4.pdf)
+> 「我在 Cedar & Pine Studio 工作。」<br>
+> 「2017 年在 Lumen Analytics 的经历还值得写进简历吗？」
 
-[中文一页摘要](docs/report/StateLedger-Brief-ZH.pdf) · [English brief](docs/report/StateLedger-Brief.pdf) · [项目全貌与结论](docs/PROJECT_STATUS.md) · [答辩提纲](docs/report/DEFENSE.md) · [证据与复现](docs/report/README.md) · [分步记录](docs/steps/README.md) · [原始研究计划](docs/PROJECT_PROPOSAL.md)
+在这段[合成对话](docs/report/DEFENSE.md#现场演示)里，用户只是回忆旧工作。自由更新基线 B3 却把旧雇主当成了现任。StateLedger 将这段经历记入历史，保留了当前雇主。
 
-## 结论速览
+在 60 段合成英文对话的复验中，StateLedger 答对 **705/784 题（89.9%）**，比 B3 多答对 **184 题**。在 394 道可能误用旧值的题中，误用从 **74 次降至 8 次**。
 
-在 60 段未参与开发的同分布合成英文对话中，按需裁决的 StateLedger 答对 705/784 题，自由更新基线 B3 答对 521/784 题。干扰前两者都记对的 89 处事实，干扰后分别丢失 1 处和 73 处。另一项对照只改 B3 的写入说明。Qwen 的活动事实错误从 511 降至 384，答对数升至 614。Phi 的活动错误却从 831 升至 955。StateLedger 对应为 259 和 509，Phi 只测写入。初次抽取、精确时间和未预设的属性仍然困难。跳过裁决只少答对 2 题。具体分母、配对区间和外部检验见报告第 6–19 节。
+## 干扰过后，还记得多少？
 
-## 五分钟离线核查
+我们逐一检查了 120 次回忆、假设或转述。干扰前双方都记对的 89 处事实中，**StateLedger 保住了 88 处，B3 保住了 16 处**。
 
-下列命令仅需 Python 3.11 及标准库，直接在仓库根目录执行。无需下载模型、配置密钥或访问远端接口。
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/report/readme/retention-mobile.svg">
+  <img src="docs/report/readme/retention.svg" width="100%" alt="干扰后仍正确的事实。回忆时 StateLedger 保留 41/42，B3 保留 4/42。假设时分别为 38/38 和 9/38，转述时分别为 9/9 和 3/9。">
+</picture>
+
+每个符号代表一次检查，上下相同位置对应同一条事实。[逐条记录](docs/report/evidence/replication-retention.csv) · [统计方法](docs/steps/34-retention.md)
+
+这项事后分析排除了起初就记错的位置。把全部 120 处都算进去，B3 在干扰前后分别记对 111 处和 25 处，StateLedger 分别记对 92 处和 91 处。对 Qwen 而言，**优势主要来自保留已经写对的事实**。
+
+## 复验结果
+
+我们先[固定比较方案](docs/steps/16-replication-protocol.md)，再用 [LedgerDial](data/ledgerdial/) 生成 60 段合成英文对话，共 1,056 轮、784 题。九种方法共用四位量化的 Qwen3-4B-Instruct-2507，检索使用 BGE-M3，回答由 Gemini 3.1 Flash-Lite 评分。账本状态直接与参考记录比对。
+
+### 账本与回答分别改善了多少？
+
+B3 让模型自由选择新增、修改、删除或保持。StateLedger 的按需复核版（Selective）先抽取候选事实，对有疑问的候选再做一次判断。随后按陈述类型更新版本。真实变更会结束旧版本的有效期，纠错会撤销错误记录，撤回证据则可能让答案变为未知。
+
+| 指标 | B3 → 按需复核 | 差值 [95% CI] |
+| :--- | ---: | ---: |
+| 活动事实错误率 ↓ | 25.0% → **12.7%** | −12.34 [−17.13, −7.34] |
+| 旧值误用率 ↓ | 18.8% → **2.0%** | −16.75 [−19.58, −14.00] |
+| 回答正确率 ↑ | 66.5% → **89.9%** | +23.47 [19.54, 27.32] |
+
+差值为 Selective 减 B3，单位为百分点。按整段对话配对重采样 10,000 次。前两项是预先指定的主要指标。活动事实错误包含漏记和错值，分母为 2,042 个检查点，同一错误可能持续多轮。[分子与分母](docs/report/evidence/replication-counts.csv) · [配对区间](docs/report/evidence/replication-contrasts.csv)
+
+### 复核的收益有多大？
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/report/readme/methods-mobile.svg">
+  <img src="docs/report/readme/methods.svg" width="100%" alt="九种方法的复验结果。按需复核和全部复核均答对 89.9%，分别调用 1,163 和 1,837 次写入。跳过复核答对 89.7%，写入 1,056 次。全文和检索分别答对 77.6% 和 76.5%。">
+</picture>
+
+正确率按全部 784 题计算，误用率按 394 道风险题计算。写入调用含嵌入请求和缓存命中。Rewrite 让模型改写版本列表。最后三行只改变复核策略。[九种方法的完整结果](docs/steps/41-replication-results.md)
+
+- **和逐条复核（Always）相比**，按需复核少了 674 次写入调用（36.7%），两者都答对 705 题。
+- **和跳过复核（Never）相比**，按需复核多用 107 次调用，只多答对 2 题。正确率差的 95% 区间为 [−0.26, 0.90] 个百分点，尚无稳定优势。
+- **和每次读取全文相比**，单次读取少用 69.74% 的 token。计入写入后，在每段平均 13.07 次提问的负载下，总 token 仍多出 47.84%。[开销分析](docs/steps/47-query-costs.md)
+
+### 结论适用于哪些场景？
+
+LedgerDial 覆盖居住城市、雇主、通勤、饮食、爱好、例会、宠物和过敏八类属性。复验沿用原生成器，评分尚无独立人工复核。下面的补充实验检验了改变提示、模型与任务后的表现。
+
+| 改变条件 | 观察到的结果 |
+| :--- | :--- |
+| [给 B3 补充写入说明](docs/steps/88-policy-breakdown.md) | B3 从 521 题提高到 614 题。剩余的 91 题净差中，55 题来自历史和日期问题。 |
+| [换用 Phi-4-mini](docs/steps/71-second-backbone-results.md) | 只测写入。665 个版本中，StateLedger 初写出错 111 个，B3 出错 215 个。优势主要出现在第一次记录时。 |
+| [换一种问法](docs/steps/84-wording-results.md) | 保持账本不变，答对数从 705 降到 622。检索辅助解析后回升到 697。 |
+| [换到 LongMemEval](docs/steps/85-lme-controls.md) | 给定证据会话，78 道知识更新题中，开放属性账本答对 37 题，检索用户原话答对 64 题。 |
+| [换到 STALE](docs/steps/89-stale-transfer-results.md) | 开放账本与原话检索分别通过 25/150 和 18/150 项，配对差值区间跨过零。 |
+
+<details>
+<summary><strong>探索实验 · 首次抽取为空时，再读一次能找回多少？</strong></summary>
+
+首次没有抽到候选时，`stateledger_recover` 重读当轮消息，要求属性从未入账且取值出现在原文中。`stateledger_recover_names` 只允许第二遍补写城市和雇主。两者都从 Never 出发。
+
+| 写入策略 | 答对 /784 ↑ | 旧值误用 /394 ↓ | 空属性误填 /1,166 ↓ |
+| :--- | ---: | ---: | ---: |
+| 直接执行 | 703 | 9 | 2 |
+| 补读一次 | 746 | 15 | 100 |
+| 只补城市和雇主 | 739 | 13 | 20 |
+
+限制补写范围后，少答对 7 题，但减少了 80 次空属性误填。一个错误可能被多个检查点记到，且测试问题没有逐一询问所有空属性。这是看到主结果后增加的对照，主实验仍采用预先约定的 Selective。
+
+[补读设计](docs/steps/77-empty-recovery-protocol.md) · [问答结果](docs/steps/91-recovery-answers.md) · [受限补读](docs/steps/93-named-answers.md) · [错误代价](docs/steps/81-recovery-costs.md)
+
+</details>
+
+## 快速上手
+
+### 离线重放一条迟到的消息
+
+在仓库根目录用 **Python 3.11 标准库** 即可运行，无需模型、网络或 API 密钥。试着问同一个问题「用户在 3 月 5 日为哪家公司工作？」
 
 ```bash
-# 提交第 14 轮消息之前，查看系统对 3 月 5 日的判断
 python3.11 -S -m scripts.replay_trace --probe replication-19-p10 --through 13
-# 加入晚报的变更，再查同一天
 python3.11 -S -m scripts.replay_trace --probe replication-19-p10 --through 14
-
-# 核验两组主实验，并生成无需服务器的双语逐题查看器
-python3.11 -S -m scripts.replay_trace --html
 ```
 
-两次读取分别给出 `Orbital Freight` 和 `Lumen Analytics`。3 月 16 日的来信说明约三周前就已换雇主。浏览器打开 `results/delivery/StateLedger-Trace.html` 可筛选 1,571 题，查看用户原文、写入候选、裁决、逐轮状态、回答与判决。要复算所有报告表格与区间，执行 `make -C docs/report verify`。没有 Make 时可用[等价的 Python 命令](docs/report/README.md)。
+| 系统读到哪一轮 | 对 3 月 5 日的判断 | 证据来源 |
+| :--- | :--- | :--- |
+| 第 13 轮 | Orbital Freight | 第 7 轮的陈述 |
+| 第 14 轮 | Lumen Analytics | 3 月 16 日补报，约三周前已换工作 |
 
-## 在代码中使用
+这就是双时态查询。**有效时间**决定要查哪一天，**获知时间**决定当时可以用哪些证据。系统将「约三周前」估算为 2 月 23 日，用户并没有给出精确日期。
 
-版本账本可直接接收结构化事件，在源码目录运行下例无需语言模型。输入事件和问题使用英文，轮次从 0 开始，时间区间左闭右开。
+```bash
+# 生成可离线打开的双语逐题查看器
+python3.11 -S -m scripts.replay_trace --html
+
+# 核对保存的证据、配对统计、账本重放和报告图表
+make -C docs/report verify
+```
+
+在浏览器中打开 `results/delivery/StateLedger-Trace.html`，可查看原评测和复验共 **1,571 题**。搜索 `replication-01-p9`，对比第 17、18 轮，就能重现开头的旧工作案例。[无 Make 时的等价命令](docs/report/README.md)
+
+### 在 Python 中查询历史版本
+
+以下示例用两个结构化事件演示同一个问题如何随证据变化。可直接在源码目录运行。
 
 ```python
 from stateledger.history import evidence_at
@@ -42,14 +130,23 @@ ledger.apply_event(dict(job, value="Orbital Freight", utterance_type="assertion"
                    0, "2026-02-18")
 ledger.apply_event(dict(job, value="Lumen Analytics", utterance_type="late_update",
                         weeks_ago=3), 1, "2026-03-16")
+
 versions = ledger.user_records_by_slot()
 question = "Which company did the user work for on March 5, 2026?"
 for turn in (0, 1):
     evidence = evidence_at(versions, question, through_turn=turn)
-    print(turn, evidence["resolved_value"], evidence["supporting_record"]["source_turn"])
+    print(turn, evidence["resolved_value"])
 ```
 
-跨进程继续写入时，在上一段示例后运行以下代码。保存的是事实、证据片段和审计事件，使用明文 SQLite 文件。请在新目录中运行，保存时填写上次读取的轮次，避免并发覆盖。
+```text
+0 Orbital Freight
+1 Lumen Analytics
+```
+
+<details>
+<summary><strong>保存与恢复 · SQLite</strong></summary>
+
+在同一 Python 会话中接着运行。首次保存请使用尚未写入过该会话的数据库。SQLite 以明文存储事实、证据片段和审计事件。继续写入时传入上次读取的轮次，避免并发覆盖。
 
 ```python
 from stateledger.storage import load_ledger, save_ledger
@@ -62,13 +159,12 @@ restored.apply_event(dict(job, value="Lumen Analytics", utterance_type="reaffirm
 save_ledger(db, "demo", restored, last + 1, expected_turn=last)
 ```
 
-要从原始对话抽取候选，可以使用 [`build_memory`](stateledger/memory.py) 构造一个带模型端点的实例。每段历史新建实例，依次调用 `ingest(turn, day, user, assistant)`，提问用 `answer(question)` 或 `answer_all(questions)`，导出记录和用量用 `export_records()` 和 `usage()`。调用远端模型会把相应输入发送给配置的服务商。
+</details>
 
-补充方法 `build_memory("stateledger_recover", ep)` 在第一次没有抽到任何候选时重读一次。仅允许补写从未记录过、且能在原话里找到取值的属性。`stateledger_recover_names` 将补写范围限制在城市和雇主，其他属性仍进行第一遍抽取。两者均保留原话片段供核对。这两种方法在同一复验的补充分析中答对 746 和 739 题，代价是在 1,166 个应空检查点误填了 100 和 20 次。直接执行答对 703 题，误填 2 次。见[补读设计](docs/steps/77-empty-recovery-protocol.md)、[误填代价](docs/steps/81-recovery-costs.md)和[逐题比较](docs/steps/93-named-answers.md)。
+<details>
+<summary><strong>安装、测试与原始对话接入</strong></summary>
 
-## 安装与测试
-
-核心库需 Python 3.11 或更高版本。下面用 uv 创建项目环境。只需核心库时执行前两行。开发、测试与模型实验还需第三行。
+核心库要求 Python 3.11 或更高版本。用 uv 安装核心库执行前两行，开发和模型实验再安装完整依赖。
 
 ```bash
 uv venv --python 3.11 .venv
@@ -78,25 +174,41 @@ uv pip check
 .venv/bin/python -m pytest -q
 ```
 
-- 在 Apple Silicon 的 Python 3.11 环境，可在两条安装命令末尾加 `-c constraints-macos-arm64-py311.txt` 复用本次依赖版本。MLX 模型实验使用 Mac 上的 Apple Silicon。纯标准库核查不依赖 MLX。
-- 复现包也提供标准 Python wheel，可用 `uv pip install dist/stateledger-0.0.1-py3-none-any.whl` 单独安装核心库与提示词。普通安装使用 `~/.stateledger/` 作为运行目录，可编辑安装使用仓库根目录。
-- 安装依赖后，单元测试支持离线运行。实际重跑历史 STALE 的裁剪实验时，tiktoken 首次使用可能下载分词表。
+- 在 Apple Silicon 的 Python 3.11 环境，两条安装命令可附加 `-c constraints-macos-arm64-py311.txt`。本地 MLX 推理需要 Apple Silicon。单元测试支持断网运行。
+- 复现包附带的安装包可用 `uv pip install dist/stateledger-0.0.1-py3-none-any.whl` 安装。普通安装使用 `~/.stateledger/` 作为运行目录，可编辑安装使用仓库根目录。
+- 处理原始对话时，用 [`build_memory`](stateledger/memory.py) 为每段历史新建实例。逐轮调用 `ingest(turn, day, user, assistant)`，提问用 `answer(question)` 或 `answer_all(questions)`，导出账本与用量用 `export_records()` 和 `usage()`。
+- 远程调用会把输入发送给配置的服务商，可能产生费用。参照 [`.env.example`](.env.example) 在本地配置 `BACKBONE_*`、`GENERATOR_*` 与 `JUDGE_*`。重新判分前可用 `--check-cache` 检查缺口。
+- `.cache/` 保存模型输出和向量，`results/` 保存运行配置、回答、判决与诊断。不要提交密钥、个人记录、下载语料、权重或缓存。
 
-## 配置与数据边界
+</details>
 
-- 仅使用远程模型时才需要密钥。按需参考 [`.env.example`](.env.example)，将本机配置写入 `.env`。`BACKBONE_*` 用于通用接口，`GENERATOR_*` 用于生成，`JUDGE_*` 用于评分。主实验通过 MLX 加载本地 Qwen，并显式指定 BGE-M3。示例中的远端骨干供其他运行路径使用。
-- 全新推理需要本地权重，重新判分会消耗服务商配额并可能收费。先用 `--check-cache` 统计缺少的判决。不要把个人记录、密钥、远端原始语料、权重与本地缓存提交到 Git。
-- `.cache/` 保存按请求键索引的模型输出与向量，`results/` 保存运行配置、答案、评分与诊断。它们可能包含用户提供的原文。离线复核需要的精简公开材料单独保存在 [docs/report/evidence](docs/report/evidence/)。
+## 报告与展示材料
 
-## 代码路径
+| 材料 | 中文 | English |
+| :--- | :--- | :--- |
+| 学术报告 · 38 页 | [完整报告](docs/report/StateLedger-Report-ZH.pdf) | [Research report](docs/report/StateLedger-Report.pdf) |
+| 一页摘要 | [研究摘要](docs/report/StateLedger-Brief-ZH.pdf) | [Research brief](docs/report/StateLedger-Brief.pdf) |
+| A1 横版 · 单页 | [学术海报](docs/poster/stateledger_zh.pdf) | [Poster](docs/poster/stateledger.pdf) |
+| A4 竖版 · 四页 | [打印讲义](docs/poster/stateledger_a4_zh.pdf) | [Handout](docs/poster/stateledger_a4.pdf) |
 
-| 任务 | 入口 |
-|---|---|
-| 事件抽样、金标状态、问题与数据 | [生成器](stateledger/ledgerdial/timeline.py) · [参考账本](stateledger/ledgerdial/gold.py) · [题目](stateledger/ledgerdial/probes.py) · [冻结输入](data/ledgerdial/) |
-| 写入、复核和读取 | [版本状态机](stateledger/ledger.py) · [双时态查询](stateledger/history.py) · [本地保存](stateledger/storage.py) · [九种主方法及补读](stateledger/memory.py) · [提示词](prompts/) |
-| 离线可选机制 | [缺失槽位回读](stateledger/guarded_read.py) · [单变更日期计算](stateledger/time_anchor.py) · [开放主题适配](stateledger/open_ledger.py) |
-| 实验与计分 | [批量推理](scripts/run_ledgerdial_batch.py) · [评分](scripts/eval_ledgerdial.py) · [配对分析](scripts/analyze_ledgerdial.py) · [外部对照](scripts/run_transfer.py) |
-| 复核和发布 | [逐题重放](scripts/replay_trace.py) · [统计校验](scripts/verify_report.py) · [图表](scripts/build_report_data.py) · [报告源文件](docs/report/) · [海报](scripts/build_poster.py) |
-| 项目背景 | [通俗介绍](docs/STORY.md) · [协作规范](AGENTS.md) · [测试](tests/) |
+[项目全貌](docs/PROJECT_STATUS.md) · [答辩提纲](docs/report/DEFENSE.md) · [复现指南](docs/report/README.md) · [原始研究计划](docs/PROJECT_PROPOSAL.md) · [逐步实验记录](docs/steps/README.md)
 
-主系统覆盖居住城市、通勤方式、饮食、雇主、爱好、固定会议、宠物、过敏八类属性。此实现和评测面向研究。开放适配器另按主题建账，实验方法和分数分开报告。
+<details>
+<summary><strong>代码导航与图表重建</strong></summary>
+
+| 模块 | 入口 |
+| :--- | :--- |
+| LedgerDial | [时间线](stateledger/ledgerdial/timeline.py) · [参考账本](stateledger/ledgerdial/gold.py) · [题目](stateledger/ledgerdial/probes.py) · [冻结输入](data/ledgerdial/) |
+| 记忆与查询 | [状态机](stateledger/ledger.py) · [双时态读取](stateledger/history.py) · [本地持久化](stateledger/storage.py) · [记忆方法](stateledger/memory.py) · [提示词](prompts/) |
+| 补充机制 | [缺失槽位回读](stateledger/guarded_read.py) · [日期计算](stateledger/time_anchor.py) · [开放主题](stateledger/open_ledger.py) |
+| 实验与计分 | [批量推理](scripts/run_ledgerdial_batch.py) · [自动评分](scripts/eval_ledgerdial.py) · [配对分析](scripts/analyze_ledgerdial.py) · [外部对照](scripts/run_transfer.py) |
+| 证据与报告 | [逐题重放](scripts/replay_trace.py) · [统计校验](scripts/verify_report.py) · [论文图表](scripts/build_report_data.py) · [海报](scripts/build_poster.py) · [首页图表](scripts/build_readme_figures.py) |
+| 参与开发 | [项目故事](docs/STORY.md) · [协作规范](AGENTS.md) · [测试](tests/) |
+
+在根目录运行 `python3.11 -S -m scripts.build_readme_figures` 重建两组图。附加 `--check` 可逐字节核对已提交的桌面与移动版图表。
+
+</details>
+
+---
+
+<p align="center"><strong>StateLedger</strong> · AIMS5701 · XJ10 · Team 56<br>XIAO Ranyu &amp; WANG Hanwei</p>
