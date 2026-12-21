@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720" viewBox="0 0 1000 720" role="img" aria-labelledby="title desc">
+  <title id="title">StateLedger 按需复核架构与雇主查询示例</title>
+  <desc id="desc">模型抽取候选，规则对照本轮写入前的版本判断冲突。明确的候选直接交给更新规则，有疑问的候选经模型复核，可接受、修正或否决。第 18 轮的回忆写入历史，当前雇主仍取自第 12 轮。读取器按问题选择有效证据，模型据此回答。</desc>
+  <defs>
+    <style>
+      text {font: 18px Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#183545}
+      .head {font-size:23px;font-weight:700;fill:#102f40}
+      .key {font-size:20px;font-weight:650}
+      .tag {font:600 15px Menlo,Consolas,monospace;letter-spacing:1.2px}
+      .label {font-size:16px;fill:#466170}
+      .muted {fill:#405e6e}
+      .blue {fill:#315e84}
+      .teal {fill:#006d60}
+      .warm {fill:#9b4216}
+      .paper {fill:#f8fafb;stroke:#d5e1e4}
+      .model {fill:#e4f5ef;stroke:#57a99b;stroke-width:1.6}
+      .rule {fill:#edf3f9;stroke:#8ba9c1;stroke-width:1.6}
+      .review {fill:#fff4e8;stroke:#d89b69;stroke-width:1.6}
+      .white {fill:#f8fafc}
+      .mint {fill:#8ce6ce}
+      .soft {fill:#bbd4de}
+      .guide {stroke:#ccdce1;stroke-width:1.5}
+      .flow,.branch,.lookup {fill:none;stroke:#23495d;stroke-width:2.4;stroke-linejoin:round;marker-end:url(#arrow)}
+      .branch {stroke:#b65320;stroke-dasharray:7 4;marker-end:url(#conditional)}
+      .lookup {stroke:#077c70;stroke-width:2.2;marker-end:url(#back)}
+      .icon {stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#23495d"/>
+    </marker>
+    <marker id="conditional" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#b65320"/>
+    </marker>
+    <marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#077c70"/>
+    </marker>
+    <g id="message" class="icon">
+      <path d="M4 2h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-9l-7 5v-5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z"/>
+      <path d="M6 8h12M6 12h8"/>
+    </g>
+    <g id="layers" class="icon">
+      <path d="M1 7 15 1 29 7 15 13ZM1 13 15 19 29 13M1 19 15 25 29 19"/>
+    </g>
+    <g id="query" class="icon">
+      <circle cx="10" cy="10" r="8"/><path d="M16 16l7 7"/>
+    </g>
+  </defs>
+  <rect class="paper" x="1" y="1" width="998" height="718" rx="14"/>
+  <!-- Write path. Every candidate is compared to the pre-turn state. -->
+  <g id="write">
+    <text x="30" y="43" class="head">逐轮写入</text>
+    <text x="139" y="42" class="tag teal">WRITE</text>
+    <path class="guide" d="M209 35H546"/>
+    <path class="flow" d="M571 35h33"/>
+    <text x="614" y="41" class="label">主流程</text>
+    <path class="lookup" d="M689 35h33"/>
+    <text x="733" y="41" class="label">读取版本</text>
+    <path class="branch" d="M827 35h36"/>
+    <text x="874" y="41" class="label">条件分支</text>
+
+    <use href="#message" x="30" y="82" color="#315e84"/>
+    <text x="65" y="102" class="key">用户发言</text>
+    <text x="30" y="137">2017 年左右我在</text>
+    <text x="30" y="164">Lumen Analytics</text>
+    <text x="30" y="191">工作过。</text>
+    <path class="flow" d="M176 133h39"/>
+    <rect class="model" x="218" y="70" width="194" height="126" rx="9"/>
+    <g text-anchor="middle">
+      <text x="315" y="97" class="tag teal">M1 · LLM</text>
+      <text x="315" y="128" class="head">信息抽取</text>
+      <text x="315" y="158">用户 · 雇主 · 回忆</text>
+      <text x="315" y="182" class="muted">Lumen Analytics</text>
+    </g>
+    <path class="flow" d="M412 133h47"/>
+    <rect class="rule" x="462" y="70" width="198" height="126" rx="9"/>
+    <g text-anchor="middle">
+      <text x="561" y="97" class="tag blue">GATE · RULE</text>
+      <text x="561" y="128" class="head">冲突判断</text>
+      <text x="561" y="158">核对已有记录</text>
+      <text x="561" y="182" class="muted">检查类型与置信度</text>
+    </g>
+    <path class="flow" d="M660 133H771"/>
+    <text x="716" y="119" class="label" text-anchor="middle">无需复核</text>
+    <rect class="rule" x="774" y="70" width="196" height="126" rx="9"/>
+    <g text-anchor="middle">
+      <text x="872" y="97" class="tag blue">UPDATE · RULE</text>
+      <text x="872" y="128" class="head">记忆更新</text>
+      <text x="872" y="158">按陈述类型执行</text>
+      <text x="872" y="182" class="muted">补录、替换或撤销</text>
+    </g>
+    <path class="branch" d="M561 196v47"/>
+    <text class="label warm" x="576" y="227">冲突或含糊</text>
+    <rect class="review" x="445" y="246" width="255" height="76" rx="9"/>
+    <text x="466" y="276" class="key warm">按需复核</text>
+    <text x="680" y="275" class="tag warm" text-anchor="end">M4 · LLM</text>
+    <text x="466" y="305" class="warm">否决的候选不写入账本</text>
+    <path class="branch" d="M700 284h116v-85"/>
+    <text x="803" y="268" class="label warm" text-anchor="end">接受或修正</text>
+    <path class="flow" d="M920 196V346"/>
+    <text x="934" y="284" class="label">写入</text>
+    <path class="lookup" d="M392 349V221H492V199"/>
+    <text x="364" y="265" text-anchor="end" class="key teal">同一属性的已有版本</text>
+    <text x="364" y="295" text-anchor="end" class="muted">判断与复核使用本轮写入前的状态</text>
+  </g>
+  <!-- Times are the stored dates, not independently verified employment dates. -->
+  <g id="ledger">
+    <rect x="30" y="349" width="940" height="155" rx="10" fill="#112f40"/>
+    <use href="#layers" x="53" y="375" color="#82e0cb"/>
+    <text x="53" y="438" class="head white">双时态事实账本</text>
+    <text x="53" y="471" class="tag mint">job.employer</text>
+    <path d="M239 369V484 M260 400H948 M260 443H948" stroke="#395565"/>
+    <g>
+      <text x="262" y="386" class="label soft">雇主</text>
+      <text x="495" y="386" class="label soft">状态</text>
+      <text x="598" y="386" class="label soft">有效起点</text>
+      <text x="754" y="386" class="label soft">获知日期</text>
+      <text x="902" y="386" class="label soft">来源</text>
+    </g>
+    <g>
+      <text x="262" y="429" class="key mint">Cedar &amp; Pine Studio</text>
+      <circle cx="482" cy="422" r="5" fill="#8ce6ce"/>
+      <text x="495" y="429" class="mint">当前</text>
+      <text x="598" y="429" class="white">2026-03-25</text>
+      <text x="754" y="429" class="white">2026-03-25</text>
+      <text x="902" y="429" class="mint">T12</text>
+      <text x="262" y="474" class="white">Lumen Analytics</text>
+      <circle cx="482" cy="467" r="4" fill="none" stroke="#bbd4de" stroke-width="2"/>
+      <text x="495" y="474" class="soft">历史</text>
+      <text x="598" y="474" class="white">2017-01-01*</text>
+      <text x="754" y="474" class="white">2026-04-11</text>
+      <text x="902" y="474" class="soft">T18</text>
+    </g>
+  </g>
+  <!-- The generator receives the question and the selected evidence. -->
+  <g id="read">
+    <text x="30" y="550" class="head">查询回答</text>
+    <text x="139" y="549" class="tag teal">READ</text>
+    <path class="guide" d="M201 542H286M427 542H970"/>
+    <path class="lookup" d="M315 504v70"/>
+    <text x="330" y="547" class="label teal">相关版本</text>
+    <use href="#query" x="30" y="593" color="#315e84"/>
+    <text x="65" y="614" class="key">用户问题</text>
+    <text x="30" y="648">现在在哪家公司</text>
+    <text x="30" y="675">工作？</text>
+    <path class="flow" d="M176 636H215"/>
+    <rect class="rule" x="218" y="577" width="194" height="116" rx="9"/>
+    <g text-anchor="middle">
+      <text x="315" y="605" class="tag blue">M3 · RULE</text>
+      <text x="315" y="638" class="head">证据选择</text>
+      <text x="315" y="671" class="muted">结合问题意图与日期</text>
+    </g>
+    <path class="flow" d="M412 636h47"/>
+    <g text-anchor="middle">
+      <text x="566" y="606" class="key">入选证据</text>
+      <text x="566" y="642" class="key teal">T12 · 当前雇主</text>
+      <text x="566" y="674" class="muted">排除 T18 的回忆</text>
+    </g>
+    <path class="flow" d="M674 636H771"/>
+    <text x="723" y="620" text-anchor="middle" class="label">问题 + 证据</text>
+    <rect class="model" x="774" y="577" width="196" height="116" rx="9"/>
+    <g text-anchor="middle">
+      <text x="872" y="605" class="tag teal">LLM</text>
+      <text x="872" y="638" class="head">生成回答</text>
+      <text x="872" y="671" class="teal">Cedar &amp; Pine Studio</text>
+    </g>
+  </g>
+</svg>
