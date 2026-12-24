@@ -1,0 +1,593 @@
+% !TeX program = xelatex
+% Standalone manuscript. Compile twice with XeLaTeX or use latexmk -xelatex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=28mm,right=28mm,top=27mm,bottom=26mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{fontspec,amsmath,booktabs,graphicx,tikz,fancyhdr,caption,titlesec}
+\usetikzlibrary{arrows.meta}
+\setmainfont{LibertinusSerif}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic,Numbers=Lining]
+\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={StateLedger: When Should a Conversational Agent Revise Its Memory?},
+ pdfauthor={XIAO Ranyu and WANG Hanwei},pdfsubject={AIMS5701 / XJ10 / Team 56}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape StateLedger}
+\fancyhead[R]{\small Memory Updates in Conversational Agents}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing{\section}{0pt}{15pt plus 2pt minus 2pt}{5pt}
+\titlespacing{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=5pt}
+\captionsetup[table]{position=above}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt plus 0.7pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+\linespread{1.20}
+\renewcommand{\arraystretch}{1.10}
+\newcommand{\tnote}[1]{\par\vspace{3pt}{\raggedright\footnotesize #1\par}}
+\newenvironment{tabdata}[1]{\par\centering\small\linespread{1.12}\selectfont
+  \setlength{\tabcolsep}{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}
+  {\bottomrule\end{tabular*}\par}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\clubpenalty=9000 \widowpenalty=9000 \displaywidowpenalty=9000
+\renewcommand{\floatpagefraction}{0.84}
+\renewcommand{\topfraction}{0.80}
+\renewcommand{\textfraction}{0.14}
+\raggedbottom
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\fontsize{19}{24}\selectfont\bfseries StateLedger: When Should a\\ Conversational Agent Revise Its Memory?\par}
+\vspace{9pt}
+{\large XIAO Ranyu\qquad WANG Hanwei\par}
+{\small AIMS5701\quad XJ10\quad Team 56\qquad December 2026\par}
+\end{center}
+
+\begin{quotation}
+\small
+\noindent\textbf{Abstract}\quad
+Conversational agents must update obsolete facts while preserving valid information when users reminisce, speculate, or describe other people. We introduce StateLedger, a bitemporal ledger in which a language model interprets statements and rules govern updates. Each fact version records when it held, when the agent learned it, and its source. Our synthetic English benchmark, LedgerDial, evaluates stored facts and final answers separately. In a prespecified replication with 60 dialogues, StateLedger reduced the active-fact error rate by 12.34 percentage points and the stale-value misuse rate by 16.75 points relative to a model that chose its own memory operations. Answer accuracy rose from 66.5\% to 89.9\%. Gains were largest for fact retention and historical queries. Selective review required 36.7\% fewer write calls than reviewing every candidate but yielded only two more correct answers than skipping review. On LongMemEval's knowledge-update subset, an open-schema variant trailed retrieval of user utterances. The strongest evidence for versioned memory concerns well-defined attributes and historical queries.\par
+\smallskip
+\noindent\textbf{Keywords}\quad Agent memory, memory updates, bitemporal data, retention, paired evaluation
+\end{quotation}
+
+\section{Introduction}
+
+At turn 12 of a conversation, a user says they work at Cedar \& Pine Studio. Six turns later, they ask whether a job at Lumen Analytics around 2017 still belongs on their résumé. Which company employs them now? Both names occur in the dialogue, and the more recent mention identifies the former employer. Yet that same mention supplies relevant evidence for a question about their employment history.
+
+In this dialogue from our replication, StateLedger and the free-update baseline (B3) both held the correct current employer after turn 17. At turn 18, the baseline replaced it with Lumen Analytics. StateLedger added the job to the user's history and preserved the current employer. The systems diverged before either saw the evaluation question.
+
+Updating too little can lead an agent to give advice based on an obsolete job. Updating too readily can erase the current job when the user recalls an earlier one. Counting stale answers alone also rewards agents that frequently abstain. We therefore trace each fact from its initial acquisition through subsequent updates to the evidence selected for an answer.
+
+StateLedger maps statement types to explicit operations on fact versions. LedgerDial supplies an independent event timeline for checking the resulting records and answers. We ask two questions. First, does distinguishing changes in the world from changes in the evidence reduce both active-fact errors and stale answers? Second, how many calls does selective review save over exhaustive review, and how much accuracy does it add over direct execution?
+
+\section{Related Work}
+
+\noindent\textbf{Updating conversational memory.}
+Mem0 extracts salient facts from dialogue, consolidates them with existing memories, and retrieves relevant records for later use~\cite{mem0}. A key challenge is deciding whether a new mention of an employer signals a job change, a correction, or a recollection. Zep's Graphiti engine represents relationships in a temporal knowledge graph and distinguishes the time of an event from the time the system records it~\cite{zep}. StateLedger adopts this distinction and uses a fixed set of attributes to trace how the interpretation of each utterance affects a fact over time.
+
+\noindent\textbf{Evaluating change over time.}
+LongMemEval evaluates knowledge updates alongside temporal reasoning, cross-session reasoning, information extraction, and abstention~\cite{lme}. STALE examines how later evidence can invalidate a belief without directly contradicting it. It tests whether agents recognize an outdated state, resist a false premise, and adapt their advice~\cite{stale}. LedgerDial pairs continuations of the same dialogue that require opposite decisions. Replaying the ledger from the first mention through each continuation distinguishes an initial omission from the subsequent loss of a correctly recorded fact.
+
+\section{Method}
+
+\subsection{Fact versions and the two time axes}
+
+A key $k=(e,a)$ pairs an entity $e$ with an attribute $a$, such as the user's employer. A write can create a new version under the same key. We represent each version as
+\begin{equation}
+ r=(k,x,s,[v_0,v_1),t_0,t_1,p).
+ \label{eq:version}
+\end{equation}
+Here $x$ is the value, $s$ its status, and $[v_0,v_1)$ the interval during which it holds, with $v_1=\infty$ for an ongoing fact. The turns $t_0$ and $t_1$ mark creation and closure. The provenance field $p$ contains the recording date and the supporting text. A retracted claim has a different status from a fact that once held and subsequently ceased to hold.
+
+Valid time describes when a fact held. Recording time describes when the agent learned it. In one replication dialogue, the user reported on March 16 that they had changed jobs about three weeks earlier. The system estimated February 23 as the effective date (Figure~\ref{fig:time}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\foreach \x/\d in {28/Feb 18,53/Feb 23,91/Mar 5,126/Mar 16}{
+ \node[above] at (\x,4){\d};
+ \draw[densely dotted] (\x,3)--(\x,-21);}
+\foreach \y/\x/\lab in {0/53/Valid time,-15/126/Recording time}{
+ \node[anchor=east] at (18,\y){\lab};
+ \draw[very thick] (22,\y)--(\x,\y);
+ \draw[very thick,densely dashed] (\x,\y)--(146,\y);
+ \fill (\x,\y) circle (1mm);}
+\node[below] at (38,0){Former};
+\node[below] at (107,0){Current};
+\node[below] at (68,-15){Former};
+\node[below] at (137,-15){Current};
+\draw[Latex-Latex] (53,-9)--node[fill=white,inner sep=2pt]{21 days}(126,-9);
+\end{tikzpicture}
+\caption{A delayed report of a job change. Solid lines denote Orbital Freight and dashed lines denote Lumen Analytics. Dots mark the transitions. Dates are schematic.}
+\label{fig:time}
+\end{figure}
+
+After turn 13, a query about March 5 returned Orbital Freight. After turn 14, the same query returned Lumen Analytics. The main evaluation uses evidence available at dialogue end. Offline replay can instead reconstruct the ledger after any turn and query a date using only what the agent knew at that turn.
+
+\subsection{From candidate statements to ledger entries}
+
+At each turn, the extractor (M1) reads only the user's message, turn index, and date. It returns zero or more candidates with an entity, attribute, value, polarity, statement type, evidence span, and optional temporal cues. M1 filters out attributes beyond the eight in scope. If extraction yields no candidates, the reviewer receives no input.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small,>=Latex,
+ box/.style={draw,minimum height=11mm,align=center,inner sep=2pt,minimum width=27mm}]
+\node[box] (e) at (15,0){M1 Extract};
+\node[box] (g) at (53,0){Check conflicts};
+\node[box] (u) at (93,0){Apply rules};
+\node[box] (l) at (132,0){Ledger};
+\node[box] (a) at (73,-20){M4 Review};
+\node[box] (r) at (132,-36){M3 Select};
+\node[box] (y) at (73,-36){Answer};
+\draw[->] (e)--(g);
+\draw[->] (g)--(u);
+\draw[->] (u)--(l);
+\draw[->] (l.north)--++(0,7)-|node[pos=.25,fill=white]{Versions before this turn}(g.north);
+\draw[->,dashed] (g.south) |- (a.west);
+\draw[->,dashed] (a.east) -| (u.south);
+\node[anchor=east,font=\footnotesize] at (51,-12){Conflict or ambiguity};
+\node[anchor=west] at (95,-13){Accept or edit};
+\draw[->] (l)--(r);
+\draw[->] (r)--node[above,font=\footnotesize]{Question + evidence}(y);
+\draw[->] (15,-13) node[below]{Message and date}--(e);
+\draw[->] (132,-51) node[below]{Question}--(r.south);
+\end{tikzpicture}
+\caption{Writing and querying StateLedger. Dashed arrows show optional review. Rejected candidates never reach the update rules. Queries follow the last turn.}
+\label{fig:arch}
+\end{figure}
+
+The system checks the candidate's meaning and confidence against the versions of the same attribute available before the current turn. Figure~\ref{fig:arch} shows the two possible paths.
+
+Low confidence, ambiguity, implicit statements, and conflicts with prior records can trigger review. The reviewer (M4) uses the same language model as M1. It compares the original text with the relevant versions and accepts, revises, or rejects the candidate. In the opening example, the reference to the former job clearly concerned the past. It entered the history without review.
+
+The executor applies rules for each statement type. Reaffirming a value adds a confirmation turn. A genuine change closes the previous interval and opens a new one on the effective date. A correction retracts the erroneous record and can replace it from its original start date. Hypotheticals leave the active value intact. Statements about other people belong to their own records. Unresolved candidates may remain pending.
+
+\begin{table}[htbp]
+\caption{Expected answers for three independent continuations of “I have a rabbit.”}
+\label{tab:events}
+\begin{tabdata}{llll}
+Later statement & Operation & Owns one now? & Ever owned one? \\
+\midrule
+“I gave the rabbit away.” & Close interval & No & Yes\\
+“I was wrong. I never had one.” & Correct & No & No\\
+“I need to check what I said.” & Withdraw evidence & Unknown & Unknown\\
+\end{tabdata}
+\end{table}
+
+The first two cases in Table~\ref{tab:events} agree about the present but differ about the past. Withdrawing the evidence in the third case leaves neither a positive nor a negative answer justified.
+
+\subsection{Evidence selection and answer generation}
+
+The reader (M3) identifies the attribute, intent, and date in the English question. It selects the active version for current queries, the most recently superseded version for previous values, and a version satisfying $v_0\leq d<v_1$ for date $d$. Retracted and pending entries are ineligible. Questions about whether a fact ever held require a genuine nonempty version. For requests that presuppose an old value, M3 checks that premise against the current record.
+
+The answer model sees only the question and the selected evidence. The reader distinguishes confirmed absence (NONE) from insufficient evidence (UNKNOWN). Tracing the supporting records can then reveal whether an abstention followed a withdrawal or an extraction failure.
+
+\section{Experimental Design}
+
+\subsection{LedgerDial and the replication sample}
+
+LedgerDial generates an event timeline before rendering it as an English dialogue. Each history draws on eight attributes: city of residence, commute, diet, employer, hobby, recurring meeting, pet ownership, and allergies. The generator orders events within each attribute, interleaves the resulting sequences, and inserts unrelated turns. A separate reference program computes which versions to retain, supersede, or retract at each turn. For each question, it supplies a reference answer and lists of stale values and distractors.
+
+Each evaluation dialogue contains a recollection and either a hypothetical or a statement about someone else. A pet or allergy claim ends in termination, correction, or withdrawal. We crossed these outcomes with direct, conversational, and indirect language to prevent style from predicting the outcome. Each of the nine combinations occurs in six or seven dialogues in each evaluation sample.
+
+\begin{table}[htbp]
+\caption{LedgerDial samples. Each dialogue starts with an empty memory.}
+\label{tab:data}
+\begin{tabdata}{llrrrr}
+Sample & Seeds & Dialogues & User turns & Questions & Active-fact checks\\
+\midrule
+Development & 2000--2019 & 20 & 363 & 268 & 753\\
+Original A & 3000--3059 & 60 & 1,062 & 787 & 1,998\\
+Replication R & 4000--4059 & 60 & 1,056 & 784 & 2,042\\
+\end{tabdata}
+\end{table}
+
+Gemini 3.1 Flash-Lite~\cite{gemini} rendered the dialogue at temperature 0.8 and checked it at temperature 0, with up to two repair passes. Six turns in five replication dialogues still triggered warnings, including matches for \textit{car} within \textit{care}. We retained all dialogues. Requiring certain keywords during verification restricted lexical variation.
+
+We had run 18 dialogues (236 questions) from the original evaluation (A) before finalizing the reader. We therefore fixed the seeds, nine methods, primary comparison, and scoring rules in the repository before generating a replication sample (R). The two evaluation samples in Table~\ref{tab:data} share a generator, vocabulary, and question templates, but no complete sequence of user utterances. R tests reproducibility within this distribution. We did not preregister the protocol externally.
+
+\subsection{Comparison systems and information access}
+
+All nine systems used four-bit Qwen3-4B-Instruct-2507 with greedy decoding in MLX and a limit of 160 generated tokens per answer. Retrieval used cosine similarity between normalized BGE-M3 embeddings~\cite{qwen,bge}. Each system processed the same dialogues in chronological order, without access to questions or reference answers during writing. We asked each question independently after the dialogue ended. Earlier questions and answers never entered memory.
+
+\begin{table}[htbp]
+\caption{Memory construction and evidence available to the answer model.}
+\label{tab:config}
+\begin{tabdata}{lll}
+Method & Write procedure & Evidence at query time\\
+\midrule
+B0 Window & Keep the last four turns & Both speakers' last four turns\\
+B1 Summary & Revise a 320-token summary & Final summary\\
+B2 Retrieval & Index dated turns & Top four turns in time order\\
+B3 Free & Add, update, delete, or keep & Unretracted versions and dates\\
+B4 Full & Store the dialogue & All turns from both speakers\\
+Rewrite & Rewrite versions per candidate & All versions and timestamps\\
+\midrule
+Never & Apply rules directly & Evidence selected by M3\\
+Selective & Review flagged candidates & Evidence selected by M3\\
+Always & Review every candidate & Evidence selected by M3\\
+\end{tabdata}
+\end{table}
+
+The last three configurations in Table~\ref{tab:config} share an extractor, executor, and reader. Only the review policy varies. Our prespecified comparison pairs Selective with B3, which chooses an operation directly from the message and the current state. The writing prompts, operations, and evidence presented at query time differ. This comparison therefore measures a difference between complete systems. Section~\ref{sec:mechanism} holds extraction fixed and crosses writers with readers.
+
+\subsection{Outcomes and statistical inference}
+
+We prespecified two primary outcomes. The \textbf{active-fact error rate} (FIR) measures the fraction of expected active values that are missing or incorrect. We check every active fact after each turn that leaves the reference state unchanged and at dialogue end, counting the final turn once. One omission can therefore cause several errors. Value matching normalizes case, articles, time formats, and selected synonyms. It also permits token-set containment after stop word removal.
+
+The \textbf{stale-value misuse rate} (SMR) measures how often an answer endorses an obsolete value among questions with a nonempty list of such values. Explicitly rejecting a false premise incurs no penalty. We also report accuracy across all questions and on current facts, including changes, reaffirmations, and stable values.
+
+Gemini 3.1 Flash-Lite judged each answer given the question, reference answer, and lists of stale values and distractors. The judge did not see method names. FIR compares the ledger directly with the reference state, independently of the answer judge. The two outcomes measure errors at different stages.
+
+\newpage
+Questions in a dialogue share a memory, so their errors can be correlated. Let $a_i$ and $b_i$ count events for two methods in dialogue $i$, with common denominator $n_i$. The pooled difference in percentage points is
+\begin{equation}
+ \Delta=100\,\frac{\sum_i(a_i-b_i)}{\sum_i n_i}.
+ \label{eq:paired}
+\end{equation}
+We resampled whole dialogues with replacement, keeping the methods paired, and recomputed Equation~\eqref{eq:paired} for 10,000 draws with seed 0. The 2.5th and 97.5th percentiles define the 95\% confidence interval (CI). We also computed two-sided tests by exchanging method labels within dialogues, particularly for sparse differences~\cite{dror}. Intervals for supplementary analyses are descriptive, with no adjustment for multiple comparisons.
+
+\section{Results}
+
+\subsection{Errors in memory and stale values in answers}
+
+In R, StateLedger made 252 fewer errors across 2,042 active-fact checks than B3 (12.7\% vs.\ 25.0\%). Stale-value use fell from 74 to 8 cases in 394 eligible questions (18.8\% to 2.0\%). Both primary outcomes improved in both samples. Table~\ref{tab:primary} also gives overall counts of correct answers.
+
+% Source: generated/endpoints.tex. Counts are pooled over dialogue clusters.
+\begin{table}[htbp]
+\caption{Paired comparisons. Differences are Selective minus B3 in percentage points.}
+\label{tab:primary}
+\begin{tabdata}{llrrrr}
+Sample & Outcome & Selective & B3 & Difference & 95\% CI\\
+\midrule
+A & Active-fact error & 269/1,998 & 535/1,998 & $-13.31$ & $[-17.51,-9.00]$\\
+A & Stale-value misuse & 4/399 & 70/399 & $-16.54$ & $[-20.10,-13.11]$\\
+A & Correct answers & 708/787 & 516/787 & $+24.40$ & $[20.64,28.10]$\\
+\midrule
+R & Active-fact error & 259/2,042 & 511/2,042 & $-12.34$ & $[-17.13,-7.34]$\\
+R & Stale-value misuse & 8/394 & 74/394 & $-16.75$ & $[-19.58,-14.00]$\\
+R & Correct answers & 705/784 & 521/784 & $+23.47$ & $[19.54,27.32]$\\
+\end{tabdata}
+\end{table}
+
+Across 60 replication dialogues, Selective made fewer active-fact errors in 43, more in 16, and the same number in one. Stale-value use declined in 47 dialogues and was unchanged in 13. Both two-sided paired tests gave $p<0.0001$. The more variable pattern of active-fact errors motivates a closer look at acquisition and retention.
+
+\subsection{Performance across the nine systems}
+
+% Source: generated/answers-replication.tex and generated/answers-test.tex.
+\begin{table}[htbp]
+\caption{Answer performance in the original evaluation (A) and replication (R).}
+\label{tab:methods}
+\begin{tabdata}{lrrrrr}
+& Original A & \multicolumn{4}{c}{Replication R}\\
+\cmidrule(lr){2-2}\cmidrule(l){3-6}
+Method & Correct & Correct & Accuracy & Current facts & Stale misuse\\
+\midrule
+B0 Window & 403 & 323 & 41.2 & 40.1 & 5.6\\
+B1 Summary & 404 & 410 & 52.3 & 58.7 & 14.5\\
+B2 Retrieval & 598 & 600 & 76.5 & 85.9 & 15.7\\
+B3 Free & 516 & 521 & 66.5 & 68.6 & 18.8\\
+B4 Full & 625 & 608 & 77.6 & 86.1 & 12.4\\
+Rewrite & 527 & 536 & 68.4 & 74.9 & 13.2\\
+\midrule
+Never & 710 & 703 & 89.7 & 89.7 & 2.3\\
+Selective & 708 & 705 & 89.9 & 90.1 & 2.0\\
+Always & 703 & 705 & 89.9 & 90.1 & 2.0\\
+\end{tabdata}
+\tnote{A contains 787 questions and R contains 784. The last three columns report overall accuracy, accuracy on current facts, and stale-value misuse as percentages of 784, 446, and 394 questions, respectively.}
+\end{table}
+
+Full context (B4) yielded 608 correct answers in R, 87 more than B3 (Table~\ref{tab:methods}). The four-turn window (B0) used stale values less often than B4 but answered only 323 questions correctly. Truncation can remove both obsolete facts and evidence needed for an answer.
+
+All three ledger policies achieved close to 90\% accuracy. Two had identical totals. Section~\ref{sec:cost} examines what changed on individual questions and at what cost.
+
+\newpage
+\subsection{Differences by question type}
+
+We assigned each replication question to one of five mutually exclusive groups. Figure~\ref{fig:mix} compares Selective with the free-update and full-context baselines in each group.
+
+% Source: generated/question_mix.tex (R). Each row is Selective minus comparator.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.23mm,y=1mm,font=\small]
+\foreach \x in {0,20,40,60}{
+ \draw[thin,gray,densely dotted] (\x,4)--(\x,-48);
+ \node[below] at (\x,-49){\x};}
+\draw[thin] (0,4)--(0,-48);
+\foreach \y/\lab/\m/\lo/\hi/\n/\l/\h in {
+ 0/Routine current facts/-1.6/-4.7/1.6/0.8/-2.8/4.4,
+ -11/Previous or dated values/30.9/22.1/39.8/31.8/23.1/40.1,
+ -22/After a distractor/57.5/45.0/68.3/4.2/-5.8/14.2,
+ -33/Revision or termination/39.7/28.5/51.3/5.2/-2.4/13.3,
+ -44/Premise checks/6.4/1.3/12.7/17.9/9.3/27.6}{
+ \node[anchor=east] at (-9,\y){\lab};
+ \draw[semithick] (\lo,\y+1.75)--(\hi,\y+1.75);
+ \fill (\m,\y+1.75) circle (1mm);
+ \draw[semithick] (\l,\y-1.75)--(\h,\y-1.75);
+ \draw[fill=white,semithick] (\n,\y-1.75) circle (1mm);}
+\fill (2,11) circle (1mm);
+\node[anchor=west] at (4,11){vs.\ B3 Free};
+\draw[fill=white,semithick] (36,11) circle (1mm);
+\node[anchor=west] at (38,11){vs.\ B4 Full};
+\node at (30,-60){Accuracy difference (percentage points)};
+\end{tikzpicture}
+\caption{Accuracy of Selective minus each baseline in R, with paired 95\% CIs. Groups contain 250, 220, 120, 116, and 78 questions from top to bottom. Revisions include corrections and withdrawals.}
+\label{fig:mix}
+\end{figure}
+
+On the 250 routine questions about current facts, Selective, B3, and B4 answered 236, 240, and 234 correctly. On the 220 questions about previous values or specific dates, the counts were 190, 122, and 120. These historical queries accounted for 70 of the 97 additional correct answers over full context.
+
+\newpage
+On the 120 questions following distractors, Selective answered 93 correctly, B3 answered 24, and B4 answered 88. This group showed the largest advantage over B3, yet the interval for the difference from full context included zero. Full context often sufficed to recognize recollections and hypotheticals. The overall gap depends on the mix of questions.
+
+\section{Where Do the Differences Arise?}
+\label{sec:mechanism}
+
+\subsection{Initial acquisition and subsequent retention}
+
+A single omission can contribute errors at many checkpoints. To distinguish initial errors from later losses, we also followed each reference version from its expected write turn to the turn immediately before replacement or retraction, or to dialogue end if it remained active. We compared the first and last observations once per version. Delayed reports entered the analysis in order of arrival.
+
+% Source: generated/versions.tex.
+\begin{table}[htbp]
+\caption{Changes in correctness across the lifetimes of 665 reference versions in R.}
+\label{tab:life}
+\begin{tabdata}{lrrrr}
+Event & Selective & B3 & Difference (points) & 95\% CI\\
+\midrule
+Initially incorrect & 70 & 57 & $+1.96$ & $[-1.05,5.12]$\\
+Correct to incorrect & 3 & 99 & $-14.44$ & $[-16.11,-12.70]$\\
+Incorrect to correct & 2 & 1 & $+0.15$ & $[-0.30,0.74]$\\
+Incorrect at end & 71 & 155 & $-12.63$ & $[-15.69,-9.39]$\\
+\end{tabdata}
+\tnote{All four rows use 665 as the denominator. Final errors equal initial errors plus losses minus recoveries.}
+\end{table}
+
+Selective initially recorded 13 more versions incorrectly than B3 but ended with 84 fewer errors (Table~\ref{tab:life}). The largest difference was in the loss of previously correct facts. When we required exact matches after normalization, the corresponding losses were 3 and 96, preserving the direction of the result.
+
+To locate these losses, we inspected the ledger immediately before and after 120 distractors. Both systems held the correct value before 89 of them, including 42 recollections, 38 hypotheticals, and 9 third-party statements. Selective lost 1, 0, and 0 facts in these categories, respectively. B3 lost 38, 29, and 6. Thus, Selective retained 88 of 89 facts and B3 retained 16. The paired difference in loss rates was $-80.9$ percentage points (95\% CI $[-88.6,-72.8]$).
+
+This post hoc subset excludes facts that were difficult to acquire. Across all 120 positions, Selective trailed B3 by 15.8 points before the distractor and led by 55.0 points afterward. Ignoring an entire message can also protect an existing record. Of 19 third-party statements, M1 identified both the attribute and the other person's role correctly in only 6. Retaining the user's employer says little about whether the agent understood someone else's job history.
+
+We also traced values to their sources. Of 764 replication questions with a definite answer, M3 selected a supporting record for 703. The value was correct for 680, and both value and source turn were correct for 678. Source accuracy was therefore 99.7\% conditional on a correct value, while joint coverage across all answerable questions was 88.7\%. These checks precede answer generation.
+
+\newpage
+\subsection{Changing only the final user message}
+
+An agent that never updates can pass many retention tests. We paired two continuations of each dialogue prefix that used the same attribute and candidate value, then asked the same question. After turn 17 of the opening example, “I worked at Lumen Analytics in 2017” should preserve the current employer. “Starting today, I work at Lumen Analytics” should replace it.
+
+For pet and allergy claims, we also constructed the three endings in Table~\ref{tab:events} and asked about both present and past states after each. The two experiments yielded 420 continuations and 600 questions. We scored individual answers and entire groups, resampling the 60 source dialogues.
+
+% Source: generated/contrast.tex.
+\begin{table}[htbp]
+\caption{Controlled continuations. A group passes only if every answer is correct.}
+\label{tab:branches}
+\begin{tabdata}{lrrr}
+Method & Individual answers & Both branches & All six answers\\
+\midrule
+B3 Free & 294/600 & 11/120 & 2/60\\
+B4 Full & 538/600 & 90/120 & 34/60\\
+Never & 561/600 & 94/120 & 51/60\\
+Selective & 553/600 & 94/120 & 53/60\\
+\end{tabdata}
+\end{table}
+
+Each system in Table~\ref{tab:branches} answered all 120 questions about explicit changes correctly. Every difference in paired success arose on the retention branch. Selective passed 83 more pairs than B3 and four more than full context. The latter difference was 3.33 points (95\% CI $[-4.17,10.83]$). With explicit wording, full context also handled most cases that required retention.
+
+On groups covering all three endings, Selective passed 19 more groups than full context, a difference of 31.67 points (95\% CI $[18.33,45.00]$). Full context handled every termination and correction but answered only 88 of 120 withdrawal questions correctly. The scoring unit also affected the ranking. Never made 13 errors across nine groups, while Selective made 21 errors concentrated in seven groups. Never led on individual questions and Selective on complete six-answer groups.
+
+\subsection{Separating update rules, evidence selection, and prompts}
+
+We held M1 candidates fixed and paired two writers, Never and Rewrite, with two readers. The generic reader exposed values, status, effective dates, and creation and closure turns to the answer model. M3 selected evidence for each question and used a matching answer prompt. The reader comparison therefore estimates the joint effect of evidence selection and prompting.
+
+% Source: generated/controls.tex.
+\begin{table}[htbp]
+\caption{Writer and reader comparisons with extraction fixed. The first two rows give replication accuracy (\%) under each reader.}
+\label{tab:cross}
+\begin{tabdata}{lrrr}
+Writer & Generic & M3 & Reader difference [95\% CI]\\
+\midrule
+Model rewrite & 68.4 & 75.3 & $+6.9\ [4.2,9.3]$\\
+Rule execution & 80.1 & 89.7 & $+9.6\ [7.0,12.0]$\\
+\midrule
+Writer difference & $+11.7$ & $+14.4$ & Interaction $+2.68$\\
+95\% CI & $[8.6,14.9]$ & $[12.2,16.6]$ & $[-0.51,5.82]$\\
+\end{tabdata}
+\tnote{Differences in percentage points compare M3 with generic reading and rule execution with model rewriting. The interaction is the writer difference under M3 minus that under generic reading.}
+\end{table}
+
+\newpage
+Rule execution outperformed rewriting under both readers (Table~\ref{tab:cross}). Averaging the two columns equally, the writer advantage was 13.07 points (95\% CI $[10.84,15.33]$). Averaging across rows, the reader advantage was 8.23 points ($[6.27,10.06]$). The estimated interaction was 2.68 points ($[-0.51,5.82]$). Both components contributed to accuracy, but the evidence for an interaction was inconclusive.
+
+The baseline prompt also mattered. B3 originally defined four operations without specifying how to handle recollections, hypotheticals, or withdrawals. After inspecting the primary results, we added guidance on these cases to the write prompt alone. Active-fact errors fell from 511 to 384 and correct answers rose from 521 to 614. The gap narrowed from 184 to 91 questions, of which 55 concerned previous values or dates. On routine current facts, the revised B3 answered 241 questions correctly, five more than Selective.
+
+A separate comparison gave two four-operation controllers identical candidates, source text, and instructions. Only one also saw the predicted statement type. Adding this field yielded two more correct answers in A and two fewer in R. The label alone thus explains little of the system-level difference. How the writer applies it and how the reader uses the resulting versions both warrant separate evaluation.
+
+\section{Review Policies and Resource Use}
+\label{sec:cost}
+
+\subsection{Which answers changed after review?}
+
+M1 runs once per user turn, and M4 runs once per candidate selected for review. The 1,056 replication turns produced 781 eligible candidates. Selective reviewed 107 (13.7\%). Table~\ref{tab:cost} separates writing from reading and answer generation. Counts represent logical requests, including cache hits.
+
+% Source: generated/costs.tex and generated/policies.tex.
+\begin{table}[htbp]
+\caption{Replication costs by stage. Input and output columns count tokens.}
+\label{tab:cost}
+\begin{tabdata}{lrrrrrr}
+ & \multicolumn{3}{c}{Writing} & \multicolumn{3}{c}{Reading and answering}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Method & Calls & Input & Output & Calls & Input & Output\\
+\midrule
+B4 Full & 0 & 0 & 0 & 784 & 1,130,027 & 23,065\\
+Never & 1,056 & 1,153,997 & 91,290 & 784 & 336,943 & 11,838\\
+Selective & 1,163 & 1,248,434 & 107,380 & 784 & 337,087 & 11,849\\
+Always & 1,837 & 1,828,785 & 211,986 & 784 & 337,087 & 11,849\\
+\end{tabdata}
+\end{table}
+
+Selective made 674 fewer write calls than Always, a reduction of 36.7\%. Each policy answered 705 questions correctly. One answer improved under selective review and one deteriorated.
+
+The 95\% CI for the accuracy difference was $[-0.38,0.39]$ percentage points. We had specified no noninferiority margin, so equal totals do not establish equivalence.
+
+\newpage
+Compared with Never, Selective made 107 additional calls, corrected four answers, and introduced two errors. The accuracy difference was 0.26 points (95\% CI $[-0.26,0.90]$). In A, Selective made 76 additional calls and answered two fewer questions correctly. Direct execution is thus a useful low-cost baseline for this extractor and task. Before spending more on review, it is important to determine which common errors ever reach the reviewer.
+
+\subsection{When do read savings offset write costs?}
+
+For a fixed history, let $w$ denote the mean number of tokens used to construct the ledger. Let $r$ and $f$ denote mean tokens per question for the ledger and full context, respectively. Weighting input and output tokens equally and holding the question mix fixed gives the expected costs of answering $q$ questions as
+\begin{equation}
+ C_{\mathrm{ledger}}(q)=w+qr,\qquad C_{\mathrm{full}}(q)=qf.
+\end{equation}
+If $f>r$, the two totals coincide at $q^{*}=w/(f-r)$. In R, Selective used an average of 22,597 tokens to write each dialogue and 445 tokens to read and answer each question. Full context used 1,471 tokens per question. Using unrounded means, the estimated break-even point was 22.03 questions per dialogue (paired bootstrap 95\% CI $[21.43,22.66]$).
+
+The observed mean was only 13.07 questions. Selective used 69.74\% fewer tokens for reading and answering than full context but 47.84\% more tokens overall. None of the 60 dialogues yielded net savings at its observed query volume. The estimate assumes a fixed history. Growing conversations, prefix caching, and different input and output prices require separate measurements of cost and latency.
+
+\section{Error Analysis and Robustness}
+
+\subsection{Missed extractions and the cost of a second pass}
+
+Selective answered 79 questions incorrectly in R. For 54, M1 produced no supported candidate at the source turn. For another five, it extracted candidates but missed the user's target attribute. In these 59 cases, M4 never received the relevant candidate. Among the remaining errors, eight date queries concerned a value already stored in an unretracted version, two had the correct value at readout, and ten showed other state or reading discrepancies. These observations do not uniquely identify causes. One omission can affect several answers.
+
+M1 identified the target attribute in 156 of 157 direct assertions, 123 of 139 conversational assertions, and 106 of 150 indirect assertions. For indirect language alone, the difference in active-fact error rates between Selective and B3 narrowed to $-1.03$ percentage points (95\% CI $[-10.09,7.77]$).
+
+In a post hoc experiment, the extractor reread the user message when its first pass produced no candidates. We started from Never to separate this intervention from review. On the development set, retries sometimes converted small talk into a hobby. We therefore tested a second condition that allowed retries to add only cities and employers.
+
+% Source: generated/recovery_scores.tex, generated/named_scores.tex and audit_named_answers.
+\begin{table}[htbp]
+\caption{Retrying empty extractions in R. The last three columns count errors.}
+\label{tab:retry}
+\begin{tabdata}{lrrrr}
+Write policy & Correct & Active errors & False entries & Stale uses\\
+\midrule
+Never & 703 & 267 & 2 & 9\\
+Retry all attributes & 746 & 84 & 100 & 15\\
+Retry city or employer & 739 & 117 & 20 & 13\\
+\midrule
+Denominator & 784 & 2,042 & 1,166 & 394\\
+\end{tabdata}
+\end{table}
+
+\newpage
+Unrestricted retries yielded 43 more correct answers but added 98 false entries at checkpoints where an attribute should have been empty (Table~\ref{tab:retry}). Restricting retries cost seven correct answers and prevented 80 false entries. A spurious preference may persist for many turns and go untested in the questions. Accuracy alone can miss this cost. Neither retry policy replaced the primary method.
+
+\subsection{Dependence on user history and question wording}
+
+M3 parsed every original template. To test dependence on user history, we paired each question with each of the other 59 ledgers. Exact matches before generation fell from 696/784 (88.78\%) with the correct ledger to 7,470/46,256 (16.15\%) with mismatched ledgers. Even an oracle predicting the most frequent reference value for each distinct wording could match only 295 items. The reader used the correct history, although templates could still aid parsing.
+
+With the ledgers fixed, rephrasing questions using 69 unseen template variants reduced correct answers from 705 to 622. We kept explicit dates and intents identified by rules, retrieved original templates with BGE-M3 to fill in missing attributes, and checked premises against ledger values. This raised the total to 697. The attribute, intent, and date were all correct on 784 original questions, 606 paraphrases, and 771 paraphrases with assistance.
+
+Some paraphrases may have narrowed the question. On the 494 items with no concerns flagged during review, assistance still raised correct answers from 398 to 440. Accurate records help only if the system can identify the requested attribute and time.
+
+\subsection{Date boundaries and underdetermined answers}
+
+Queries inside a validity interval can succeed despite an incorrect transition date. After each change report, we supplied the attribute and queried the day before the change and its effective date. Both days were correct for 155 of 183 changes in R, including 153 of 171 same-day reports but only 2 of 12 delayed reports.
+
+On February 28, one user reported having joined Bluepeak Health without specifying when. The generator set the start date to February 22 and asked about February 25. Using the report date lost credit, though the message also allowed a start after February 25. Scoring should distinguish exact dates, bounded intervals, and insufficient evidence.
+
+\newpage
+\subsection{Changing the model that writes memory}
+
+We repeated the writing stage on the same replication histories with four-bit Phi-4-mini-instruct~\cite{phi}. Selective made 509 active-fact errors and B3 made 831. The direction agreed with Qwen, but the difference emerged earlier. Of 665 versions, Selective initially recorded 111 incorrectly and B3 recorded 215 incorrectly. Among the 387 versions that both wrote correctly at first, they subsequently lost 33 and 22, respectively.
+
+For example, a request for advice on packing for a rainy hike led Phi to change the user's hobby from pottery to hiking. A test limited to designed recollections, hypotheticals, and third-party statements would miss such losses during small talk. Phi generated no answers in this experiment, so these findings apply only to writing.
+
+\section{External Evaluation with an Open Schema}
+
+\subsection{From predefined attributes to open topics}
+
+LedgerDial specifies the attributes in advance. For unfamiliar topics, we built a separate adapter that groups user statements under freely generated topic keys and uses token overlap to decide when to reuse a key. Its default reader retrieves up to ten active records. The retrieval baseline selects the five most relevant user utterances. Both use BGE-M3. The external tests change both the data and the memory implementation. The ledger scores in Table~\ref{tab:external} apply to this adapter alone.
+
+% Source: generated/lme.tex and generated/stale.tex.
+\begin{table}[htbp]
+\caption{External tasks. Differences are open ledger minus utterance retrieval.}
+\label{tab:external}
+\begin{tabdata}{lrrrr}
+Task & Ledger & Retrieval & Difference (points) & 95\% CI\\
+\midrule
+LongMemEval updates & 37/78 & 64/78 & $-34.6$ & $[-48.0,-21.5]$\\
+STALE & 25/150 & 18/150 & $+4.67$ & $[-2.67,12.00]$\\
+\end{tabdata}
+\tnote{Each task uses its own scoring protocol. Paired resampling used 70 clusters formed by shared sessions or base questions for LongMemEval and 50 complete scenarios for STALE.}
+\end{table}
+
+The LongMemEval knowledge-update subset supplies two relevant sessions per question~\cite{lme}. It tests the use of evidence once the relevant sessions are available. Of 37 questions on which correctness differed, retrieval alone answered 32 correctly and the ledger alone answered five. Removing the limit on active records yielded 36 correct answers. Adding historical versions yielded 42. Combining the ledger with retrieved utterances yielded 56, still below the 64 obtained from utterances alone.
+
+To reduce the confounding effect of changing datasets, we also crossed the writer with the set of visible versions on the same LedgerDial replication questions, using a common generic reader. Expanding the evidence from active records to all versions raised correct answers from 528 to 628 for the fixed schema and from 390 to 404 for the open schema. The value of history depends in part on how the writer groups related statements.
+
+\newpage
+\subsection{Recognizing and acting on stale information}
+
+Each of the 50 STALE scenarios contained 50 sessions. Half involved two values of the same attribute. The remainder required inferring from related facts that the old state no longer held~\cite{stale}. Three tasks per scenario tested recognition of the obsolete state, resistance to a request with a stale premise, and use of the changed circumstances in advice. Systems received no annotated old or new values or evidence locations. We used the official evaluation procedure and a common Gemini judge.
+
+The open ledger passed seven more tasks than retrieval, with a paired interval spanning zero. It returned a record from the annotated session containing the new fact on 117 tasks but passed only 24 of them. Utterance retrieval reached the session on 96 tasks and passed 15 of those. Retrieving the right session can still yield the wrong sentence, and the model may retain an old assumption even when it sees the new evidence. Both methods passed few tasks overall.
+
+\section{Discussion and Limitations}
+
+\subsection{Automated scoring and scope of inference}
+
+Answer form can affect model judgments~\cite{judge}. We sampled 20 answers from each of the nine methods in R, shuffled them, and asked Codex to reassess them without method names or initial verdicts. The judgments agreed on 168/180 correctness decisions and 79/82 stale-value decisions. The reviewer knew the research objective and some aggregate results. Both sets of judgments came from models. Independent human validation remains necessary.
+
+A separate review of all 394 questions at risk of stale-value use revised B3's count from 74 to 78 and left Selective at eight. On those 78 B3 errors, Selective answered 73 correctly, used a stale value four times, and abstained once. Among the 374 answerable questions at risk, however, Selective abstained unnecessarily 12 times and B3 only once. Reducing stale answers can also exclude valid information.
+
+The primary evidence covers one answer model, eight predefined attributes, and synthetic English dialogues. Generation, verification, and judging used the same model family and may share biases. Resampling dialogues captures sampling variability but cannot account for template choices or annotation bias. The replication used the original generator, and the external tasks did not reproduce the overall advantage observed under the fixed schema.
+
+\subsection{Data and reproducibility}
+
+The repository provides frozen LedgerDial inputs, item-level verdicts, and compressed write traces. The files in \texttt{docs/report/evidence/} support recomputation of the primary comparison and replay by dialogue identifier. The opening example is \texttt{replication-01-p9}, and Figure~\ref{fig:time} uses \texttt{replication-19-p10}. Replay checks transitions and statistics using saved outputs. Regenerating candidates or rescoring answers requires the corresponding models and runtime.
+
+\clearpage
+\section{Conclusion}
+StateLedger answered 705 of 784 LedgerDial replication questions correctly. Relative to B3, it reduced the active-fact error rate and the stale-value misuse rate by 12.34 and 16.75 percentage points, respectively. With Qwen, the clearest difference was whether correctly acquired facts survived later turns. Compared with full context, most additional correct answers concerned earlier values or specific dates. The advantage was small on routine questions about current facts.
+
+Selective review saved calls relative to exhaustive review but showed no consistent accuracy advantage over direct execution. Review cannot recover facts that extraction misses entirely. Versioned ledgers merit evaluation when attributes are well defined and users frequently revisit the past. For open topics, dated user utterances remain an essential baseline.
+
+Future evaluations should use independently collected conversations, with annotators identifying the source of each fact, plausible time ranges, and conditions under which abstention is justified. These annotations would allow separate estimates of the costs of omissions, false entries, and outdated advice.
+
+\begingroup
+\small\linespread{1.15}\selectfont
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{10}
+\raggedright\setlength{\itemsep}{4pt}\setlength{\parsep}{0pt}
+\bibitem{mem0}
+P. Chhikara, D. Khant, S. Aryan, T. Singh, and D. Yadav.
+Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory.
+\arxiv{2504.19413}, 2025.
+\bibitem{zep}
+P. Rasmussen, P. Paliychuk, T. Beauvais, J. Ryan, and D. Chalef.
+Zep: A Temporal Knowledge Graph Architecture for Agent Memory.
+\arxiv{2501.13956}, 2025.
+\bibitem{lme}
+D. Wu, H. Wang, W. Yu, Y. Zhang, K.-W. Chang, and D. Yu.
+LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory.
+\arxiv{2410.10813}, 2024.
+\bibitem{stale}
+H. Chao, Y. Bai, R. Sheng, T. Li, and Y. Sun.
+STALE: Can LLM Agents Know When Their Memories Are No Longer Valid?
+\arxiv{2605.06527}, 2026.
+\bibitem{gemini}
+Google. \href{https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite}{Gemini 3.1 Flash-Lite}. Model documentation, 2026.
+\bibitem{qwen}
+Qwen Team. \href{https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507}{Qwen3-4B-Instruct-2507}.
+\href{https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit}{Four-bit MLX model}, 2025.
+\bibitem{bge}
+J. Chen, S. Xiao, P. Zhang, K. Luo, D. Lian, and Z. Liu.
+M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation.
+\arxiv{2402.03216}, 2024.
+\bibitem{dror}
+R. Dror, G. Baumer, S. Shlomov, and R. Reichart.
+The Hitchhiker’s Guide to Testing Statistical Significance in Natural Language Processing.
+\textit{Proceedings of ACL}, \href{https://aclanthology.org/P18-1128/}{P18-1128}, 2018.
+\bibitem{phi}
+Microsoft. \href{https://huggingface.co/microsoft/Phi-4-mini-instruct}{Phi-4-mini-instruct}.
+\href{https://huggingface.co/mlx-community/Phi-4-mini-instruct-4bit/tree/ac1c269cb4222a4e136a3d09edad301056c1f36a}{Four-bit MLX model}, 2025.
+\bibitem{judge}
+L. Zheng et al. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.
+\arxiv{2306.05685}, 2023.
+\end{thebibliography}
+\endgroup
+\end{document}

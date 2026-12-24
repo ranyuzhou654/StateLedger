@@ -4,6 +4,8 @@
 
 **[中文精简论文 · 15 页](StateLedger-Paper-ZH.pdf)** 采用 A4 黑白单栏排版。第 6–7 页给出主结果，第 8–10 页分析差异来源，第 15 页为结论与参考文献。[单文件 LaTeX 源码](StateLedger-Paper-ZH.tex) 内含全部图表和文献。安装 XeLaTeX、xeCJK、TikZ、Libertinus 和 Fandol（或 Yinshui）后，在本目录执行 `latexmk -xelatex StateLedger-Paper-ZH.tex` 即可独立编译。切换字体后分页可能变化。
 
+**[英文精简论文 · 15 页](StateLedger-Paper.pdf)** 沿用中文版的图表与主结果页码，在 Introduction 后单列第 2 节 Related Work。[英文 LaTeX 源码](StateLedger-Paper.tex) 自带图表和文献，使用 Libertinus Serif。在本目录执行 `latexmk -xelatex StateLedger-Paper.tex` 即可单独编译，无需中文字体。
+
 中英文完整报告各 38 页。第 1 页给出摘要，第 2 页为可点击目录，第 3–21 页含研究设计、结果、局限与结论，第 22–37 页为附录 A–P，第 38 页列出文献。点击内页左上角的 STATELEDGER 可返回目录。摘要和海报可直接单独使用。
 
 ## 从哪开始
