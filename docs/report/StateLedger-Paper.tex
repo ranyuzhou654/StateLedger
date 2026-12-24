@@ -42,7 +42,10 @@
 \begin{center}
 {\fontsize{19}{24}\selectfont\bfseries StateLedger: When Should a\\ Conversational Agent Revise Its Memory?\par}
 \vspace{9pt}
-{\large XIAO Ranyu\qquad WANG Hanwei\par}
+\begin{tabular}{@{}c@{\hspace{3em}}c@{}}
+\large XIAO Ranyu & \large WANG Hanwei\\
+\small 1155265558 & \small 1155261971
+\end{tabular}\par
 {\small AIMS5701\quad XJ10\quad Team 56\qquad December 2026\par}
 \end{center}
 
@@ -546,6 +549,10 @@ StateLedger answered 705 of 784 LedgerDial replication questions correctly. Rela
 Selective review saved calls relative to exhaustive review but showed no consistent accuracy advantage over direct execution. Review cannot recover facts that extraction misses entirely. Versioned ledgers merit evaluation when attributes are well defined and users frequently revisit the past. For open topics, dated user utterances remain an essential baseline.
 
 Future evaluations should use independently collected conversations, with annotators identifying the source of each fact, plausible time ranges, and conditions under which abstention is justified. These annotations would allow separate estimates of the costs of omissions, false entries, and outdated advice.
+
+\section*{Declaration of AI Use}
+\addcontentsline{toc}{section}{Declaration of AI Use}
+We used OpenAI Codex to help develop and test analysis scripts, review question variants and model outputs, and draft, translate, and typeset the manuscript. Gemini 3.1 Flash-Lite generated and checked synthetic dialogues and scored answers. We evaluated Qwen3-4B on memory updates and question answering, and Phi-4-mini on memory updates alone. The authors take responsibility for the study design, the interpretation of the results, and the final manuscript.
 
 \begingroup
 \small\linespread{1.15}\selectfont
