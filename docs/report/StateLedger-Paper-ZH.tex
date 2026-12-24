@@ -1,0 +1,595 @@
+% !TeX program = xelatex
+% Standalone manuscript. Compile twice with XeLaTeX or use latexmk -xelatex.
+\documentclass[12pt,a4paper]{article}
+\usepackage[left=28mm,right=28mm,top=27mm,bottom=26mm,headheight=16pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,booktabs,graphicx,tikz,fancyhdr,caption,titlesec}
+\usetikzlibrary{arrows.meta}
+\setmainfont{LibertinusSerif}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic,Numbers=Lining]
+\defaultCJKfontfeatures{}
+\IfFontExistsTF{FandolSong-Regular.otf}{
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolHei-Bold.otf,ItalicFont=FandolKai-Regular.otf]
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  \setCJKmonofont{FandolFang-Regular.otf}
+}{
+  \setCJKmainfont{YinshuiSong-Regular.ttf}[BoldFont=YinshuiHei-Bold.ttf,ItalicFont=YinshuiWenKai-Regular.ttf]
+  \setCJKsansfont{YinshuiHei-Regular.ttf}[BoldFont=YinshuiHei-Bold.ttf]
+  \setCJKmonofont{YinshuiZhuqueFang-Regular.ttf}
+}
+\xeCJKsetup{CJKecglue={\hskip 0.13em plus 0.04em minus 0.03em}}
+\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={StateLedger：对话智能体何时应该改写记忆？},
+ pdfauthor={XIAO Ranyu and WANG Hanwei},pdfsubject={AIMS5701 / XJ10 / Team 56}}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\refname}{参考文献}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape StateLedger}
+\fancyhead[R]{\small 对话智能体的记忆更新}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing{\section}{0pt}{15pt plus 2pt minus 2pt}{5pt}
+\titlespacing{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=5pt}
+\captionsetup[table]{position=above}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt plus 0.7pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+\linespread{1.36}
+\renewcommand{\arraystretch}{1.10}
+\newcommand{\tnote}[1]{\par\vspace{3pt}{\raggedright\footnotesize #1\par}}
+\newenvironment{tabdata}[1]{\par\centering\small\linespread{1.12}\selectfont
+  \setlength{\tabcolsep}{3pt}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}
+  {\bottomrule\end{tabular*}\par}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\clubpenalty=9000 \widowpenalty=9000 \displaywidowpenalty=9000
+\renewcommand{\floatpagefraction}{0.84}
+\renewcommand{\topfraction}{0.80}
+\renewcommand{\textfraction}{0.14}
+\raggedbottom
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\fontsize{19}{26}\selectfont\bfseries StateLedger：对话智能体何时应该改写记忆？\par}
+\vspace{9pt}
+{\large XIAO Ranyu\qquad WANG Hanwei\par}
+{\small AIMS5701\quad XJ10\quad 第 56 组\qquad 2026 年 12 月\par}
+\end{center}
+
+\begin{quotation}
+\small
+\noindent\textbf{摘\quad 要}\quad
+对话智能体需要及时更新失效的事实，也需要在用户回忆、假设或转述时保留仍然有效的事实。本文提出 StateLedger，由语言模型判断陈述的含义，按规则更新带有有效时间、获知时间和来源的事实版本。我们构建合成英文评测集 LedgerDial，分别检查写入后的状态与最终回答。在事先固定比较方案的 60 段复验对话中，相比由模型自由选择操作的基线，StateLedger 的活动事实错误率下降 12.34 个百分点，过期值误用率下降 16.75 个百分点，回答正确率从 66.5\% 提高到 89.9\%。主要差异出现在保留已记对的事实和查询历史版本时。按需复核比逐条复核少用 36.7\% 的写入调用，但比跳过复核只多答对 2 题。换用开放属性后，账本在 LongMemEval 知识更新子集上落后于原话检索。结果支持在属性明确、需要追溯历史的场景中使用版本账本。\par
+\smallskip
+\noindent\textbf{关键词}\quad 对话智能体；记忆更新；双时态数据；事实保留；配对评测
+\end{quotation}
+
+\section{引言}
+
+一位用户在第 12 轮说自己在 Cedar \& Pine Studio 工作。六轮后，他询问是否还值得把 2017 年左右在 Lumen Analytics 的经历写进简历。如果此时询问现任雇主，两个名字都能在对话中找到，最近提到的却是旧雇主。对于履历问题，这条新消息又提供了有用的历史证据。
+
+这个例子出自 LedgerDial 复验的第一段对话。自由更新基线和 StateLedger 在第 17 轮都记对了现任雇主。读完第 18 轮后，前者把现职改成了 Lumen Analytics，后者给这条经历单独建立了历史版本。两种方法在同一次提及后产生了不同的记忆，此时用户还没有提出评测问题。
+
+写入系统面临两种方向相反的风险。更新不足会让用户换工作后仍收到针对旧雇主的建议。更新过度则会让一段回忆抹去现职。若只统计回答中出现旧值的次数，一个经常拒答的系统也能得到很低的错误率。本文因此同时记录写入后的事实、生成前选择的证据和最终回答。
+
+已有工作从不同环节处理长期记忆。Mem0 将提取的事实转为记忆操作，Zep 在知识图谱中保留时间信息\cite{mem0,zep}。LongMemEval 测试跨会话的信息更新，STALE 进一步考察新证据如何间接改变旧事实的适用性\cite{lme,stale}。这些任务提示我们，找到相关文本之后，系统还要判断这条证据在提问所指的时间是否成立。
+
+本文的贡献是把同一事实的首次写入、后续保留和最终使用联系起来。我们设计了按陈述类型操作的双时态账本，并以独立事件时间线构建配对评测。研究围绕两个问题展开。第一，显式区分事实变化与证据变化，能否同时减少有效事实的损失和过期值的误用？第二，若仅在候选含糊或冲突时请模型复核，相比逐条复核能节省多少调用，相比直接执行又能多答对多少题？
+
+\section{方法}
+
+\subsection{事实版本与两种时间}
+
+设一个记忆键 $k=(e,a)$ 表示实体 $e$ 的属性 $a$，例如用户的雇主。每次写入可以为同一键新建版本。一个版本包含
+\begin{equation}
+ r=(k,x,s,[v_0,v_1),t_0,t_1,p).
+ \label{eq:version}
+\end{equation}
+其中 $x$ 为取值，$s$ 为版本状态，$[v_0,v_1)$ 为事实成立的日期区间，尚未结束时右端为无穷。$t_0$ 和 $t_1$ 记录建立与关闭该版本的轮次，$p$ 保存记录日期和原文证据。已撤销的陈述与曾经成立、后来结束的陈述具有不同状态。
+
+有效时间描述事实何时成立，获知时间描述系统何时得到这条消息。复验中一位用户在 3 月 16 日报告自己约三周前换了工作。系统据此将变更日期估为 2 月 23 日。图~\ref{fig:time} 展示了这两条时间线如何改变同一日期问题的答案。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+\foreach \x/\d in {28/2 月 18 日,53/2 月 23 日,91/3 月 5 日,126/3 月 16 日}{
+ \node[above] at (\x,4){\d};
+ \draw[densely dotted] (\x,3)--(\x,-21);}
+\foreach \y/\x/\lab in {0/53/有效时间,-15/126/获知时间}{
+ \node[anchor=east] at (18,\y){\lab};
+ \draw[very thick] (22,\y)--(\x,\y);
+ \draw[very thick,densely dashed] (\x,\y)--(146,\y);
+ \fill (\x,\y) circle (1mm);}
+\node[below] at (38,0){原雇主};
+\node[below] at (107,0){新雇主};
+\node[below] at (68,-15){原雇主};
+\node[below] at (137,-15){新雇主};
+\draw[Latex-Latex] (53,-9)--node[fill=white,inner sep=2pt]{相隔 21 天}(126,-9);
+\end{tikzpicture}
+\caption{一次迟报的两条时间线。实线表示 Orbital Freight，虚线表示 Lumen Analytics。圆点为各自的切换时刻，图中日期间距按示意绘制。}
+\label{fig:time}
+\end{figure}
+
+若在第 13 轮结束时询问 3 月 5 日的雇主，系统当时只知道 Orbital Freight。第 14 轮得知变动后再回查同一天，系统给出 Lumen Analytics。主实验按整段对话结束时掌握的证据计分。离线回溯还可以先还原某一轮结束时的账本，再按日期查询，从而避免用后来获知的信息解释当时的判断。
+
+\subsection{从候选到版本}
+
+每一轮，抽取器 M1 只读取用户原文、轮次和日期，输出零个或多个候选。候选包含实体、属性、取值、极性、话语类型、证据片段和可选的时间线索。抽取器在此过滤超出八类属性的事实。若没有候选，本轮不会触发后续复核。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small,>=Latex,
+ box/.style={draw,minimum height=11mm,align=center,inner sep=2pt,minimum width=27mm}]
+\node[box] (e) at (15,0){M1 信息抽取};
+\node[box] (g) at (53,0){冲突判断};
+\node[box] (u) at (93,0){规则更新};
+\node[box] (l) at (132,0){版本账本};
+\node[box] (a) at (73,-20){M4 模型复核};
+\node[box] (r) at (132,-36){M3 证据选择};
+\node[box] (y) at (73,-36){模型回答};
+\draw[->] (e)--(g);
+\draw[->] (g)--(u);
+\draw[->] (u)--(l);
+\draw[->] (l.north)--++(0,7)-|node[pos=.25,fill=white]{写入前的已有版本}(g.north);
+\draw[->,dashed] (g.south) |- (a.west);
+\draw[->,dashed] (a.east) -| (u.south);
+\node[anchor=east] at (51,-13){冲突或含糊};
+\node[anchor=west] at (95,-13){接受或修正};
+\draw[->] (l)--(r);
+\draw[->] (r)--node[above]{问题与证据}(y);
+\draw[->] (15,-13) node[below]{本轮发言与日期}--(e);
+\draw[->] (132,-51) node[below]{用户问题}--(r.south);
+\end{tikzpicture}
+\caption{StateLedger 的写入与查询。虚线为按需复核分支，复核否决的候选不进入执行器。查询在对话结束后进行。}
+\label{fig:arch}
+\end{figure}
+
+系统以本轮写入前同一属性的版本为依据，结合候选的置信度和语义，判断是否需要复核。图~\ref{fig:arch} 展示了两条写入路径。
+
+低置信度、语义含混、隐含陈述或与已有状态冲突都可能触发复核。M4 用同一模型对照原文和已有版本，保留、修订或否决候选。引言中的旧雇主经历明确指向过去，直接写入历史，未调用 M4。
+
+执行器按候选类型更新版本。相同取值的重申只增加确认轮次。真实变更关闭上一版本的有效区间，并从变更日开始记录新值。纠错会撤销旧记录，必要时从原有效起点写入替代值。假设不改动当前值，转述写在相应实体下，尚未消解的含混候选可以保留为待核查状态。
+
+\begin{table}[htbp]
+\caption{用户先说“我养了一只兔子”后，三种独立的后续陈述及预期回答}
+\label{tab:events}
+\begin{tabdata}{llll}
+后续陈述 & 版本操作 & 现在养吗 & 曾经养过吗 \\
+\midrule
+“我把兔子送走了。” & 结束有效期 & 没有 & 养过\\
+“说错了，我从没养过。” & 撤销并更正 & 没有 & 没养过\\
+“之前的说法还得核实。” & 撤回证据 & 未知 & 未知\\
+\end{tabdata}
+\end{table}
+
+表~\ref{tab:events} 说明这一表示为何需要区分终止、纠错和撤回。前两种情况在当前问题上给出同样的否定，只有追问历史才能分辨。第三种情况撤掉了原先的依据，无法支持肯定或否定中的任何一个结论。
+
+\subsection{证据选择与回答}
+
+读取器 M3 从英文问题识别属性、意图和日期。当前问题取活动版本，前值问题优先查找最近被替代的版本，日期问题选择满足 $v_0\leq d<v_1$ 的版本。撤销或待核查的记录不作为有效证据。询问是否曾经发生时，系统搜索实际成立过的非空版本。若问题本身预设了某个旧值，系统先把前提与当前记录比较。
+
+回答模型只看到问题与选中的证据。系统分别表示明确不存在的值（NONE）和缺少可靠证据的值（UNKNOWN）。保留这一差别还允许按来源追查错误，例如判断某次拒答是由于用户撤回了信息，还是因为抽取器从未识别出该属性。
+
+\section{实验设计}
+
+\subsection{LedgerDial 的生成与复验}
+
+LedgerDial 先生成事件时间线，再把事件写成英文对话。每段历史可涉及居住城市、通勤方式、饮食、雇主、爱好、例会、宠物和过敏情况。程序先安排同一属性的事件顺序，再交错插入其他属性的事件和无关闲聊。独立的参考程序逐轮计算应当保留、替代或撤销的版本，同时为每道题生成参考答案及可能误用的旧值与干扰值。
+
+每段评测对话安排一次回忆干扰和一次假设或第三方干扰。宠物或过敏信息分别走向终止、纠错或撤回。为避免系统仅凭表述风格猜测结局，我们交叉分配直述、会话式和间接表达。在原评测和复验各自的九种风格与结局组合中，每种组合均包含 6 或 7 段对话。
+
+\begin{table}[htbp]
+\caption{LedgerDial 数据划分。每段对话独立建立记忆。}
+\label{tab:data}
+\begin{tabdata}{llrrrr}
+集合 & 种子范围 & 对话 & 用户轮次 & 问题 & 活动事实检查点\\
+\midrule
+开发集 & 2000--2019 & 20 & 363 & 268 & 753\\
+原评测 A & 3000--3059 & 60 & 1,062 & 787 & 1,998\\
+复验 R & 4000--4059 & 60 & 1,056 & 784 & 2,042\\
+\end{tabdata}
+\end{table}
+
+我们用 Gemini 3.1 Flash-Lite\cite{gemini} 生成对话，生成温度为 0.8，自动核对温度为 0，最多修复两轮。复验中仍有 5 段对话的 6 个轮次触发告警，包括把 \textit{care} 中的字母序列当作 \textit{car}。主分析保留全部样本。核对程序要求部分关键词出现，这会限制表述的多样性。
+
+原评测 A 中有 18 段、236 题在读取器定稿前已有试跑记录。我们因此另设复验 R，在生成其对话前将随机种子、九种方法、主比较和判分规则写入仓库。表~\ref{tab:data} 中两组评测没有完全相同的用户发言序列，但共享生成器、词表和问题模板。复验检验同一生成分布内的重复性，方案没有经过外部预注册。
+
+\subsection{对照方法与可见信息}
+
+主实验统一使用四位量化的 Qwen3-4B-Instruct-2507，在 MLX 上贪心解码，每次回答至多生成 160 个 token。需要检索的方法使用 BGE-M3 的归一化向量和余弦相似度\cite{qwen,bge}。每种方法按原始顺序收到相同的对话。写入时看不到测试问题和参考答案。所有问题在对话结束后独立提出，系统不会把上一题及其回答写回记忆。
+
+\begin{table}[htbp]
+\caption{主实验的九种配置及回答时可以使用的信息}
+\label{tab:config}
+\begin{tabdata}{lll}
+方法 & 写入方式 & 回答依据\\
+\midrule
+B0 窗口 & 保留最后四轮 & 最近四轮原文\\
+B1 摘要 & 逐轮改写，最多 320 个 token & 最终摘要\\
+B2 检索 & 索引双方发言与时间 & 最相似的四轮，按时间排序\\
+B3 自由更新 & 模型选新增、修改、删除或保持 & 未撤销的版本和有效日期\\
+B4 全文 & 保存完整对话 & 双方全部原文\\
+Rewrite & 模型按候选重写属性版本列表 & 全部版本及时间信息\\
+\midrule
+Never & 按规则直接执行 & M3 选择的证据\\
+Selective & 按需复核后执行 & M3 选择的证据\\
+Always & 每个候选均复核后执行 & M3 选择的证据\\
+\end{tabdata}
+\end{table}
+
+表~\ref{tab:config} 中最后三种配置共用抽取器和规则执行器，区别仅在于何时复核。预先指定的主方法是 Selective。主对照 B3 直接根据原文和当前记录选择操作。两者的写入提示、记忆操作和回答时获得的证据均有差异。因此主比较估计整套系统的差距。第~\ref{sec:mechanism} 节再固定抽取器，交叉更换写入与读取方法。
+
+\subsection{指标与统计推断}
+
+我们预先指定两项主要指标。\textbf{活动事实错误率}（FIR）衡量本应有效的值有多少缺失或错误。参考时间线上不改变状态的每轮结束后，以及整段对话结束时，程序逐项对照有效事实，末轮只检查一次。若某属性的正确值一直未被写入，它可以在多个检查点上计错。匹配时统一大小写、冠词、时间格式和部分同义形式，并允许去掉停用词后的词集包含关系。
+
+\textbf{过期值误用率}（SMR）衡量回答在有旧值风险的问题中采用过期值的比例。分母只包含参考程序列出了过期值的问题。若回答提到旧值是为了否定问题中的错误前提，则不计为误用。总体正确率以全部问题为分母，另报变动、重申、稳定状态等当前事实题的表现。
+
+回答由 Gemini 3.1 Flash-Lite 根据问题、参考答案、过期与干扰值列表及模型回答判分，判分器看不到方法名。FIR 则直接比较账本与参考状态，独立于回答判分器。两项指标分别定位生成前与生成后的风险，无法用一项推算另一项。
+
+同一段对话中的题目共享记忆，一处错误可以影响多题。设第 $i$ 段中两个方法的目标事件数分别为 $a_i,b_i$，共同分母为 $n_i$。我们以百分点报告两种方法的差值
+\begin{equation}
+ \Delta=100\,\frac{\sum_i(a_i-b_i)}{\sum_i n_i}.
+ \label{eq:paired}
+\end{equation}
+每次成对抽取整段对话并重算式~\eqref{eq:paired}，有放回抽样 10,000 次，随机种子为 0。取第 2.5 和第 97.5 百分位数构成 95\% 置信区间。对差异集中在少量对话的比较，另以对话为单位交换方法标签，计算双侧尾概率\cite{dror}。补充分析未作多重比较校正，区间用于描述差值的不确定性。
+
+\section{实验结果}
+
+\subsection{写入错误与过期值误用}
+
+复验中，StateLedger 在 2,042 个检查点上少出现 252 次活动事实错误，错误率从 25.0\% 降至 12.7\%。在 394 道风险题中，旧值误用从 74 次降至 8 次，误用率从 18.8\% 降至 2.0\%。两项预定指标的配对差值均低于零，原评测方向相同。表~\ref{tab:primary} 同时列出总体答对数，便于判断误用减少的同时，系统能否回答更多问题。
+
+% Source: generated/endpoints.tex. Counts are pooled over dialogue clusters.
+\begin{table}[htbp]
+\caption{主比较的配对结果。差值为 Selective 减 B3，单位为百分点。}
+\label{tab:primary}
+\begin{tabdata}{llrrrr}
+样本 & 指标 & Selective & B3 & 差值 & 95\% 置信区间\\
+\midrule
+A & 活动事实错误 & 269/1,998 & 535/1,998 & $-13.31$ & $[-17.51,-9.00]$\\
+A & 过期值误用 & 4/399 & 70/399 & $-16.54$ & $[-20.10,-13.11]$\\
+A & 总体答对 & 708/787 & 516/787 & $+24.40$ & $[20.64,28.10]$\\
+\midrule
+R & 活动事实错误 & 259/2,042 & 511/2,042 & $-12.34$ & $[-17.13,-7.34]$\\
+R & 过期值误用 & 8/394 & 74/394 & $-16.75$ & $[-19.58,-14.00]$\\
+R & 总体答对 & 705/784 & 521/784 & $+23.47$ & $[19.54,27.32]$\\
+\end{tabdata}
+\end{table}
+
+复验的 60 段对话中，Selective 在 43 段的活动事实错误更少，16 段更多，1 段持平。过期值误用在 47 段中减少，其余 13 段持平。两项指标的逐对话双侧交换检验均有 $p<0.0001$。因此，误用减少的现象分布在多段历史中。活动事实的改善则伴随部分对话出现更多错误，后文将区分初次漏记与后续丢失。
+
+\subsection{九种方法的总体表现}
+
+% Source: generated/answers-replication.tex and generated/answers-test.tex.
+\begin{table}[htbp]
+\caption{九种方法在原评测与复验中的回答表现}
+\label{tab:methods}
+\begin{tabdata}{lrrrrr}
+& 原评测 A & \multicolumn{4}{c}{复验 R}\\
+\cmidrule(lr){2-2}\cmidrule(l){3-6}
+方法 & 答对数 & 答对数 & 总体正确率 & 当前事实正确率 & 过期值误用率\\
+\midrule
+B0 窗口 & 403 & 323 & 41.2 & 40.1 & 5.6\\
+B1 摘要 & 404 & 410 & 52.3 & 58.7 & 14.5\\
+B2 检索 & 598 & 600 & 76.5 & 85.9 & 15.7\\
+B3 自由更新 & 516 & 521 & 66.5 & 68.6 & 18.8\\
+B4 全文 & 625 & 608 & 77.6 & 86.1 & 12.4\\
+Rewrite & 527 & 536 & 68.4 & 74.9 & 13.2\\
+\midrule
+Never & 710 & 703 & 89.7 & 89.7 & 2.3\\
+Selective & 708 & 705 & 89.9 & 90.1 & 2.0\\
+Always & 703 & 705 & 89.9 & 90.1 & 2.0\\
+\end{tabdata}
+\tnote{注：A 共 787 题，R 共 784 题。后三列为百分比，分母依次为 784、446 和 394。}
+\end{table}
+
+如表~\ref{tab:methods} 所示，复验中 B4 直接读取完整对话，答对 608 题，比 B3 多 87 题。对这批短对话，保存全部上下文是有竞争力的参照。B0 的过期值误用率低于 B4，但总体只答对 323 题。窗口截断会同时移除过期值和作答所需的早期证据。
+
+按需复核、逐条复核与跳过复核三种配置的复验正确率均接近 90\%。其中两种答对数相同。总体得分接近可能掩盖具体题目的得失。第~\ref{sec:cost} 节通过逐题对照和调用记录，单独估计复核带来的变化。
+
+\newpage
+\subsection{按题型分解差异}
+
+我们将每道复验问题归入五类判断中的一类。图~\ref{fig:mix} 比较各类问题上 Selective 与 B3 和 B4 的差距。
+
+% Source: generated/question_mix.tex (R). Each row is Selective minus comparator.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.23mm,y=1mm,font=\small]
+\foreach \x in {0,20,40,60}{
+ \draw[thin,gray,densely dotted] (\x,4)--(\x,-48);
+ \node[below] at (\x,-49){\x};}
+\draw[thin] (0,4)--(0,-48);
+\foreach \y/\lab/\m/\lo/\hi/\n/\l/\h in {
+ 0/常规当前值/-1.6/-4.7/1.6/0.8/-2.8/4.4,
+ -11/前值或指定日期/30.9/22.1/39.8/31.8/23.1/40.1,
+ -22/干扰后/57.5/45.0/68.3/4.2/-5.8/14.2,
+ -33/终止、纠错或撤回/39.7/28.5/51.3/5.2/-2.4/13.3,
+ -44/核验前提/6.4/1.3/12.7/17.9/9.3/27.6}{
+ \node[anchor=east] at (-9,\y){\lab};
+ \draw[semithick] (\lo,\y+1.75)--(\hi,\y+1.75);
+ \fill (\m,\y+1.75) circle (1mm);
+ \draw[semithick] (\l,\y-1.75)--(\h,\y-1.75);
+ \draw[fill=white,semithick] (\n,\y-1.75) circle (1mm);}
+\fill (2,11) circle (1mm);
+\node[anchor=west] at (4,11){相对 B3 自由更新};
+\draw[fill=white,semithick] (36,11) circle (1mm);
+\node[anchor=west] at (38,11){相对 B4 全文};
+\node at (30,-60){正确率差值（百分点）};
+\end{tikzpicture}
+\caption{复验中 Selective 相对两种基线的正确率差。线段为配对 95\% 置信区间。从上至下各组分别有 250、220、120、116 和 78 题。}
+\label{fig:mix}
+\end{figure}
+
+在 250 道常规当前事实题上，Selective、B3 和 B4 分别答对 236、240 和 234 题。在 220 道前值或日期题上，三者分别答对 190、122 和 120 题。相对全文净增的 97 题中，70 题来自这组历史查询。
+
+\newpage
+对干扰后询问当前值的 120 题，Selective 答对 93 题，B3 答对 24 题，B4 答对 88 题。这一组相对 B3 的差距最大，但相对全文的差值区间覆盖零。完整上下文在许多情况下足以让回答器识别回忆和假设。若把任务改成只问当前状态，或者改变历史题的占比，整体正确率差距也会改变。
+
+\section{记忆差异从何而来}
+\label{sec:mechanism}
+
+\subsection{首次写入与后续保留}
+
+每次检查活动值都计分，会让同一处遗漏反复出现。为区分初次写错和后来丢失，我们另按参考事实版本计数。从参考时间线规定的写入轮次起，跟踪到下次替代或撤销前一轮。若没有后续变动，则跟踪到对话结束。每个版本只比较起点和终点。迟报事件按消息到达顺序进入分析。
+
+% Source: generated/versions.tex.
+\begin{table}[htbp]
+\caption{复验中 665 个参考版本在有效期起点与终点的状态变化}
+\label{tab:life}
+\begin{tabdata}{lrrrr}
+事件 & Selective & B3 & 差值（百分点） & 95\% 置信区间\\
+\midrule
+起点值错误 & 70 & 57 & $+1.96$ & $[-1.05,5.12]$\\
+由对变错 & 3 & 99 & $-14.44$ & $[-16.11,-12.70]$\\
+由错变对 & 2 & 1 & $+0.15$ & $[-0.30,0.74]$\\
+终点值错误 & 71 & 155 & $-12.63$ & $[-15.69,-9.39]$\\
+\end{tabdata}
+\tnote{注：四行分母均为 665。终点错误数等于起点错误数加上由对变错的次数，再减去由错变对的次数。}
+\end{table}
+
+表~\ref{tab:life} 中，Selective 起初比 B3 多错 13 个版本，到终点少错 84 个。两者最明显的差别出现在已经写对的值上。若收紧匹配规则，只接受归一化后完全相同的字符串，两者由对变错的次数分别为 3 和 96，结论方向不变。
+
+为进一步定位丢失发生的时刻，我们回看 120 次干扰前后的账本。干扰前双方都记对的有 89 处。其中 42 处随后遇到回忆，38 处遇到假设，9 处遇到转述。Selective 分别丢失 1、0、0 处，B3 分别丢失 38、29、6 处。两种方法保住了 88 和 16 处事实。配对损失率之差为 $-80.9$ 个百分点，95\% 区间为 $[-88.6,-72.8]$。
+
+这个事后选出的子集排除了起初就难以记住的事实。回到全部 120 处，干扰前 Selective 的正确率比 B3 低 15.8 个百分点，干扰后高 55.0 个百分点。另一个限制是忽略整句也可以保护用户记录。19 次第三方陈述中，抽取器仅有 6 次同时识别对了属性和他人身份。保住现职并不能证明系统也理解了他人的经历。
+
+保留下来的值还需要能追溯到原话。在复验中有明确答案的 764 题里，M3 为 703 题选出了支持记录。其中 680 题的值正确，进一步要求来源轮次也正确时剩下 678 题。若只看读对的值，来源匹配率达到 99.7\%。若以所有有答案的题目为分母，值与来源同时正确的比例为 88.7\%。这项核对发生在生成回答之前。
+
+\subsection{固定前文，只改变最后一句}
+
+一个从不更新的系统也能通过许多保持类问题。为排除这一解释，我们取复验中的同一段前文，分别追加要求保持和要求变更的末轮，再问相同的问题。两条分支使用相同的属性和候选值。例如，在引言案例的第 17 轮后，一条分支写“2017 年我在 Lumen Analytics 工作”，另一条写“从今天起我改在 Lumen Analytics 工作”。前者应保留原雇主，后者应改为新雇主。
+
+另对宠物或过敏信息构造表~\ref{tab:events} 所示的三个结局，分别询问现在与曾经。两类对照共形成 420 段续写和 600 道问题。我们同时按单题和整组计分，重采样仍以 60 段来源对话为单位。
+
+% Source: generated/contrast.tex.
+\begin{table}[htbp]
+\caption{相同前文下的受控续写。后两列要求组内所有回答均正确。}
+\label{tab:branches}
+\begin{tabdata}{lrrr}
+方法 & 逐题答对 & 保持与变更均正确 & 三种结局的六问全对\\
+\midrule
+B3 自由更新 & 294/600 & 11/120 & 2/60\\
+B4 全文 & 538/600 & 90/120 & 34/60\\
+Never & 561/600 & 94/120 & 51/60\\
+Selective & 553/600 & 94/120 & 53/60\\
+\end{tabdata}
+\end{table}
+
+表~\ref{tab:branches} 中四种方法都答对了 120 道明确变更题，成对通过率的差异全部来自需要保持原值的分支。Selective 相比 B3 多通过 83 对，相比全文多通过 4 对。后一个差值为 3.33 个百分点，95\% 区间为 $[-4.17,10.83]$。对这类明确写出变更的表述，全文也能处理大部分要求保持的情况。
+
+要求同时区分三种结局时，Selective 比全文多通过 19 组，差值为 31.67 个百分点，区间为 $[18.33,45.00]$。全文答对了所有终止和纠错题，但证据撤回后的 120 题只答对 88 题。比较 Never 与 Selective 也能看出计分单位的影响。前者在三种结局上错了 13 题，分布在 9 组中。后者错了 21 题，集中在 7 组中。按单题计分和要求整组一致会得到不同排序。
+
+\subsection{区分版本更新、证据选择与提示词的影响}
+
+在共用 M1 候选的条件下，我们将规则执行器 Never 和模型重写器 Rewrite 生成的账本，分别交给通用读取器与 M3。通用读取器把版本值、状态、有效日期和写入、关闭轮次交给回答模型。M3 则根据问题选择证据，并使用与之配套的回答提示。这个对照估计的是证据选择与回答提示的合并效果。
+
+% Source: generated/controls.tex.
+\begin{table}[htbp]
+\caption{固定抽取器后的交叉对照。前两行是复验回答正确率（\%）。}
+\label{tab:cross}
+\begin{tabdata}{lrrr}
+写入方式 & 通用读取 & M3 读取 & 读取差值及 95\% 区间\\
+\midrule
+模型重写 & 68.4 & 75.3 & $+6.9\ [4.2,9.3]$\\
+规则执行 & 80.1 & 89.7 & $+9.6\ [7.0,12.0]$\\
+\midrule
+写入差值 & $+11.7$ & $+14.4$ & 交互差值 $+2.68$\\
+95\% 区间 & $[8.6,14.9]$ & $[12.2,16.6]$ & $[-0.51,5.82]$\\
+\end{tabdata}
+\tnote{注：读取差值为 M3 减通用读取，写入差值为规则执行减模型重写，单位均为百分点。}
+\end{table}
+
+表~\ref{tab:cross} 的两列中，规则执行均优于模型重写。两列等权平均后，写入差值为 13.07 个百分点，95\% 区间为 $[10.84,15.33]$。同样计算两行的平均读取差值，得到 8.23 个百分点，区间为 $[6.27,10.06]$。两列写入差值之差为 2.68 个百分点，区间为 $[-0.51,5.82]$。这组结果支持分别改进写入和读取，对两者是否互相增强仍有不确定性。
+
+主对照的提示词也影响差距。B3 原先只定义四种操作，未具体说明回忆、假设和撤回应如何处理。看到主比较结果后，我们只为其写入提示补充相关说明。复验活动事实错误从 511 次降至 384 次，答对数从 521 增至 614。原先相差的 184 题缩小到 91 题，其中 55 题来自前值和指定日期。只看常规当前事实，改进后的 B3 答对 241 题，比 Selective 多 5 题。
+
+在另一个对照中，两个四操作控制器使用相同的候选、原文和操作说明，仅其中一个额外看到抽取器预测的话语类型。展示类型后，原评测多答对 2 题，复验少答对 2 题。由此看，单独提供类别标签难以解释整套系统的提升。如何使用这一类别来维护版本，以及随后如何读取版本，都值得单独检验。
+
+\section{复核策略与资源开销}
+\label{sec:cost}
+
+\subsection{复核改变了哪些回答}
+
+每轮调用一次 M1，M4 的调用单位则是候选。复验中 1,056 个用户轮次共产生 781 个可复核候选，Selective 复核了其中 107 个（13.7\%）。表~\ref{tab:cost} 分列写入与读取的调用量及输入、输出规模。用量按逻辑请求累计，包含本地缓存命中的调用。
+
+% Source: generated/costs.tex and generated/policies.tex.
+\begin{table}[htbp]
+\caption{复验中不同策略的读写成本。输入、输出均以 token 计。}
+\label{tab:cost}
+\begin{tabdata}{lrrrrrr}
+ & \multicolumn{3}{c}{写入} & \multicolumn{3}{c}{读取与回答}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+方法 & 调用 & 输入 & 输出 & 调用 & 输入 & 输出\\
+\midrule
+B4 全文 & 0 & 0 & 0 & 784 & 1,130,027 & 23,065\\
+Never & 1,056 & 1,153,997 & 91,290 & 784 & 336,943 & 11,838\\
+Selective & 1,163 & 1,248,434 & 107,380 & 784 & 337,087 & 11,849\\
+Always & 1,837 & 1,828,785 & 211,986 & 784 & 337,087 & 11,849\\
+\end{tabdata}
+\end{table}
+
+按需复核比逐条复核少调用 674 次，写入调用量下降 36.7\%。两者均答对 705 题，一题由错变对，另一题由对变错。
+
+两者正确率差的 95\% 区间为 $[-0.38,0.39]$ 个百分点。研究未事先规定可接受的非劣界值，因此不能从答对数相同推断两种策略等效。
+
+相对跳过复核，Selective 增加了 107 次调用，改对 4 题、改错 2 题，正确率差为 0.26 个百分点，区间为 $[-0.26,0.90]$。原评测中则多用 76 次调用，净少答对 2 题。对当前抽取器和任务，跳过复核是一个成本较低、值得保留的参照。如果要继续投入复核预算，应先检查最常见的错误是否能进入复核环节。
+
+\subsection{多少次查询能够抵消写入开销}
+
+对同一段固定历史，设账本平均写入量为 $w$，每次查询账本和读取全文的平均消耗分别为 $r$ 和 $f$。若输入和输出 token 等权，且问题构成保持不变，回答 $q$ 道题时的预计总量为
+\begin{equation}
+ C_{\mathrm{ledger}}(q)=w+qr,\qquad C_{\mathrm{full}}(q)=qf.
+\end{equation}
+当 $f>r$ 时，二者的交点为 $q^{*}=w/(f-r)$。复验中 Selective 平均每段写入 22,597 个 token，每题读取并生成回答约用 445 个，全文方法每题约用 1,471 个。用未取整的均值计算，交点为每段 22.03 题，配对重采样区间为 $[21.43,22.66]$。
+
+实际每段平均只有 13.07 题。相比读取全文，Selective 的读取量减少 69.74\%，计入写入后总量却增加 47.84\%。60 段中没有一段在实际问题数下节省总量。上述交点是固定历史条件下的线性估计。若对话继续增长、服务端复用前缀缓存，或输入与生成的计价不同，实际费用与延迟需要另行测量。
+
+\section{错误分析与稳健性}
+
+\subsection{抽取遗漏与补读的代价}
+
+Selective 在复验中答错 79 题。逐题回放后发现，54 题的来源轮没有抽到任何受支持的候选，另有 5 题虽然抽到候选，却缺少用户的目标属性。这 59 题都没有把需要的候选交给 M4。余下的错题中，8 道日期题的目标值已经存在于未撤销版本中，2 题读出了正确值，10 题存在其他状态或读取差异。一处遗漏可能关联多道问题，这些分类描述可以观察到的差异。
+
+表达方式影响了遗漏的分布。抽取器在 157 条直述断言中识别出 156 条目标属性，在 139 条会话式断言中识别出 123 条，在 150 条间接断言中只识别出 106 条。仅看间接表达，Selective 相对 B3 的活动事实错误率差缩小至 $-1.03$ 个百分点，95\% 区间为 $[-10.09,7.77]$。
+
+我们事后尝试在首次抽取为空时再读一次用户消息。为区分补读和复核的作用，该实验从 Never 出发。开发集显示补读容易将闲聊写成爱好，因此又检验了只允许补写城市与雇主的限制条件。
+
+% Source: generated/recovery_scores.tex, generated/named_scores.tex and audit_named_answers.
+\begin{table}[htbp]
+\caption{复验中的补读实验。除答对数外，其余三列均为错误次数。}
+\label{tab:retry}
+\begin{tabdata}{lrrrr}
+写入设置 & 答对 & 活动事实错误 & 空属性误填 & 过期值误用\\
+\midrule
+直接执行（Never） & 703 & 267 & 2 & 9\\
+补读，允许全部属性 & 746 & 84 & 100 & 15\\
+补读，仅城市与雇主 & 739 & 117 & 20 & 13\\
+\midrule
+分母 & 784 & 2,042 & 1,166 & 394\\
+\end{tabdata}
+\end{table}
+
+表~\ref{tab:retry} 中，允许全部属性的补读多答对 43 题，同时在本应为空的属性上多出 98 次误填。限制补写范围后，答对数比全部补读少 7 题，误填减少 80 次。部分误填会持续多个检查点，且问题并未逐一覆盖所有空属性。如果只优化问答得分，就会低估把偶然提及的兴趣长期记为用户偏好的风险。以上补读策略均未替换预定主方法。
+
+\subsection{问题改写与证据依赖}
+
+读取器能完整解析原有问题模板。为检验它是否实际使用了用户的历史，我们把每道题依次配给其余 59 份账本。使用正确账本时，生成前读取值严格匹配参考值的比例为 696/784（88.78\%）。错配后为 7,470/46,256（16.15\%）。另按完整问句分组，假定每种问句只能给一个答案，即使事先知道组内最常见的参考值，也至多答对 295 题。这些结果说明命中依赖对应历史，但没有排除模板对解析的帮助。
+
+为单独检验问法，我们保持复验账本不变，用此前未见过的 69 个模板变体改写问题。原读取器的答对数从 705 降至 622。我们保留规则识别出的明确日期和意图，用 BGE-M3 检索原问题模板补足缺失属性，并结合账本核对问题前提。辅助解析后答对 697 题。三种条件下，属性、意图和日期均识别正确的题数依次为 784、606 和 771。
+
+部分改写可能缩小了提问范围。只看复核时未标出疑点的 494 题，辅助解析仍使答对数从 398 增至 440。这说明即使版本保存完整，能否把新问题映射到正确的属性和时间，也会明显影响最终表现。
+
+\subsection{日期边界与不可确定的答案}
+
+主评测的日期题多选在有效区间内部。即使系统没有记准变化日期，也可能答对这类问题。补充实验在每次变动报告后直接指定属性，分别查询生效日前一天和生效当天。复验的 183 次变更中，两天都读对的有 155 次。同日通报的 171 次中有 153 次通过，迟报的 12 次中只有 2 次通过。
+
+有些参考日期无法从原文唯一推出。例如，用户 2 月 28 日说自己已换到 Bluepeak Health，没有给出入职日期。生成器把变更日设为 2 月 22 日，却要求系统判断 2 月 25 日的雇主。按报告日写入会丢分，但原话同样允许用户在 25 日之后才入职。更合适的评价应区分可精确定位的日期、只能确定的时间范围和证据不足的情形。
+
+\subsection{更换写入模型}
+
+我们在相同的复验对话上改用四位量化 Phi-4-mini-instruct\cite{phi}，仅重新运行写入并核对状态。Selective 与 B3 的活动事实错误分别为 509 和 831 次。与 Qwen 相同，Selective 的错误更少，但差异出现的阶段改变了。665 个版本中，Phi 的 Selective 起初写错 111 个，B3 写错 215 个。在两者起初都写对的 387 个版本中，到终点分别丢失 33 和 22 个。
+
+例如，用户询问雨天徒步应带什么，Phi 将已经记录的爱好从陶艺改成了徒步。这类闲聊不在专门设计的回忆、假设和转述之列。只观察预设干扰会漏掉此类损失。第二个模型没有生成回答，因此这项对照只能支持写入阶段的判断。
+
+\section{开放属性下的外部检验}
+
+\subsection{从固定属性转向开放主题}
+
+LedgerDial 预先给出了属性范围。面对不在词表内的主题，我们另建开放适配器，用自由命名的主题键聚合用户陈述，以词项重叠判断是否复用既有主题。默认读取最多十条活动记录，原话检索则取最相关的五条用户发言。两者都用 BGE-M3 检索。外部实验同时改变了数据与记忆实现，表~\ref{tab:external} 所列账本成绩只属于这一适配器。
+
+% Source: generated/lme.tex and generated/stale.tex.
+\begin{table}[htbp]
+\caption{两项外部检验的通过数。差值为开放账本减原话检索。}
+\label{tab:external}
+\begin{tabdata}{lrrrr}
+任务 & 开放账本 & 原话检索 & 差值（百分点） & 95\% 置信区间\\
+\midrule
+LongMemEval 更新 & 37/78 & 64/78 & $-34.6$ & $[-48.0,-21.5]$\\
+STALE & 25/150 & 18/150 & $+4.67$ & $[-2.67,12.00]$\\
+\end{tabdata}
+\tnote{注：两行使用各自的任务定义与评分程序。配对重采样单位分别为 70 个相关会话或基础题簇、50 个完整样例。}
+\end{table}
+
+LongMemEval 的知识更新子集提供了每题的两段相关会话\cite{lme}。它检验的是给定证据后能否正确使用更新信息。两种方法回答正误不同的 37 题中，32 题只有检索答对，5 题只有账本答对。放开活动记录条数上限后，账本答对 36 题。把历史版本也提供给回答器，答对 42 题。加入检索到的原话后答对 56 题，仍低于单用原话的 64 题。
+
+为排除跨数据集比较的部分影响，我们还在同一批 LedgerDial 复验问题上固定通用读法，交叉更换写入器与版本范围。固定属性账本从仅给活动项改为给全部版本后，答对数从 528 增至 628。开放账本则从 390 增至 404。即使输入对话相同，保存历史能带来多大帮助，也取决于写入时如何把相关陈述归入同一属性。
+
+\subsection{从识别失效到改变回答}
+
+STALE 的 50 个样例各含 50 段会话，其中一半涉及同一属性的新旧取值，另一半要求根据相关事实推断旧状态失效\cite{stale}。每例设置三个任务，分别要求判断旧状态、处理含过期前提的请求，以及在自然建议中使用新的条件。旧值、新值和标注会话位置不参与预测。评测使用官方程序和统一的 Gemini 判分器。
+
+开放账本比原话检索多通过 7 项，配对区间跨过零。进一步检查来源，开放账本在 117 项中返回了来自标注新事实所在会话的记录，但只通过其中 24 项。原话检索的相应数字是 96 项和 15 项。命中相关会话仍可能选错句子，生成器也可能在看到新条件后继续沿用旧前提。两种方法在这批任务上的通过率都很低。
+
+\section{讨论与局限}
+
+\subsection{自动评分与适用范围}
+
+生成式判分会受到回答形式的影响\cite{judge}。我们从复验的九种方法各抽取 20 条回答，混排后由 Codex 在不知道方法名和原判决的条件下复核。正确性判断有 168/180 条一致，过期误用判断有 79/82 条一致。复核者知晓研究目的和部分汇总结果，且两次判决均由模型作出。这些数字衡量判断的一致性，尚缺独立人工标注。
+
+进一步复核全部 394 道风险题时，B3 的误用数由原判的 74 次变为 78 次，Selective 仍为 8 次。在 B3 被判误用的 78 题中，Selective 答对 73 题、误用 4 题、弃答 1 题。另一方面，在 374 道有明确答案的风险题上，Selective 无需弃答却弃答了 12 次，B3 只有 1 次。减少旧值误用的同时，仍须观察有效信息有没有被过度排除。
+
+本研究的主要证据来自一种回答模型、八类预设属性和合成英文对话。生成、文本核对与判分使用同一模型系列，可能共享偏好。按对话重采样可以反映样本差异，却无法覆盖模板选择和标注偏差。复验与原评测同源，外部任务也未复现固定属性条件下的整体优势。
+
+\subsection{数据与复现}
+
+项目仓库提供 LedgerDial 冻结输入、逐题判决及压缩的写入轨迹。读者可以从项目仓库的 \texttt{docs/report/evidence/} 目录复算主比较，并按对话编号回放写入与读取。引言的雇主示例对应 \texttt{replication-01-p9}，图~\ref{fig:time} 的迟报示例对应 \texttt{replication-19-p10}。重放使用已存的模型输出，可以检查状态迁移和统计结果。重新生成自然语言候选或重新判分仍需要模型与相应运行环境。
+
+\clearpage
+\section{结论}
+
+在 LedgerDial 复验中，StateLedger 答对 705/784 题，相比自由更新基线，活动事实错误率与过期值误用率分别下降 12.34 和 16.75 个百分点。对 Qwen 而言，最能解释差距的是已经写对的事实后来能否被保留。与读取全文相比，主要收益来自前值与日期查询。若应用只问常规当前事实，现有结果没有显示同等幅度的改善。
+
+按需复核能节省逐条复核的调用，尚未显示出相对直接执行的稳定正确率优势。系统在首次抽取时漏掉的事实也无法靠复核补回。对属性明确且频繁回查历史的任务，可以优先检验版本账本。对开放主题，应保留带日期的用户原话作为对照。
+
+下一步应在独立采集的自然对话上，由标注者同时给出事实来源、时间范围和允许弃答的条件，再比较漏记、误填和过期建议分别造成的损失。
+
+\begingroup
+\small\linespread{1.15}\selectfont
+\phantomsection
+\addcontentsline{toc}{section}{参考文献}
+\begin{thebibliography}{10}
+\setlength{\itemsep}{4pt}\setlength{\parsep}{0pt}
+\bibitem{mem0}
+P. Chhikara, D. Khant, S. Aryan, T. Singh, and D. Yadav.
+Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory.
+\arxiv{2504.19413}, 2025.
+\bibitem{zep}
+P. Rasmussen, P. Paliychuk, T. Beauvais, J. Ryan, and D. Chalef.
+Zep: A Temporal Knowledge Graph Architecture for Agent Memory.
+\arxiv{2501.13956}, 2025.
+\bibitem{lme}
+D. Wu, H. Wang, W. Yu, Y. Zhang, K.-W. Chang, and D. Yu.
+LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory.
+\arxiv{2410.10813}, 2024.
+\bibitem{stale}
+H. Chao, Y. Bai, R. Sheng, T. Li, and Y. Sun.
+STALE: Can LLM Agents Know When Their Memories Are No Longer Valid?
+\arxiv{2605.06527}, 2026.
+\bibitem{gemini}
+Google. \href{https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite}{Gemini 3.1 Flash-Lite}. Model documentation, 2026.
+\bibitem{qwen}
+Qwen Team. \href{https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507}{Qwen3-4B-Instruct-2507}.
+\href{https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit}{Four-bit MLX model}, 2025.
+\bibitem{bge}
+J. Chen, S. Xiao, P. Zhang, K. Luo, D. Lian, and Z. Liu.
+M3-Embedding: Multi-Linguality, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation.
+\arxiv{2402.03216}, 2024.
+\bibitem{dror}
+R. Dror, G. Baumer, S. Shlomov, and R. Reichart.
+The Hitchhiker’s Guide to Testing Statistical Significance in Natural Language Processing.
+\textit{Proceedings of ACL}, \href{https://aclanthology.org/P18-1128/}{P18-1128}, 2018.
+\bibitem{phi}
+Microsoft. \href{https://huggingface.co/microsoft/Phi-4-mini-instruct}{Phi-4-mini-instruct}.
+\href{https://huggingface.co/mlx-community/Phi-4-mini-instruct-4bit/tree/ac1c269cb4222a4e136a3d09edad301056c1f36a}{Four-bit MLX model}, 2025.
+\bibitem{judge}
+L. Zheng et al. Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena.
+\arxiv{2306.05685}, 2023.
+\end{thebibliography}
+\endgroup
+\end{document}

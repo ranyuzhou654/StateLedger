@@ -1,7 +1,8 @@
 <h1 align="center"><img src="docs/report/readme/stateledger.svg" width="100%" alt="StateLedger · 对话智能体何时应该改写记忆？"></h1>
 
 <p align="center">
-  <a href="docs/report/StateLedger-Report-ZH.pdf"><strong>中文报告</strong></a> ·
+  <a href="docs/report/StateLedger-Paper-ZH.pdf"><strong>精简论文 · 15 页</strong></a> ·
+  <a href="docs/report/StateLedger-Report-ZH.pdf"><strong>中文完整报告</strong></a> ·
   <a href="docs/report/StateLedger-Report.pdf"><strong>英文报告</strong></a> ·
   <a href="docs/poster/stateledger_zh.pdf">海报</a> ·
   <a href="#快速上手">快速上手</a> ·
@@ -212,6 +213,7 @@ uv pip check
 
 | 材料 | 中文 | English |
 | :--- | :--- | :--- |
+| 精简论文 · 15 页 | [黑白打印版](docs/report/StateLedger-Paper-ZH.pdf) · [LaTeX 源码](docs/report/StateLedger-Paper-ZH.tex) | — |
 | 学术报告 · 38 页 | [完整报告](docs/report/StateLedger-Report-ZH.pdf) | [Research report](docs/report/StateLedger-Report.pdf) |
 | 一页摘要 | [研究摘要](docs/report/StateLedger-Brief-ZH.pdf) | [Research brief](docs/report/StateLedger-Brief.pdf) |
 | A1 横版 · 单页 | [学术海报](docs/poster/stateledger_zh.pdf) | [Poster](docs/poster/stateledger.pdf) |
