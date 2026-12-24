@@ -191,7 +191,7 @@ Replication R & 4000--4059 & 60 & 1,056 & 784 & 2,042\\
 
 Gemini 3.1 Flash-Lite~\cite{gemini} rendered the dialogue at temperature 0.8 and checked it at temperature 0, with up to two repair passes. Six turns in five replication dialogues still triggered warnings, including matches for \textit{car} within \textit{care}. We retained all dialogues. Requiring certain keywords during verification restricted lexical variation.
 
-We had run 18 dialogues (236 questions) from the original evaluation (A) before finalizing the reader. We therefore fixed the seeds, nine methods, primary comparison, and scoring rules in the repository before generating a replication sample (R). The two evaluation samples in Table~\ref{tab:data} share a generator, vocabulary, and question templates, but no complete sequence of user utterances. R tests reproducibility within this distribution. We did not preregister the protocol externally.
+We had run 18 dialogues (236 questions) from the original evaluation (A) before finalizing the reader. We therefore fixed the seeds, nine methods, primary comparison, and scoring rules before generating a replication sample (R). The two evaluation samples in Table~\ref{tab:data} share a generator, vocabulary, and question templates, but no complete sequence of user utterances. R tests reproducibility within this distribution. We did not preregister the protocol externally.
 
 \subsection{Comparison systems and information access}
 
@@ -537,10 +537,6 @@ Answer form can affect model judgments~\cite{judge}. We sampled 20 answers from 
 A separate review of all 394 questions at risk of stale-value use revised B3's count from 74 to 78 and left Selective at eight. On those 78 B3 errors, Selective answered 73 correctly, used a stale value four times, and abstained once. Among the 374 answerable questions at risk, however, Selective abstained unnecessarily 12 times and B3 only once. Reducing stale answers can also exclude valid information.
 
 The primary evidence covers one answer model, eight predefined attributes, and synthetic English dialogues. Generation, verification, and judging used the same model family and may share biases. Resampling dialogues captures sampling variability but cannot account for template choices or annotation bias. The replication used the original generator, and the external tasks did not reproduce the overall advantage observed under the fixed schema.
-
-\subsection{Data and reproducibility}
-
-The repository provides frozen LedgerDial inputs, item-level verdicts, and compressed write traces. The files in \texttt{docs/report/evidence/} support recomputation of the primary comparison and replay by dialogue identifier. The opening example is \texttt{replication-01-p9}, and Figure~\ref{fig:time} uses \texttt{replication-19-p10}. Replay checks transitions and statistics using saved outputs. Regenerating candidates or rescoring answers requires the corresponding models and runtime.
 
 \clearpage
 \section{Conclusion}
